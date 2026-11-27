@@ -348,6 +348,7 @@ public:
         budget_ = SpillBudget{cap, 0, 0};
         tick_ = 0;
         next_serial_ = 1;
+        guarded_ = 0;
         if (adopted) *adopted = 0;
         const bool ok = ns_.open(root, error, cleaned, persist ? &persist->model : nullptr, persist);
         if (ok && ns_.persistent()) {
@@ -382,6 +383,13 @@ public:
                     const std::function<int(const char*)>& fault = {}, const std::function<bool()>& cancelled = {}) {
         return put_impl(meta, &sources, id, error, nullptr, root, fault, cancelled);
     }
+    // Use the same writer and index as the persistent tier, retaining the
+    // serial so the streaming path can record actual bytes and elapsed time.
+    bool put_sources(const SavedConversation& meta, const std::vector<SessionKvSource>& kv, const SessionFileIdentity& id,
+                     std::string& error, uint64_t* serial_out = nullptr) {
+        if (!meta.kv.empty()) { error = "put_sources requires separate K/V sources"; return false; }
+        return put_impl(meta, &kv, id, error, serial_out, false, {}, {});
+    }
     bool contains(const std::vector<int32_t>& ids, const std::vector<ConversationImageKey>& images,
                   bool cvec, uint64_t loop_key, bool root) const {
         std::lock_guard<std::mutex> lk(mu_);
@@ -390,6 +398,8 @@ public:
                    e.live.ids == ids && e.live.imgs == images;
         });
     }
+
+public:
 
     /// The entry and the prefix it gives `prompt`, by the RAM cache's rule (ConversationCache::best): its live state or a
     /// checkpoint, same pictures, same steering; ties prefer the newest.  Reach it by `serial` (find / take_serial).
@@ -476,8 +486,11 @@ public:
 
     /// Reads entry `serial` back into `out` (bounded by `limits`, the identity checked) and removes the entry.  False: `out` is
     /// unchanged and the entry is gone (or was not there).  The file is read outside the lock: the entry leaves the list first.
+    /// `keep_on_memory`: a read refused for RAM (SessionError::memory: the admission, or an allocation) keeps the entry
+    /// listed, its file in place, for a later turn - the RAM may be there then (SSD context swap B, with STRATA_SPILL_STREAM=1;
+    /// without it the caller passes false, the old behaviour).
     bool take_serial(uint64_t serial, const SessionFileIdentity& id, const SessionReadLimits& limits, SavedConversation& out,
-                     std::string& error) {
+                     std::string& error, bool keep_on_memory = false) {
         Entry expected;
         bool keep;
         {
@@ -503,7 +516,8 @@ public:
             finish_read(serial, false, false);
             throw;
         }
-        finish_read(serial, ok, !keep || status.error == SessionError::invalid);
+        const bool retryable = !ok && keep_on_memory && status.error == SessionError::memory;
+        finish_read(serial, ok, (!keep && !retryable) || status.error == SessionError::invalid);
         if (ok) out = std::move(image);
         return ok;
     }
@@ -522,6 +536,9 @@ public:
         if (entries_.at(i).readers) entries_[i].discard = true;
         else drop_locked(i);
     }
+    /// SSD context swap (B): entry `serial` is about to be read back - no put() (a RAM entry the read's room-making sends
+    /// to this tier) evicts it meanwhile.  One entry at a time; 0 clears it.  drop/take/clear still remove it.
+    void guard(uint64_t serial) { std::lock_guard<std::mutex> lk(mu_); guarded_ = serial; }
     /// Drops entry `serial` and its file; false when it was not listed.
     bool drop_serial(uint64_t serial) {
         std::lock_guard<std::mutex> lk(mu_);
@@ -551,7 +568,7 @@ public:
         std::vector<size_t> out;
         if (ns_.persistent() && manifest_ != SessionDigest{}) return out;
         for (size_t i = entries_.size(); i-- > 0;)
-            if (!entries_[i].readers && superseded_by(entries_[i], image_live)) { out.push_back(entries_[i].live.ids.size()); drop_locked(i); }
+            if (entries_[i].serial != guarded_ && !entries_[i].readers && superseded_by(entries_[i], image_live)) { out.push_back(entries_[i].live.ids.size()); drop_locked(i); }
         return out;
     }
     /// Drops every entry and keeps the tier open (#879: after non-finite logits no parked conversation is kept).  Returns how many.
@@ -565,6 +582,7 @@ public:
     void close() {
         std::unique_lock<std::mutex> lk(mu_);
         wait_quiescent(lk);
+        guarded_ = 0;
         if (!ns_.persistent()) while (!entries_.empty()) drop_locked(entries_.size() - 1);   // (a stable folder keeps its entries)
         entries_.clear();
         prefix_index_.clear();
@@ -586,7 +604,7 @@ private:
         size_t victim = SIZE_MAX;
         for (size_t i = 0; i < entries_.size(); ++i) {
             const auto& e = entries_[i];
-            if (e.readers || e.root != root || e.serial == preserve) continue;
+            if (e.readers || e.serial == guarded_ || e.root != root || e.serial == preserve) continue;
             if (victim == SIZE_MAX || e.used < entries_[victim].used) victim = i;
         }
         return victim;
@@ -812,7 +830,7 @@ private:
                 size_t victim = lru_locked(root, preserve);
                 if (root && victim == SIZE_MAX && root_fits && disk_ok) victim = lru_locked(false, preserve);
                 if (!root && !preserve) for (size_t i = 0; i < entries_.size(); ++i) {
-                    if (entries_[i].readers || !superseded_by(entries_[i], image)) continue;
+                    if (entries_[i].readers || entries_[i].serial == guarded_ || !superseded_by(entries_[i], image)) continue;
                     victim = i;
                     break;
                 }
@@ -863,7 +881,7 @@ private:
             try { index_entry(e); } catch (...) { unindex_entry(e); throw; }
             if (!root) for (size_t i = entries_.size(); i-- > 0;) {
                 const auto& old = entries_[i];
-                if (old.readers || !superseded_by(old, image)) continue;
+                if (old.readers || old.serial == guarded_ || !superseded_by(old, image)) continue;
                 if (manifest_ != SessionDigest{}) {
                     const auto retained = [&](const auto& boundary) {
                         const auto equal = [&](const auto& c) { return boundary.ids == c.ids && boundary.imgs == c.imgs; };
@@ -1052,6 +1070,7 @@ private:
     std::map<size_t, size_t> prefix_lengths_;
     std::vector<Entry> entries_;
     uint64_t next_serial_ = 1, tick_ = 0;
+    uint64_t guarded_ = 0;   // (guard: the entry a read is making room for)
 };
 
 /// The best prefix a parked image gives `prompt`, by the RAM cache's rule (its live state or a checkpoint, same pictures, same
