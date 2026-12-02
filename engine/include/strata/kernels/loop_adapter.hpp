@@ -74,6 +74,7 @@ struct LoopAdapter {
     int total_lora_hooks = 0;
     std::string mode = "gated_workspace";
     std::string ckpt_path;
+    uint64_t weights_fingerprint = 0;  ///< loaded tensor header, data and optional sidecar
 
     bool loaded() const { return is_loaded && num_passes >= 2; }
     int core_len() const { return core_end - core_start; }

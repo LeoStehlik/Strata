@@ -14128,6 +14128,12 @@ int main(int argc, char** argv) {
                 if (next_file) next_file();
                 if (!strata::core::session_model_fingerprint(files, fp, e, next_file))
                     return false;
+                const auto& loop = strata::kernels::loop_adapter();
+                if (loop.loaded()) {
+                    // Saved state and the persistent spill directory belong to these exact weights.
+                    fp = strata::core::fnv1a64(reinterpret_cast<const uint8_t*>(&loop.weights_fingerprint),
+                                               sizeof(loop.weights_fingerprint), fp);
+                }
                 model_fp = fp;
             }
             if (!config_fp) {
@@ -14160,6 +14166,14 @@ int main(int argc, char** argv) {
                     {"keep_canonical", o.keep_canonical}, {"no_fused_gr", o.no_fused_gr},
                     {"no_fast_attn", o.no_fast_attn}, {"no_fused_gdn", o.no_fused_gdn},
                     {"no_fast_select", o.no_fast_select}, {"vision", o.vision}};
+                const auto& loop = strata::kernels::loop_adapter();
+                if (loop.loaded()) {
+                    uint32_t omega_bits;
+                    static_assert(sizeof(omega_bits) == sizeof(loop.cd_omega));
+                    std::memcpy(&omega_bits, &loop.cd_omega, sizeof(omega_bits));
+                    c.switches.emplace_back("loop_passes", loop.num_passes);
+                    c.switches.emplace_back("loop_cd_omega", omega_bits);
+                }
                 config_fp = strata::core::session_config_fingerprint(c);
             }
             id.model = *model_fp;
