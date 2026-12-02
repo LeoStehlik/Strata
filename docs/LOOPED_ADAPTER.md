@@ -129,3 +129,32 @@ On RAM-offloaded MoE, one large chunk per visit beats smaller chunks with more o
 
 - Recurrent core architecture inspired by [`jasontitus/loopedqwen`](https://github.com/jasontitus/loopedqwen) (MIT).
 - Looped Qwen3.8-Flash-Next checkpoint and initial CUDA engine integration by [`alesha-pro`](https://github.com/alesha-pro/Strata) ([`alesha-pro/Looped-Qwen3.8-Flash-Next`](https://huggingface.co/alesha-pro/Looped-Qwen3.8-Flash-Next)).
+- Engine based on [`Niko1221/Strata`](https://github.com/Niko1221/Strata) (MIT).
+
+## Select a pass count by API model ID on Tiercel
+
+The Tiercel Control fork exposes four entries through the same OpenAI-compatible URL.
+The default model ID continues to select two passes. Add this object to the two-pass
+server profile and use the fork's `terminal/serve/server.py` and `loop_modes.py`
+together with the published gfx1151 engine. Its launch arguments must set the adapter,
+two passes and an explicit spill directory. One generation slot is required.
+
+```json
+{
+  "loop_pass_models": {
+    "qwen3.8-flash-next-quick-fast": {"passes": 1, "thinking": "off"},
+    "qwen3.8-flash-next-quick-normal": {"passes": 1, "thinking": "xhigh"},
+    "qwen3.8-flash-next-unsloth-ud-q4_k_xl": {"passes": 2, "thinking": "xhigh"},
+    "qwen3.8-flash-next-3p": {"passes": 3, "thinking": "xhigh"}
+  }
+}
+```
+
+The HTTP server stays up during a change. After earlier work completes it unloads the
+engine, changes its startup arguments, and loads the requested mode. Each pass count
+uses a separate spill directory. A change costs a cold engine load and can require
+re-prefilling the conversation. The two quick presets share a process and differ in
+how the chat template renders the reasoning prompt. The selected preset overrides a
+contrary client reasoning setting. The number of passes in the resident engine is
+available as `loop_passes` on `/health`. The catalog at `/v1/models` also reports
+each entry's pass count and residency.

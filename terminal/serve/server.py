@@ -4572,6 +4572,7 @@ class Service:
         self.engine, self.tok, self.template, self.model, self.vision = engine, tokenizer, template, model_name, vision
         self.literals = literal_tags(getattr(tokenizer, "control_tokens", ()))   # texts that stay text inside a message
         self.fit_max_tokens = fit_max_tokens          # default: clamp the output cap to the room left; False (--no-fit-max-tokens) = 400
+        self.loop_modes = None
         self.aliases: list[str] = []                  # #297: other names of the model (the config's `aliases`)
         self.strict_model: bool = os.environ.get("STRATA_STRICT_MODEL", "").strip().lower() in ("1", "true", "yes", "on")
         self.answer_room = True                       # 0.1.45: see ANSWER_ROOM_MIN_CAP (the config's "answer_room": false turns it off)
@@ -5332,6 +5333,28 @@ class Service:
                   f"not starting it again for now. The last thing it said: {why or 'nothing'}", flush=True)
             raise EngineDied(self._crash_loop_text(len(times), why))
 
+    def switch_loop_mode(self, req, cancel):
+        """Under the single inference FIFO, keep the stream alive while replacing the worker."""
+        from concurrent.futures import ThreadPoolExecutor, wait
+
+        count = self.loop_modes.count(req)
+        if count == self.loop_modes.current:
+            return
+
+        def switch():
+            self.loop_modes.select(self.engine, count)
+            self.ensure_loaded()
+
+        # On disconnect the context manager joins the worker before the caller releases the FIFO.
+        with ThreadPoolExecutor(max_workers=1) as loader:
+            future = loader.submit(switch)
+            while not wait([future], timeout=QUEUE_BEAT_S).done:
+                if not cancel.is_set():
+                    yield "ping", None
+            future.result()
+        if cancel.is_set():
+            raise QueueCancelled("client disconnected during loop model switch")
+
     def ensure_loaded(self):
         """Start the engine if it is not running (unloaded, or it died - issue #27), after the before_load hook and
         the free-VRAM check.  The caller holds self.fifo."""
@@ -6027,6 +6050,8 @@ class Service:
         prompt; with thinking, Service.run writes it once the thinking is over."""
         # `cancel` (#1999): set when the client hangs up; the downloads, the wait for the turn and the encodes stop
         # between pictures and raise ClientGone
+        if self.loop_modes:
+            self.loop_modes.apply_thinking(req, kwargs)
         # Cached tool images are references in browser history, never arbitrary file paths or huge base64 strings.
         for message in messages:
             for part in message.get("content", []) if isinstance(message.get("content"), list) else []:
@@ -6415,6 +6440,11 @@ class Service:
         lp = req.get("loop_passes")
         if lp is None:
             return
+        if self.loop_modes:
+            # The picker switches engines after admission. The resident engine may
+            # still belong to an earlier request with a different pass count.
+            self.loop_modes.validate_passes(req)
+            return
         info = getattr(self.engine, "info", None) or {}
         loaded = int(info.get("loop_passes") or 0)
         if loaded >= 2:
@@ -6449,7 +6479,7 @@ class Service:
         if defaults:                   # the request's own fields win (explicit 0 stays greedy)
             req_values = {k: v for k, v in (sampling or {}).items() if v is not None}
             sampling = {**defaults, **req_values}
-        if self.loop_direct_t1 and not thinking and not req_explicit_loop_passes:
+        if self.loop_direct_t1 and not self.loop_modes and not thinking and not req_explicit_loop_passes:
             loaded_passes = int(((getattr(self.engine, "info", None) or {}).get("loop_passes")) or 0)
             if loaded_passes >= 2:
                 sampling = {**(sampling or {}), "loop_passes": 1}
@@ -6632,6 +6662,8 @@ class Service:
                     # waiting here for the fifo (an image encode, a /v1/vram resize) left it neither - and one on a
                     # loaded engine has nothing to start, so it does not wait for the fifo at all
                     if not par:
+                        if self.loop_modes:
+                            yield from self.switch_loop_mode(sampling, cancel)
                         self.ensure_loaded()
                     elif not (self.loaded() and not self._vision_down()):
                         with self._inference_fifo(deadline, cancel):
@@ -8227,6 +8259,7 @@ def make_handler(svc: Service):
                                  "family": svc.family,
                                  "images": svc.has_vision(), "api_key": bool(svc.api_key),
                                  "image_generation": svc.images is not None,
+                                 **({"loop_passes": svc.loop_modes.current if svc.loaded() else None} if svc.loop_modes else {}),
                                  "loaded": svc.loaded(), "service": "strata"})
             elif path.startswith("/v1/images/files/"):
                 # response_format url: the name (32 random hex digits) is the access, as an OpenAI image URL is
@@ -8281,7 +8314,14 @@ def make_handler(svc: Service):
                     if svc.aliases:                       # #297: the aliases, and each one listed under its own id
                         model["aliases"] = list(svc.aliases)
                     data = [model, *({**model, "id": x, "alias_of": svc.model} for x in svc.aliases)]
-                    data = data if loaded else []
+                    if svc.loop_modes:
+                        resident = svc.loop_modes.current if svc.loaded() else None
+                        for entry in data:
+                            count = svc.loop_modes.count({"model": entry["id"]})
+                            entry["loop_passes"] = count
+                            entry["status"] = {"value": "loaded" if count == resident else "unloaded"}
+                    else:
+                        data = data if loaded else []
                     if svc.images is not None:            # the image model: POST /v1/images/generations
                         data.append({"id": svc.images.model, "object": "model", "created": created, "owned_by": "strata",
                                      "status": {"value": "loaded"},
@@ -8851,7 +8891,8 @@ def make_handler(svc: Service):
             messages, validator = prepare_format(req.get("response_format"), messages, with_tools=bool(tools))
             if validator is not None and req.get("strata_mcp"):
                 raise ValueError("structured response_format with MCP is not supported")
-            svc.load()
+            if not svc.loop_modes:
+                svc.load()
             limit_new = token_limit(req.get("max_completion_tokens"), "max_completion_tokens")
             limit_old = token_limit(req.get("max_tokens"), "max_tokens")      # (both checked, whichever is used)
             max_req = max_new = limit_new or limit_old or 0                   # 0/-1: the rest
@@ -9135,7 +9176,8 @@ def make_handler(svc: Service):
                 check_request_sampling(req)                   # the request is also the sampling dict (see below)
             except ValueError as e:                           # its message starts with the field's name: the param
                 raise ResponsesError(str(e), str(e).partition(":")[0]) from None
-            svc.load()
+            if not svc.loop_modes:
+                svc.load()
             try:
                 svc.validate_loop_request(req)
             except ValueError as e:
@@ -9185,7 +9227,8 @@ def make_handler(svc: Service):
             self._json(200, {"input_tokens": len(svc.encode_prompt(messages, tools, kw, store=False))})
 
         def _anthropic(self, req):
-            svc.load()
+            if not svc.loop_modes:
+                svc.load()
             req = svc.with_shared(req, "anthropic")
             messages, tools, kw = anthropic_to_messages(req, svc.anthropic_think_unasked)
             self._no_local_images(messages)
@@ -10302,7 +10345,14 @@ def _main(argv=None, *, lifecycle_event=None, interrupt_exit_code: int = 0) -> i
     svc.codex_thread_titles = cfg.get("codex_thread_titles") is True    # #923: opt-in, off by default
     svc.codex_compaction_cache = cfg.get("codex_compaction_cache") is True   # #924: opt-in, off by default
     try:
-        svc.set_aliases(cfg.get("aliases"))             # #297: other names the model answers to
+        svc.set_aliases(cfg.get("aliases"))
+        if "loop_pass_models" in cfg:
+            from serve.loop_modes import LoopModes
+            if type(engine) is not StrataEngine or getattr(engine, "batch", 0):
+                raise ValueError("loop_pass_models requires a single Strata engine with one slot")
+            modes = cfg["loop_pass_models"]
+            svc.loop_modes = LoopModes(modes, svc.model, engine)
+            svc.set_aliases([*svc.aliases, *modes])             # #297: other names the model answers to
     except ValueError as e:
         raise SystemExit(f"[strata] config {e}")
     if svc.aliases:
