@@ -16588,6 +16588,8 @@ int main(int argc, char** argv) {
                 c.switches.push_back({"loop_passes", lad.num_passes});
                 c.switches.push_back({"loop_core_start", lad.core_start});
                 c.switches.push_back({"loop_core_end", lad.core_end});
+                c.switches.emplace_back("loop_cd_omega", std::bit_cast<uint32_t>(lad.cd_omega));
+                c.switches.emplace_back("loop_cd_thinking", lad.cd_thinking);
             }
 #endif
             return c;
@@ -16599,6 +16601,14 @@ int main(int argc, char** argv) {
                 uint64_t fp = 0;
                 if (next_file) next_file();
                 if (!strata::core::session_model_fingerprint(session_files(), fp, e, next_file)) return false;
+#ifdef STRATA_WITH_LOOP
+                const auto& loop = strata::kernels::loop_adapter();
+                if (loop.loaded()) {
+                    // Saved state and the persistent spill directory belong to these exact weights.
+                    fp = strata::core::fnv1a64(reinterpret_cast<const uint8_t*>(&loop.weights_fingerprint),
+                                               sizeof(loop.weights_fingerprint), fp);
+                }
+#endif
                 model_fp = fp;
             }
             if (!config_fp) config_fp = strata::core::session_config_fingerprint(session_config());
