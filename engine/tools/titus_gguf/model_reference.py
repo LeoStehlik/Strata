@@ -35,7 +35,8 @@ def set_weight(layer, name, value):
 
 
 class Weights:
-    def __init__(self, paths):
+    def __init__(self, paths, dtype=torch.float32):
+        self.dtype = dtype
         self.readers = [gguf.GGUFReader(path) for path in paths]
         self.tensors = {tensor.name: tensor for reader in self.readers for tensor in reader.tensors}
         if "blk.0.hc_attn_down.weight" not in self.tensors or "per_layer_token_embd.weight" not in self.tensors:
@@ -66,10 +67,11 @@ class PLETable(nn.Module):
     def __init__(self, weights):
         super().__init__()
         self.weights = weights
-        self.register_buffer("weight", torch.empty(0))  # HF takes its dtype.
+        self.register_buffer("weight", torch.empty(0, dtype=weights.dtype))  # HF takes its dtype.
 
     def forward(self, ids):
-        return self.weights.get("per_layer_token_embd.weight", ids.numpy().ravel()).reshape(*ids.shape, -1)
+        rows = self.weights.get("per_layer_token_embd.weight", ids.numpy().ravel())
+        return rows.to(self.weights.dtype).reshape(*ids.shape, -1)
 
 
 class ExpertRows:
@@ -79,7 +81,7 @@ class ExpertRows:
         self.projections = projections
 
     def __getitem__(self, index):
-        matrices = [self.weights.get(self.prefix + "ffn_" + key + "_exps.weight", int(index))
+        matrices = [self.weights.get(self.prefix + "ffn_" + key + "_exps.weight", int(index)).to(self.weights.dtype)
                     for key in self.projections]
         return torch.cat(matrices) if len(matrices) > 1 else matrices[0]
 
@@ -133,6 +135,11 @@ def decoder_layer(config, weights, index):
             set_weight(layer.ple, name + ".weight", value)
     if any(parameter.is_meta for parameter in layer.parameters()):
         raise RuntimeError(f"unloaded parameter in layer {index}")
+    if weights.dtype != torch.float32:
+        # The GatedDeltaNet decay uses the FP32 log parameter even with BF16 residuals.
+        for name, parameter in layer.named_parameters():
+            if not name.endswith("A_log"):
+                parameter.data = parameter.data.to(weights.dtype)
     return layer
 
 
@@ -141,12 +148,13 @@ def run(args):
     config = Qwen4MoeTextConfig.from_dict(json.loads(args.config.read_text())["text_config"])
     config._attn_implementation = "eager"
     config._experts_implementation = "eager"
-    weights = Weights(args.gguf)
-    operators = upstream_operators(args.upstream, args.adapter, 2)
+    dtype = torch.bfloat16 if args.dtype == "bfloat16" else torch.float32
+    weights = Weights(args.gguf, dtype)
+    operators = upstream_operators(args.upstream, args.adapter, 2, bf16=dtype == torch.bfloat16)
     ids = torch.tensor(json.loads(args.ids.read_text()), dtype=torch.long).reshape(1, -1)
     if not 1 <= args.last_positions <= ids.shape[1]:
         raise ValueError("--last-positions must be between 1 and the input length")
-    embedding = weights.get("token_embd.weight", ids[0].numpy()).unsqueeze(0)
+    embedding = weights.get("token_embd.weight", ids[0].numpy()).to(dtype).unsqueeze(0)
     positions = torch.arange(ids.shape[1]).expand(3, 1, -1)
     rotary = hf.Qwen4MoeTextRotaryEmbedding(config=config)(embedding, positions)
     mask = hf.create_compression_mask(config=config, inputs_embeds=embedding, attention_mask=None, cache=None)
@@ -157,8 +165,9 @@ def run(args):
 
     def apply(step, residual, previous):
         shape = residual.shape
-        y = operators(residual.reshape(-1, 4, 2048).numpy(), previous.reshape(-1, 4, 2048).numpy(), 0, step)
-        return torch.from_numpy(y).reshape(shape)
+        y = operators(residual.reshape(-1, 4, 2048).float().numpy(),
+                      previous.reshape(-1, 4, 2048).float().numpy(), 0, step)
+        return torch.from_numpy(y).to(dtype).reshape(shape)
 
     hidden = embedding.repeat(1, 1, 4)
     for index in range(12):
@@ -176,14 +185,15 @@ def run(args):
     with torch.device("meta"):
         final = hf.Qwen4MoeTextGatedResidual(config, use_combine=False)
     weights.hyperconnection(final, "", "output_hc_", combine=False)
+    final.to(dtype)
     args.output.mkdir(parents=True, exist_ok=True)
     for arm, hidden in (("stock", first_exit), ("t2", looped)):
         for index in range(28, 40):
             hidden = block(index, hidden)
         last = final(hidden)[0, -args.last_positions:]
-        logits = torch.cat([F.linear(last, weights.get("output.weight", slice(row, row + 512)))
+        logits = torch.cat([F.linear(last, weights.get("output.weight", slice(row, row + 512)).to(dtype))
                             for row in range(0, config.vocab_size, 512)], dim=-1)
-        np.save(args.output / (arm + "-logits.npy"), logits.numpy())
+        np.save(args.output / (arm + "-logits.npy"), logits.float().numpy())
 
 
 if __name__ == "__main__":
@@ -194,5 +204,7 @@ if __name__ == "__main__":
     parser.add_argument("--adapter", type=Path, required=True, help="ckpt_best_alesha_v3.safetensors")
     parser.add_argument("--ids", type=Path, required=True, help="JSON array of input token IDs")
     parser.add_argument("--last-positions", type=int, default=1, help="number of final positions to teacher-force")
+    parser.add_argument("--dtype", choices=("float32", "bfloat16"), default="float32",
+                        help="precision of the CPU decoder and adapter boundaries; logits are saved as FP32")
     parser.add_argument("--output", type=Path, required=True)
     run(parser.parse_args())
