@@ -1606,22 +1606,74 @@
   },
   "final_checks": {
     "serving_suite": {
+      "status": "passed",
+      "passed": 2714,
+      "failed": 0,
+      "skipped": 27,
+      "seconds": 906.4,
+      "skips": {
+        "the anthropic package is not installed": 4,
+        "no pack tokenizer here": 5,
+        "strata-inkling binary not built yet": 1,
+        "the schema check needs jsonschema": 1,
+        "jsonschema is not installed": 3,
+        "the ADL reader is Windows only": 1,
+        "set WEBTEST_MODULES (a folder with node_modules/puppeteer-core) to run the browser tests": 2,
+        "job objects are Windows-only": 9,
+        "power throttling is a Windows setting": 1
+      },
       "command": "python tools/check --only py-serve",
-      "status": "interrupted",
-      "passed_before_stop": 1869,
-      "skipped_before_stop": 11,
-      "last_progress_percent": 68,
-      "preceding_run": {
+      "tests_at_commit": "f88553a629a24548277f5aec1decbfcf997c46c2",
+      "test_fixture_fix": "1a0541b52",
+      "focused_qwen4_render_and_http_tests_passed": 28,
+      "prior_fixture_failure": {
         "passed": 2650,
         "failed": 1,
         "skipped": 90,
         "failures": [
           "serve.test_qwen4_render.ServiceHooks::test_modified_qwen4_template_keeps_its_own_instructions"
         ]
-      },
-      "test_fixture_fix": "1a0541b52",
-      "focused_qwen4_render_and_http_tests_passed": 28
+      }
     },
-    "restored_model": "qwen3.8-flash-next-unsloth-ud-q4_k_xl"
+    "restored_model": "qwen3.8-flash-next-unsloth-ud-q4_k_xl",
+    "wrenlore_clipboard": {
+      "runtime": {
+        "before": "6/13",
+        "repaired_t2": "11/13",
+        "shipped": "13/13"
+      },
+      "contract": {
+        "before": "fail",
+        "repaired_t2": "fail",
+        "shipped": "pass"
+      },
+      "coding_limit_seconds": 1200,
+      "recorded_output_tokens": 31938,
+      "first_edit_seconds": 631.1,
+      "report": "https://github.com/LeoStehlik/qwen4-vs-qwen3.8-flash-next-coding-bakeoff/blob/main/docs/titus-t2.md"
+    },
+    "production": {
+      "verified_utc": "2026-12-05T22:14:37+00:00",
+      "model": "qwen3.8-flash-next-unsloth-ud-q4_k_xl",
+      "strata_release": "v0.2.27",
+      "fork_release_source": "70d5db3a2f127677409fda8dec2ab224a98d9077",
+      "engine_sha256": "4fcabb6c9dc4370e3423dc4cd14bbe97d5c65053f02967d478c522d82d631e34",
+      "adapter_revision": "6dd1db3e9e66ae80e29cfc816f604cc0960e0cec",
+      "adapter_sha256": "021b46c882468bd623b81a887ebd3ed2dcbc4c3a00a53e1ebb3b7c1d21230602",
+      "native_passes": 2,
+      "native_lora_hooks": 210,
+      "context_capacity": 262144,
+      "authenticated_chat_http_status": 200,
+      "user_service_enabled": true,
+      "user_service_active": true
+    },
+    "settings_register": {
+      "entries_added": [
+        "STRATA_TITUS_ACTIVATION_DTYPE",
+        "STRATA_TITUS_VLLM_SAMPLING"
+      ],
+      "documentation_checks_passed": 7,
+      "register_tests_passed": 17
+    }
   }
 }

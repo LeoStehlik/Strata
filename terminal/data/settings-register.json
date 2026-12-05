@@ -67682,6 +67682,79 @@
    "retired_in": ""
   },
   {
+   "name": "STRATA_TITUS_ACTIVATION_DTYPE",
+   "backends": [
+    "cuda-hip"
+   ],
+   "reads": [
+    {
+     "file": "engine/src/kernels/cuda/loop_adapter.cu",
+     "line": 1295,
+     "backend": "cuda-hip",
+     "fn": "getenv"
+    }
+   ],
+   "parse": "flag",
+   "default_state": null,
+   "code_default": null,
+   "engine_sets": [],
+   "engine_defaults": [],
+   "launch_files": [],
+   "launch_sets": [],
+   "launch_reads": [],
+   "doc_mentions": [
+    "docs/QWEN4_TITUS_GGUF_HIP.md:21",
+    "docs/QWEN4_TITUS_GGUF_HIP.md:76",
+    "docs/QWEN4_TITUS_T2_RESULTS.md:73"
+   ],
+   "status": "research",
+   "owner": "kernels/cuda",
+   "note": "On an active Qwen4 Titus adapter, bfloat16 (default) rounds at the published activation boundaries. Use float32 for the unrounded comparison.",
+   "retire_after": "",
+   "retired_in": "",
+   "first_commit": "6f9f861b5",
+   "last_commit": "6f9f861b5",
+   "first_date": "2026-12-05",
+   "last_date": "2026-12-05",
+   "since": null
+  },
+  {
+   "name": "STRATA_TITUS_VLLM_SAMPLING",
+   "backends": [
+    "hip"
+   ],
+   "reads": [
+    {
+     "file": "engine/src/kernels/cuda/loop_adapter.cu",
+     "line": 1302,
+     "backend": "hip",
+     "fn": "getenv"
+    }
+   ],
+   "parse": "flag",
+   "default_state": null,
+   "code_default": null,
+   "engine_sets": [],
+   "engine_defaults": [],
+   "launch_files": [],
+   "launch_sets": [],
+   "launch_reads": [],
+   "doc_mentions": [
+    "docs/QWEN4_TITUS_GGUF_HIP.md:21",
+    "docs/QWEN4_TITUS_T2_RESULTS.md:73"
+   ],
+   "status": "research",
+   "owner": "kernels/cuda",
+   "note": "On HIP with an active Qwen4 Titus adapter, 1 (default) applies temperature and min-p before top-k and top-p. Set 0 to reproduce the earlier Strata filter order.",
+   "retire_after": "",
+   "retired_in": "",
+   "first_commit": "e19cb8a4c",
+   "last_commit": "e19cb8a4c",
+   "first_date": "2026-12-05",
+   "last_date": "2026-12-05",
+   "since": null
+  },
+  {
    "name": "STRATA_TOPK_ACTIVE_ANY",
    "backends": [
     "cuda-hip",
