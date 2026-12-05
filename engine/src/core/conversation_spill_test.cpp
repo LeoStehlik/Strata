@@ -515,6 +515,22 @@ int main() {
             check(sp.put_sources(meta, sources, id, err, &s4), "keep: written again");
             check(!sp.take_serial(s4, id, refuse, b3, err) && !sp.find(s4), "keep: without keep_on_memory the entry goes (old behaviour)");
         }
+#ifdef STRATA_WITH_LOOP
+        {
+            // Different pass modes may stream exactly the same prompt into this tier.
+            SavedConversation looped = meta;
+            looped.loop_key = 91;
+            uint64_t base_serial = 0, loop_serial = 0;
+            check(sp.put_sources(meta, sources, id, err, &base_serial), "stream: stock entry written");
+            check(sp.put_sources(looped, sources, id, err, &loop_serial), "stream: loop entry written");
+            check(sp.best(meta.live.ids, {}, true, 0).serial == base_serial &&
+                  sp.best(meta.live.ids, {}, true, looped.loop_key).serial == loop_serial,
+                  "stream: stock and looped checkpoints remain independently retrievable");
+            SavedConversation restored;
+            check(sp.take_serial(loop_serial, id, {}, restored, err) && restored.loop_key == looped.loop_key,
+                  "stream: restore preserves the original loop key");
+        }
+#endif
         sp.close();
         fs::remove_all(sroot, ec);
     }
