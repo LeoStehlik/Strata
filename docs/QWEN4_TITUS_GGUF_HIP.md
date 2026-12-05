@@ -24,13 +24,13 @@ For a small local verification run, set `TRUNK`, `PACK`, `PLE` and `ADAPTER` to 
 PYTHONPATH=terminal python3 -c 'from pathlib import Path; from strata_control.qwen4_family import write_uniform_profile; write_uniform_profile(Path("qwen4-profile.bin"))'
 build-q4-hip/strata --serve --pack "$PACK" --native "$TRUNK" --native-dense-gguf "$TRUNK" \
   --ple-gguf "$PLE" --expert-profile qwen4-profile.bin --expert-cache 64 --mmap-experts \
-  --ple-io mmap --kv int8 --max-context 512 --prefill 64 --spec 2 \
+  --ple-io mmap --kv int8 --max-context 512 --prefill 64 --spec 2 --suffix-draft 0 \
   --loop-adapter "$ADAPTER" --loop-passes 2
 ```
 
 After `READY`, enter `GEN 8 loop_passes=2 logprobs=10 760,6511,314,9338,369`. Send `QUIT` to exit. An engine launched at T2 accepts T1 bypass and T2. Launch with `--loop-passes 3` for T1 bypass and T3. The 64-slot expert cache deliberately keeps the proof small enough to run alongside Tiercel’s live service.
 
-## Verification on Tiercel, 5 December 2026
+## Initial port verification on Tiercel, 5 December 2026
 
 The control was a separately built GGUF binary from commit `70d5db3a2` before the port. Both binaries ran on the same Radeon 8060S (`gfx1151`), with the same weights, expert placement, int8 KV, greedy decoding and prompts.
 
@@ -61,4 +61,27 @@ c++ -O2 -std=c++17 -D__HIP_PLATFORM_AMD__ -Iengine/include -I"$ROCM_PATH/include
 python3 engine/tools/titus_gguf/reference.py "$ADAPTER" titus-probe.f32
 ```
 
-This establishes short-prompt inference and adapter math on gfx1151. Coding quality, full-residency throughput and long-context behaviour require separate measurements.
+### Matching the released Titus serving plugin
+
+The model card names the `vllm_looped_qwen38` plugin in `jasontitus/loopedqwen`. Its four-stream workspace entry computes `s_hat = norm_s(previous) * rms(anchor)` per stream. The learned gain is already part of `norm_s`. An earlier GGUF kernel divided this result by `rms(norm_s(previous))` as well. Talus and our first NumPy check used the same extra division. The separately published training implementation has a selectable state-normalization formula. The target for this build is the plugin used to serve the released checkpoint. [Model card](https://huggingface.co/sliderforthewin/Looped-Qwen4-35B-A3B/blob/7b08957d6bf36562a825e3c248285c37f6c361b6/README.md) · [Titus serving operator](https://github.com/jasontitus/loopedqwen/blob/33bc0dacf2509f761767db10661c7701b78a5907/vllm_looped_qwen38/vllm_looped_qwen38/layers.py#L171) · [Training operator](https://github.com/jasontitus/loopedqwen-next/blob/8288d80a2ae6c81ce73a7fc45cfa6f6723b5f2fe/src/looped_qwen_next/loop_math.py#L296)
+
+To compare the GPU outputs directly to Titus’s implementation, install CPU PyTorch, NumPy and safetensors in a test environment and use the pinned checkout below. The same binary fixture works with the NumPy check above. The probe covers T2 and T3, all four mixer layers, a skipped mixer, a low-amplitude stream, and batches of up to 257 rows.
+
+```sh
+git clone https://github.com/jasontitus/loopedqwen
+git -C loopedqwen checkout --detach 33bc0dacf2509f761767db10661c7701b78a5907
+python3 engine/tools/titus_gguf/reference.py "$ADAPTER" titus-probe.f32 --upstream loopedqwen
+```
+
+On gfx1151 the earlier binary failed the upstream comparison. With the correction, all 72 comparisons passed against both the upstream PyTorch operators and NumPy. Maximum absolute error was 2.3842 × 10⁻⁷ in FP32.
+
+
+### Qwen4 tool-history tokenization
+
+On nine successive requests captured from an OpenCode coding session, the compatibility Jinja template produced the correct visible text. Tokenizing the whole string merged a trailing newline in tool output with the protocol newline before its closing role marker. The reference tokenizer encodes these as separate segments. The first request matched and each later request differed by one to five IDs in length.
+
+The Qwen4 frontend now feeds the already-vendored Qwen chat encoder's segments to the pack tokenizer. Only protocol segments can produce control IDs. Entire shared segments can be reused between turns, including for token counting. This path is selected for the standard Qwen4 template. The nine captured requests matched the Hugging Face tokenizer at every ID after the change (6,209 through 20,902 input tokens). The recordings contained private working context and are excluded from this repository. A synthetic OpenCode-style regression exercises tool-result newlines and a quoted control tag through the HTTP server. [Qwen reference tokenizer](https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8/blob/4d35041fcd017a5608bd83bb65388757919d029c/tokenization_qwen4.py) · [HTTP regression](../terminal/serve/test_qwen4_serve_e2e.py)
+
+```sh
+python -m pytest -q terminal/serve/test_qwen4_render.py terminal/serve/test_qwen4_serve_e2e.py terminal/serve/test_qwen4_dialect.py
+```

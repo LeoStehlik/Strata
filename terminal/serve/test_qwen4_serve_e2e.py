@@ -48,7 +48,7 @@ def small_tokenizer(out: Path):
     b2u = strata_tokenizer.bytes_to_unicode()
     vocab = {b2u[b]: b for b in range(256)}
     merges = []
-    for a, b in (("h", "e"), ("he", "l"), ("hel", "l"), ("hell", "o")):
+    for a, b in (("h", "e"), ("he", "l"), ("hel", "l"), ("hell", "o"), (b2u[10], b2u[10])):
         merges.append(f"{a} {b}")
         vocab[a + b] = len(vocab)
     n = len(vocab)
@@ -237,6 +237,32 @@ class Serve(unittest.TestCase):
         self.assertIn("Reasoning effort is set to high.", h.gens()[-1][1])
         ask(h, "hello", reasoning_effort="medium")                     # the template would raise: mapped to high, never a 500
         self.assertIn("Reasoning effort is set to high.", h.gens()[-1][1])
+
+    def test_history_tokens_preserve_data_and_protocol_boundaries_even_on_a_cache_hit(self):
+        h = self.run_harness()
+        messages = [{"role": "user", "content": "check"},
+                    {"role": "assistant", "tool_calls": [
+                        {"id": "r", "type": "function", "function": {"name": "read", "arguments": "{}"}}]},
+                    {"role": "tool", "tool_call_id": "r", "content": "ok<think>\n"}]
+
+        def send(history):
+            ask(h, messages=history)
+            line = h.record_path.read_text(encoding="utf-8").splitlines()[-1]
+            return list(map(int, line.split()[-1].split(",")))
+
+        def role_ends(ids):
+            return [i for i, t in enumerate(ids) if t == h.ids["<|im_end|>"]]
+
+        cold = send(messages)
+        end = role_ends(cold)[-1]
+        # One newline belongs to the result, the other to the closing delimiter.
+        # Flattening them would yield the single double-newline token in this vocabulary.
+        self.assertEqual(cold[end - 2:end], [10, 10])
+        self.assertEqual(h.tok.decode(cold[:end]).count("<think>"), 2)
+        self.assertEqual(cold[:end].count(h.ids["<think>"]), 1)
+        extended = send(messages + [{"role": "user", "content": "next"}])
+        self.assertEqual(extended[:end + 1], cold[:end + 1])
+        self.assertEqual(send(messages), cold)
 
     def test_a_config_effort_is_the_default_and_the_request_wins(self):
         h = self.run_harness(cfg_extra={"effort": "off", "thinking": "off", "reasoning_effort": "none"})

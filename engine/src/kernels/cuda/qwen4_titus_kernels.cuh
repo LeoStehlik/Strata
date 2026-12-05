@@ -59,7 +59,7 @@ __global__ void k_proj_b_tile(const float* __restrict__ tmp, const float* __rest
 }
 
 // one block per (stream, token):  ENTRY: out = b + g1 * (ns * sh - b) + g2 * d * ds;  MIXER: out = b + g1 * b + g2 * d * ds
-//   b = the anchor (entry) or h (mixer);  sh = rms(b) / rms(ns) at entry; ds = rms(b) / rms(d).
+//   b = the anchor (entry) or h (mixer); Titus's vLLM HC entry scales its learned norm by rms(b).
 // `out` may alias `base` (each thread rewrites only what it read).     grid (hc, N)
 template <bool ENTRY>
 __global__ void k_stream_combine(const float* base, const float* __restrict__ ns, const float* __restrict__ d, const float* __restrict__ g1, const float* __restrict__ g2,
@@ -67,24 +67,21 @@ __global__ void k_stream_combine(const float* base, const float* __restrict__ ns
     __shared__ float sm[8];
     const int c = blockIdx.x;
     const size_t off = (static_cast<size_t>(blockIdx.y) * hc + c) * D;
-    float sb = 0.0f, sn = 0.0f, sd = 0.0f;
+    float sb = 0.0f, sd = 0.0f;
     for (int i = threadIdx.x; i < D; i += blockDim.x) {
         const float bv = base[off + i], dv = d[off + i];
         sb += bv * bv;
         sd += dv * dv;
-        if (ENTRY) { const float nv = ns[off + i]; sn += nv * nv; }
     }
     sb = block_sum(sb, sm);
     sd = block_sum(sd, sm);
-    if (ENTRY) sn = block_sum(sn, sm);
     const float rb = sqrtf(sb / static_cast<float>(D) + eps);
-    const float sh = ENTRY ? rb / sqrtf(sn / static_cast<float>(D) + eps) : 0.0f;
     const float ds = rb / sqrtf(sd / static_cast<float>(D) + eps);
     for (int i = threadIdx.x; i < D; i += blockDim.x) {
         const size_t idx = off + i;
         const int j = c * D + i;
         const float bv = base[idx];
-        if (ENTRY) out[idx] = bv + g1[j] * (ns[idx] * sh - bv) + g2[j] * d[idx] * ds;
+        if (ENTRY) out[idx] = bv + g1[j] * (ns[idx] * rb - bv) + g2[j] * d[idx] * ds;
         else out[idx] = bv + g1[j] * bv + g2[j] * d[idx] * ds;
     }
 }

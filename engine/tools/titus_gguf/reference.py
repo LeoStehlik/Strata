@@ -2,6 +2,7 @@
 import argparse
 import json
 import struct
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -42,36 +43,72 @@ def expected(weights, base, prev, passes, extra, step):
         na = base / rms(base) * w["norm_a.weight"].reshape(4, 2048)
         inputs = np.concatenate((ns.reshape(n, -1), na.reshape(n, -1)), axis=1)
         delta = (inputs @ w["entry_a"].T @ w["entry_b"].T).reshape(n, 4, 2048)
-        return (base + gate("g_state_base", "g_state") * (ns * (rms(base) / rms(ns)) - base)
+        return (base + gate("g_state_base", "g_state") * (ns * rms(base) - base)
                 + gate("g_mix_base", "g_mix") * delta * (rms(base) / rms(delta)))
     delta = (ns.reshape(n, -1) @ w["mix_a"].T @ w["mix_b"].T).reshape(n, 4, 2048)
     return (base + gate("delta_kappa", "dkappa") * base
             + gate("gamma", "gamma") * delta * (rms(base) / rms(delta)))
 
 
+def upstream_operators(repo, checkpoint, passes):
+    """Run the actual serving plugin on CPU. Only this optional check needs PyTorch."""
+    sys.path.insert(0, str(repo.resolve() / "vllm_looped_qwen38"))
+    import torch
+    from safetensors.torch import load_file
+    from vllm_looped_qwen38.layers import HCPreFoldedCrossPassMixer, HCPreFoldedWorkspaceEntry
+
+    tensors = load_file(str(checkpoint))
+    operators = {}
+    for extra in range(passes - 1):
+        slots = dict(p_idx=extra, rem_idx=passes - 2 - extra, per_pass=True,
+                     max_slot=2, delta_rms_match=True)
+        entry = HCPreFoldedWorkspaceEntry(2048, 4, 128)
+        entry.load_from_ckpt(tensors, **slots)
+        operators[extra, -1] = entry
+        for step in (3, 7, 11, 15):
+            mixer = HCPreFoldedCrossPassMixer(2048, 4, 128)
+            mixer.load_from_ckpt(tensors, step_idx=step, **slots)
+            operators[extra, step] = mixer
+
+    @torch.inference_mode()
+    def apply(base, prev, extra, step):
+        if step == 0:
+            return base
+        n = len(base)
+        op = operators[extra, step]
+        result = op(torch.from_numpy(base.reshape(n, -1)), torch.from_numpy(prev.reshape(n, -1)))
+        return result.numpy().reshape(base.shape)
+    return apply
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("checkpoint", type=Path)
     parser.add_argument("probe_output", type=Path)
+    parser.add_argument("--upstream", type=Path, help="checkout of jasontitus/loopedqwen")
     args = parser.parse_args()
     weights = load_weights(args.checkpoint)
     largest = 0
     checks = 0
     with args.probe_output.open("rb") as records:
         for passes in (2, 3):
-            for rows in (1, 17):
+            upstream = upstream_operators(args.upstream, args.checkpoint, passes) if args.upstream else None
+            for rows in (1, 2, 17, 257):
                 index = np.arange(rows * 8192).reshape(rows, 4, 2048)
                 base = ((index % 193) - 96).astype("f4") * np.float32(0.0125)
                 prev = ((index % 241) - 120).astype("f4") * np.float32(0.009)
+                if rows == 2:
+                    prev[:, 0] *= np.float32(0.0001)
                 for extra in range(passes - 1):
                     for step in (-1, 0, 3, 7, 11, 15):
-                        want = expected(weights, base, prev, passes, extra, step)
+                        want = (upstream(base, prev, extra, step) if upstream
+                                else expected(weights, base, prev, passes, extra, step))
                         got = np.fromfile(records, dtype="<f4", count=want.size).reshape(want.shape)
                         assert np.isfinite(got).all()
                         if step == 0:
                             np.testing.assert_array_equal(got, want)
                         else:
-                            np.testing.assert_allclose(got, want, atol=2e-5, rtol=2e-5)
+                            np.testing.assert_allclose(got, want, atol=1e-6, rtol=1e-6)
                         largest = max(largest, float(np.max(np.abs(got - want))))
                         checks += 1
         assert not records.read(1), "unconsumed probe output"

@@ -29,13 +29,18 @@ int main(int argc, char** argv) {
             throw std::runtime_error(err);
         const auto& adapter = k::loop_adapter();
         if (!adapter.titus_rms || adapter.total_lora_hooks != 0) return 1;
-        for (int rows : {1, 17}) {
+        for (int rows : {1, 2, 17, 257}) {
             const size_t count = rows * adapter.hc_dim, bytes = count * sizeof(float);
             std::vector<float> data(count);
             DeviceBuffer base(bytes), prev(bytes), result(bytes);
             for (size_t i = 0; i < count; ++i) data[i] = (int(i % 193) - 96) * 0.0125f;
             check(hipMemcpy(base.data, data.data(), bytes, hipMemcpyHostToDevice));
             for (size_t i = 0; i < count; ++i) data[i] = (int(i % 241) - 120) * 0.009f;
+            // A quiet stream exposes an accidental second normalization at the workspace entry.
+            if (rows == 2) {
+                for (size_t i = 0; i < count; ++i)
+                    if ((i / adapter.n_embd) % adapter.hc == 0) data[i] *= 0.0001f;
+            }
             check(hipMemcpy(prev.data, data.data(), bytes, hipMemcpyHostToDevice));
             for (int pass = 0; pass < passes - 1; ++pass) {
                 for (int step : {-1, 0, 3, 7, 11, 15}) {

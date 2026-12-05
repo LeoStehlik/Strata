@@ -4727,6 +4727,9 @@ class Service:
     def set_family(self, family: str | None) -> None:
         """The model family (None: the Qwen form this server was written for)."""
         self.family = family
+        self.qwen4_prompts = None
+        if family == "qwen4" and getattr(self.template, "_is_qwen4", False) and hasattr(self, "tok"):
+            self.qwen4_prompts = qwen4_dialect.PromptEncoder(self.tok, getattr(self.prompts, "keep", 4))
         if family == "hy4-flash":
             # hy4-flash writes `<think:TK>` and `<tool_call:TK>NAME<arg_key:TK>...`, and TK is set by the TEMPLATE
             # (`{%- set HYTK = ':6124c78e' %}`) rather than by the grammar - so it is read from the template
@@ -5976,6 +5979,8 @@ class Service:
         A control token's text (<|im_start|>, <|im_end|>, <|endoftext|>, ...) inside a message is text as well: only
         the control tokens the template writes are control tokens.  `store=False` (a token count) reuses the kept
         prompts without adding or replacing one."""
+        if getattr(self, "qwen4_prompts", None) is not None:
+            return self.qwen4_prompts.encode(messages, tools, kwargs, store=store)
         marked, marked_tools, changed = mark_think_literals(messages, tools, self.literals)
         prompt = self.render_prompt(marked, marked_tools, kwargs)
         plain = ()
@@ -6040,7 +6045,9 @@ class Service:
         return fetched
 
     def forget_prompt(self, ids):
-        if self.prompts is not None:
+        if getattr(self, "qwen4_prompts", None) is not None:
+            self.qwen4_prompts.forget(ids)
+        elif self.prompts is not None:
             self.prompts.forget(ids)
 
 
@@ -6305,6 +6312,9 @@ class Service:
 
         def head_ids(msgs):
             """The ids the rendered `msgs` start with (a message's trailing marker cut at PREFIX_END when it is there)."""
+            if getattr(self, "qwen4_prompts", None) is not None:
+                return self.qwen4_prompts.encode(msgs, tools, {**kwargs, "add_generation_prompt": False},
+                                                 store=False, stop_at=self.PREFIX_END)
             marked, marked_tools, changed = mark_think_literals(msgs, tools, self.literals)
             effort = kwargs.get("reasoning_effort")
             off = not thinking_enabled(kwargs)                # render_prompt's rule for #458's effort_end

@@ -101,6 +101,36 @@ class Levels(Qwen4Family):
         self.assertTrue(rendered.startswith("<|im_start|>system\nReasoning effort is set to high.\n\n# Tools"))
 
 
+class SegmentCache(unittest.TestCase):
+    def test_equal_rendered_text_with_different_content_boundaries(self):
+        class Tokenizer:
+            def __init__(self):
+                self.seen = []
+
+            def encode(self, text, parse_special=False, plain=()):
+                # One token per segment makes a cross-boundary merge observable.
+                key = (text, parse_special, tuple(plain))
+                if key not in self.seen:
+                    self.seen.append(key)
+                return [self.seen.index(key)]
+
+        tokenizer = Tokenizer()
+        cache = D.PromptEncoder(tokenizer)
+        def messages(parts):
+            return [{"role": "user", "content": [{"type": "text", "text": text} for text in parts]}]
+        split = messages(["hel", "lo"])
+        joined = messages(["hello"])
+        split_ids = cache.encode(split, None, {})
+        counted = cache.encode(joined, None, {}, store=False)
+        self.assertNotEqual(split_ids, counted)
+        self.assertEqual(len(cache.entries), 1)
+        self.assertEqual(counted, D.PromptEncoder(tokenizer).encode(joined, None, {}))
+        self.assertEqual(cache.encode(joined, None, {}), counted)
+        cache.forget(counted)
+        self.assertTrue(all(entry.ids != counted for entry in cache.entries))
+        self.assertEqual(cache.encode(split, None, {}), split_ids)
+
+
 class ServiceHooks(Qwen4Family):
     def service(self):
         svc = object.__new__(server.Service)

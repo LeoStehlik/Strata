@@ -7,10 +7,11 @@ as test data in `terminal/tests/data/qwen4/`:
   chat_template.jinja        from tokenizer-compat/chat_template.jinja (the Jinja chat template)
   tokenizer_config.json      tokenizer_config.json (special-token table)
   generation_config.json     generation_config.json (stop ids, sampling defaults)
-  encoding_qwen4.py          the reference chat encoder (Qwen4ChatEncoder)
   qwen4_detector.py          the reference SGLang tool-call parser (reference only: Strata does not import it)
   LICENSE-Apache-2.0.txt     the repository's LICENSE, unchanged
   golden.json                strings and token ids produced by encoding_qwen4.py for the cases of tools/qwen4_tok_intake.py
+
+The unchanged upstream encoding_qwen4.py is shipped as terminal/serve/qwen4_protocol.py. Its Apache 2.0 license is also bundled at terminal/serve/QWEN4-LICENSE.txt.
 
 Copyright belongs to the Qwen team, Alibaba Cloud. The files are unchanged copies under the Apache License, Version 2.0 (full text:
 terminal/tests/data/qwen4/LICENSE-Apache-2.0.txt, http://www.apache.org/licenses/LICENSE-2.0). golden.json is derived output of encoding_qwen4.py.

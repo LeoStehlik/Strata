@@ -15,6 +15,9 @@ transcripts: every prompt token count equal, 8 turns up to 55,708 tokens):
 """
 from __future__ import annotations
 
+import threading
+from typing import NamedTuple
+
 SIGNATURE = "Reasoning effort is set to"            # the system header every Qwen4 prompt starts with (template source)
 EFFORTS = ("xhigh", "high", "low", "off")
 EOS_IDS = (248046, 248044)                          # <|im_end|>, <|endoftext|>
@@ -70,3 +73,73 @@ def thinking_enabled(kwargs: dict) -> bool:
     """Does the rendered generation prompt end inside `<think>` (the parser then starts in reasoning)?  Off is `enable_thinking=False` or `reasoning_effort='off'`."""
     kw = kwargs or {}
     return kw.get("enable_thinking") is not False and str(kw.get("reasoning_effort")).lower() != "off"
+
+
+class _Prompt(NamedTuple):
+    segments: list[tuple[str, bool]]
+    ends: list[int]
+    ids: list[int]
+
+
+class PromptEncoder:
+    """Encode Qwen's protocol segments separately and reuse complete segments from recent conversations."""
+
+    def __init__(self, tok, keep=4):
+        from serve.qwen4_protocol import Qwen4ChatEncoder
+
+        self.protocol = Qwen4ChatEncoder(self)
+        self.tok = tok
+        self.keep = keep
+        self.entries = []
+        self.lock = threading.Lock()
+
+    def tokenize_segment(self, text, *, allow_special=False):
+        # Strata normally recognizes USER_DEFINED tags even with parse_special=False.
+        # The model's data segments treat all token spellings as ordinary text.
+        if allow_special:
+            return self.tok.encode(text, parse_special=True)
+        return self.tok.encode(text, parse_special=False, plain=((0, len(text)),))
+
+    def encode(self, messages, tools, kwargs, *, store=True, stop_at=None):
+        controls = template_kwargs(kwargs)
+        options = {k: controls[k] for k in ("reasoning_effort", "enable_thinking", "preserve_thinking")
+                   if k in controls}
+        parts = self.protocol.encode(messages, tools, add_generation_prompt=controls.get("add_generation_prompt", True),
+                                     **options)
+        segments = []
+        for part in parts:
+            text = part.text
+            if stop_at and stop_at in text:
+                segments.append((text.partition(stop_at)[0], part.allow_special))
+                break
+            segments.append((text, part.allow_special))
+
+        with self.lock:
+            entries = self.entries
+        best, count = None, 0
+        for entry in entries:
+            common = 0
+            for old, new in zip(entry.segments, segments):
+                if old != new:
+                    break
+                common += 1
+            if common > count:
+                best, count = entry, common
+
+        ends = best.ends[:count] if best else []
+        ids = best.ids[:ends[-1]] if ends else []
+        for text, special in segments[count:]:
+            ids.extend(self.tokenize_segment(text, allow_special=special))
+            ends.append(len(ids))
+        if store:
+            # Several clients share this encoder. Replace a conversation only when
+            # this request actually continues most of its previous token prefix.
+            replaced = best if best and 2 * best.ends[count - 1] > len(best.ids) else None
+            with self.lock:
+                others = [entry for entry in self.entries if entry is not replaced]
+                self.entries = [_Prompt(segments, ends, ids.copy()), *others[:self.keep - 1]]
+        return ids
+
+    def forget(self, ids):
+        with self.lock:
+            self.entries = [entry for entry in self.entries if entry.ids != ids]
