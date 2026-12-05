@@ -4997,6 +4997,23 @@ class ThinkingBudget(unittest.TestCase):
                                                      "messages": [{"role": "user", "content": "2+2?"}]})
         self.assertEqual(len(self.engine.prompts), 3)              # thinking off: no budget, one prompt each
 
+    def test_titus_reserves_answer_room_only_when_requested(self):
+        from serve.server import REASONING_WRAP_UP
+        thought = self.engine.THOUGHT = "".join(f"Item {i:03d}." for i in range(100))
+        self.engine.info = {"loop_titus": 1, "loop_passes": 2}
+        wrap = REASONING_WRAP_UP.split("</think>")[0]
+        for configured, request, expected in (
+            (None, {}, thought),
+            (None, {"thinking_token_budget": 850}, thought[:850] + wrap),
+            (True, {}, thought[:512] + wrap),
+            (None, {"loop_passes": 1}, thought[:512] + wrap),
+        ):
+            with self.subTest(configured=configured, request=request):
+                self.svc.answer_room = configured
+                code, b = self.openai(max_tokens=1024, **request)
+                self.assertEqual(code, 200, b)
+                self.assertEqual(b["choices"][0]["message"]["reasoning_content"], expected)
+
     def test_anthropic_thinking_budget_tokens_is_a_budget(self):
         """0.1.45: thinking {type: enabled, budget_tokens: N} closes the thinking after N tokens (it was only a level)."""
         from serve.server import REASONING_WRAP_UP

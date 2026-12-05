@@ -276,6 +276,21 @@ __global__ void __launch_bounds__(kAmThreads) sampler_greedy_cluster_kernel(cons
 }
 #endif  // !__HIPCC__
 
+// A positive temperature preserves the top-k ranking. On the vLLM path the min-p
+// cutoff can therefore be applied to that sorted prefix before computing top-p mass.
+__device__ __forceinline__ float filter_logit(float value, const SamplerParams& p) {
+    return p.temperature_first ? value / p.temperature : value;
+}
+
+__device__ __forceinline__ int before_top_p(const float* sorted, int k, const SamplerParams& p) {
+    if (p.temperature_first && p.min_p > 0.0f) {
+        const float cutoff = filter_logit(sorted[0], p) + logf(p.min_p);
+        for (int i = 1; i < k; ++i)
+            if (filter_logit(sorted[i], p) < cutoff) return i;
+    }
+    return k;
+}
+
 /// **THE SAMPLED PATH, ONE BLOCK PER TOKEN.**  The kernel below replaced a version that ran the whole chain
 /// in ONE THREAD per token (`<<<ceil(T/64), 64>>>`, so a 4-token window fielded four threads): `top_k` alone
 /// was `k` sequential scans of the vocabulary with an inner sweep over the already-taken list - 20 x 248,320
@@ -301,8 +316,8 @@ __global__ void sampler_kernel(const float* __restrict__ logits, int n_vocab, in
     if (t >= n_tokens) return;
     const float* l = logits + (size_t) t * n_vocab;
 
-    // Temperature is needed by BOTH stages below, so it is computed here; the chain still APPLIES it after
-    // the truncation filters - the survivors are chosen on the raw logits and only then scaled.
+    // Both sampling orders use temperature in the final probability draw. On the Titus
+    // path filter_logit also scales each logit before the truncation decisions.
     const float inv_t = p.temperature > 0.0f ? 1.0f / p.temperature : 0.0f;
 
     // The penalty window is the last `penalty_last_n` entries of this row's history (disabled at this
@@ -381,20 +396,19 @@ __global__ void sampler_kernel(const float* __restrict__ logits, int n_vocab, in
         __syncthreads();
     }
 
-    // ---- top_p over the top_k list (penalised logits, descending as the selection produced them), then min_p,
-    // then temperature and one Philox draw - llama.cpp's order (issue #53).  Every thread computes the same chain
-    // redundantly over `sel_*` - the arithmetic is the serial kernel's, instruction for instruction - so they
-    // agree on `pick` and thread 0 writes it.
+    // Compute top_p over the descending top_k list. The legacy order applies min_p
+    // and temperature after truncation. Titus applies both before the top_p sum.
+    // Every thread uses the same ordering and Philox draw; thread 0 writes the pick.
+    k = before_top_p(sel_logit, k, p);
     int n_keep = k;
-    float mx = sel_logit[0];
-    for (int i = 1; i < k; ++i) mx = fmaxf(mx, sel_logit[i]);
+    const float mx = filter_logit(sel_logit[0], p);     // descending list
     if (p.top_p < 1.0f) {
         double sum = 0.0;
-        for (int i = 0; i < k; ++i) sum += exp((double) sel_logit[i] - (double) mx);
+        for (int i = 0; i < k; ++i) sum += exp((double) filter_logit(sel_logit[i], p) - (double) mx);
         double cum = 0.0;
         int cut = k;
         for (int i = 0; i < k; ++i) {
-            cum += exp((double) sel_logit[i] - (double) mx) / sum;
+            cum += exp((double) filter_logit(sel_logit[i], p) - (double) mx) / sum;
             if (cum >= (double) p.top_p) { cut = i + 1; break; }
         }
         if (cut < p.min_keep) cut = p.min_keep < k ? p.min_keep : k;
@@ -404,7 +418,7 @@ __global__ void sampler_kernel(const float* __restrict__ logits, int n_vocab, in
     // token's.  In logit space the threshold is `sel_logit[0] + logf(min_p)` - equivalent to `p >= min_p * p_max`
     // without the overflow an exp of raw logits risks.  0 disables, and the head itself always survives
     // (`expf(0) == 1 >= min_p` for min_p in 0..1), so the count never reaches zero.
-    if (p.min_p > 0.0f) {
+    if (!p.temperature_first && p.min_p > 0.0f) {
         const float thresh = sel_logit[0] + logf(p.min_p);
         for (int i = 0; i < n_keep; ++i)
             if (sel_logit[i] < thresh) { n_keep = i; break; }
@@ -485,11 +499,11 @@ __device__ void sampled_tail_warp(const int* sel_ids, const float* sel_logit, in
                                   const int32_t* __restrict__ sub_to_id = nullptr) {
     const int lane = (int) (threadIdx.x & 31);
     const float inv_t = p.temperature > 0.0f ? 1.0f / p.temperature : 0.0f;
+    k = before_top_p(sel_logit, k, p);
     int n_keep = k;
-    float mx = sel_logit[0];
-    for (int i = 1; i < k; ++i) mx = fmaxf(mx, sel_logit[i]);
+    const float mx = filter_logit(sel_logit[0], p);     // descending list
     if (p.top_p < 1.0f) {
-        for (int i = lane; i < k; i += 32) ex[i] = exp((double) sel_logit[i] - (double) mx);
+        for (int i = lane; i < k; i += 32) ex[i] = exp((double) filter_logit(sel_logit[i], p) - (double) mx);
         __syncwarp();
         double sum = 0.0;
         if (lane == 0)
@@ -512,7 +526,7 @@ __device__ void sampled_tail_warp(const int* sel_ids, const float* sel_logit, in
         __syncwarp();                            // `ex` is written again below
     }
     // min_p on top_p's survivors, as in `sampler_kernel` (every lane, the same float arithmetic)
-    if (p.min_p > 0.0f) {
+    if (!p.temperature_first && p.min_p > 0.0f) {
         const float thresh = sel_logit[0] + logf(p.min_p);
         for (int i = 0; i < n_keep; ++i)
             if (sel_logit[i] < thresh) { n_keep = i; break; }
@@ -890,11 +904,11 @@ coupled_merge_kernel(const int2* __restrict__ cand, int n_blocks, int nv, int kp
 __device__ int sampled_probs_warp(const float* sel_logit, int k, const SamplerParams& p, double* ex) {
     const int lane = (int) (threadIdx.x & 31);
     const float inv_t = p.temperature > 0.0f ? 1.0f / p.temperature : 0.0f;
+    k = before_top_p(sel_logit, k, p);
     int n_keep = k;
-    float mx = sel_logit[0];
-    for (int i = 1; i < k; ++i) mx = fmaxf(mx, sel_logit[i]);
+    const float mx = filter_logit(sel_logit[0], p);     // descending list
     if (p.top_p < 1.0f) {
-        for (int i = lane; i < k; i += 32) ex[i] = exp((double) sel_logit[i] - (double) mx);
+        for (int i = lane; i < k; i += 32) ex[i] = exp((double) filter_logit(sel_logit[i], p) - (double) mx);
         __syncwarp();
         double sum = 0.0;
         if (lane == 0)
@@ -916,7 +930,7 @@ __device__ int sampled_probs_warp(const float* sel_logit, int k, const SamplerPa
         n_keep = cut;
         __syncwarp();
     }
-    if (p.min_p > 0.0f) {
+    if (!p.temperature_first && p.min_p > 0.0f) {
         const float thresh = sel_logit[0] + logf(p.min_p);
         for (int i = 0; i < n_keep; ++i)
             if (sel_logit[i] < thresh) { n_keep = i; break; }

@@ -16883,6 +16883,7 @@ int main(int argc, char** argv) {
                 std::snprintf(lbuf, sizeof lbuf, " loop_passes=%d loop_cd_omega=%g loop_cd_thinking=%d",
                               lad.num_passes, (double) lad.cd_omega, lad.cd_thinking ? 1 : 0);
                 loop_info_s = lbuf;
+                if (lad.titus_rms) loop_info_s += " loop_titus=1";
             }
 #endif
             // (#5012: experts = every routed (layer, expert) pair, so the Monitor shows "slots / experts" as a share)
@@ -19707,6 +19708,9 @@ int main(int argc, char** argv) {
                 strata::kernels::SamplerParams s;
                 s.greedy = req_temperature <= 0.0f;
                 s.temperature = req_temperature;
+#if defined(STRATA_WITH_LOOP) && defined(STRATA_USE_HIP)
+                s.temperature_first = req_loop_passes > 1 && req_la.titus_vllm_sampling;
+#endif
                 s.top_p = req_top_p;
                 s.top_k = req_top_k;
                 s.seed = req_seed ? req_seed

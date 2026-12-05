@@ -484,6 +484,42 @@ int main(int argc, char** argv) {
     int bad = 0;
     const int NV = 512, NT = 4;
 
+    // Titus uses the vLLM order. Apply temperature and min-p explicitly on the
+    // host, then let the ordinary kernel apply top-k/top-p with the same RNG.
+    {
+        for (const float temperature : {0.3f, 1.8f}) {
+            strata::kernels::SamplerParams titus;
+            titus.top_k = 20;
+            titus.top_p = 0.72f;
+            titus.min_p = 0.62f;
+            titus.temperature = temperature;
+            strata::kernels::SamplerParams reference;
+            reference.top_k = titus.top_k;
+            reference.top_p = titus.top_p;
+            std::vector<float> logits(NT * NV), filtered(NT * NV);
+            for (int row = 0; row < NT; ++row) {
+                for (int id = 0; id < NV; ++id) {
+                    const float value = 3.0f - 0.09f * id;
+                    logits[row * NV + id] = value;
+                    const float scaled = value / temperature;
+                    filtered[row * NV + id] = scaled < 3.0f / temperature + std::log(titus.min_p)
+                        ? -std::numeric_limits<float>::infinity() : scaled;
+                }
+            }
+            DeviceRows raw(logits, NT, {}, 0), prefiltered(filtered, NT, {}, 0);
+            bool distinguishes_order = false;
+            for (unsigned seed = 1; seed <= 32; ++seed) {
+                reference.seed = titus.seed = seed;
+                const auto expected = prefiltered.sample(reference, nullptr);
+                titus.temperature_first = true;
+                if (raw.sample(titus, nullptr) != expected) ++bad;
+                titus.temperature_first = false;
+                distinguishes_order |= raw.sample(titus, nullptr) != expected;
+            }
+            if (!distinguishes_order) ++bad;
+        }
+    }
+
     // Request bias affects every target row, including greedy; omission leaves logits and the default pick intact.
     // Compare against an independently pre-biased input through each ctest sampler implementation.
     {

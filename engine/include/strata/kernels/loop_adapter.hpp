@@ -91,6 +91,7 @@ struct LoopAdapter {
     bool dual_coda = false;        ///< true: mixer = anchor + sigmoid(gate) * up(silu(down(rms(exit - x)))), entry = the anchor,
                                    ///< LoRAs on the block outputs (scale 0.25), coda LoRA delta * (after </think> ? cd_omega[l] : 1)
     bool titus_bf16 = false;        ///< BF16 inputs/outputs at the five active Titus operators; their math stays in FP32.
+    bool titus_vllm_sampling = false; ///< HIP GGUF sampling order for active Titus passes.
     std::string coda_sel = "universal";  ///< "universal" | "compact" (coda_lora.<sel>.*)
     std::vector<float> coda_cd;    ///< meta.cd_omega, one per coda layer (host copy)
     uint64_t weights_fingerprint = 0;  ///< loaded tensor header, data and optional sidecar

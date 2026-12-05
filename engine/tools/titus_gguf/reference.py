@@ -100,7 +100,7 @@ def main():
     parser.add_argument("checkpoint", type=Path)
     parser.add_argument("probe_output", type=Path)
     parser.add_argument("--upstream", type=Path, help="checkout of jasontitus/loopedqwen")
-    parser.add_argument("--activation-dtype", choices=("float32", "bfloat16"), default="float32",
+    parser.add_argument("--activation-dtype", choices=("float32", "bfloat16"), default="bfloat16",
                         help="must match the activation dtype used to generate the probe output")
     args = parser.parse_args()
     bf16 = args.activation_dtype == "bfloat16"

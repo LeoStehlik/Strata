@@ -4575,7 +4575,7 @@ class Service:
         self.loop_modes = None
         self.aliases: list[str] = []                  # #297: other names of the model (the config's `aliases`)
         self.strict_model: bool = os.environ.get("STRATA_STRICT_MODEL", "").strip().lower() in ("1", "true", "yes", "on")
-        self.answer_room = True                       # 0.1.45: see ANSWER_ROOM_MIN_CAP (the config's "answer_room": false turns it off)
+        self.answer_room = None                       # explicit config wins; otherwise the active engine selects its default
         try:                                          # Inkling: one default thinking budget for every level (STRATA_INKLING_THINKING_BUDGET, tokens, 0 = none); None: by level
             env_budget = os.environ.get("STRATA_INKLING_THINKING_BUDGET", "").strip()
             self.inkling_thinking_budget = max(0, int(env_budget)) if env_budget else None
@@ -6506,8 +6506,14 @@ class Service:
         # (the request's or the answer room's) applies to every request: the parser reports the hidden block (`reasoning_now`)
         think_budget = thinking or self.inkling
         budget = self.reasoning_budget(sampling, announce=True) if think_budget else None
+        info = getattr(self.engine, "info", None) or {}
+        loop_passes = (sampling or {}).get("loop_passes") or info.get("loop_passes", 1)
+        titus = info.get("loop_titus") == 1 and loop_passes > 1
+        # Titus's published server injects a thinking delimiter only for an explicit thinking budget.
+        # An operator can still opt into Strata's automatic reservation, including on Titus.
+        reserve_answer = self.answer_room if self.answer_room is not None else not titus
         room_cap = INKLING_ROOM_MIN_CAP if self.inkling else ANSWER_ROOM_MIN_CAP     # Inkling: whatever max_tokens, the answer keeps its share
-        if think_budget and not budget and self.answer_room and max_new and max_new >= room_cap:
+        if think_budget and not budget and reserve_answer and max_new and max_new >= room_cap:
             # 0.1.45: max_tokens counts the thinking too.  A client that caps the reply at 8192 (the desktop agent's
             # harness sends max_completion_tokens: 8192 on every request) and a task the model thinks long about got
             # the cut-off in the middle of the thinking and NO answer.  So thinking is closed early enough to leave
@@ -6517,7 +6523,7 @@ class Service:
             if max_new <= 32768 and thinking:
                 print(f"[strata] thinking limited to {budget} of max_tokens {max_new} so the answer has room "
                       "(\"answer_room\": false in the config turns this off)", flush=True)
-        if budget and max_new and max_new > 0:
+        if budget and max_new and max_new > 0 and (not titus or reserve_answer):
             # #984: a budget at or near max_tokens never fires before the reply is cut off while still thinking, so
             # it has no answer.  Close the thinking early enough to leave room for one.
             reserve = min(max(ANSWER_RESERVE_MIN, max_new // 4), max_new // 2)
@@ -10313,7 +10319,8 @@ def _main(argv=None, *, lifecycle_event=None, interrupt_exit_code: int = 0) -> i
                         pass
         per_replica = requested if isinstance(requested, int) and not isinstance(requested, bool) and requested > 0 else 1
         svc.requested_slots = per_replica * len(groups) if groups else per_replica
-    svc.answer_room = cfg.get("answer_room") is not False
+    if cfg.get("answer_room") is not None:
+        svc.answer_room = cfg["answer_room"] is not False
     if svc.inkling:                                     # #7043: a cap on the pictures the CPU picture reader gets (the reader the run config names, else CUDA and cpu), its own setting, 0 = off
         svc.inkling_cfg = cfg
         svc.inkling_cpu_pictures = inkling_kind.cpu_picture_reader(cfg)

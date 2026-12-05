@@ -1297,7 +1297,15 @@ bool loop_adapter_load(const std::string& safetensors_path, int num_passes, floa
             err = "loop_adapter: STRATA_TITUS_ACTIVATION_DTYPE must be float32 or bfloat16";
             return false;
         }
-        cfg.titus_bf16 = dtype && std::strcmp(dtype, "bfloat16") == 0;
+        cfg.titus_bf16 = !dtype || std::strcmp(dtype, "bfloat16") == 0;
+#ifdef STRATA_USE_HIP
+        const char* order = std::getenv("STRATA_TITUS_VLLM_SAMPLING");
+        if (order && std::strcmp(order, "0") && std::strcmp(order, "1")) {
+            err = "loop_adapter: STRATA_TITUS_VLLM_SAMPLING must be 0 or 1";
+            return false;
+        }
+        cfg.titus_vllm_sampling = !order || std::strcmp(order, "1") == 0;
+#endif
         if (!validate_titus_weights(tensors, cfg, err)) return false;
     } else if (meta["format"] == "alesha-v3" && n_layers == 40) {
         err = "loop_adapter: Qwen4 alesha-v3 requires the matching Titus JSON sidecar";
@@ -1361,7 +1369,12 @@ bool loop_adapter_load(const std::string& safetensors_path, int num_passes, floa
 
     char buf[320];
     const char* mode_label = cfg.titus_rms ? "titus_rms" : cfg.mode.c_str();
-    if (cfg.cd_thinking) {
+    if (cfg.titus_rms) {
+        std::snprintf(buf, sizeof buf, "T=%d core=[%d,%d) coda=%d hooks=%d mode=%s cd_omega=%.3f activation=%s sampling=%s",
+                      cfg.num_passes, cfg.core_start, cfg.core_end, static_cast<int>(n_layers) - cfg.core_end,
+                      cfg.total_lora_hooks, mode_label, cfg.cd_omega, cfg.titus_bf16 ? "bfloat16" : "float32",
+                      cfg.titus_vllm_sampling ? "temperature-first" : "llama.cpp");
+    } else if (cfg.cd_thinking) {
         std::snprintf(buf, sizeof buf, "T=%d core=[%d,%d) coda=%d hooks=%d mode=%s cd_omega=%.3f cd_thinking=1(%d,%d)",
                       cfg.num_passes, cfg.core_start, cfg.core_end, cfg.coda_lora_layers, cfg.total_lora_hooks,
                       mode_label, cfg.cd_omega, (int) cfg.think_start_id, (int) cfg.think_end_id);
