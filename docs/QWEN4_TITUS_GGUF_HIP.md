@@ -85,3 +85,18 @@ The Qwen4 frontend now feeds the already-vendored Qwen chat encoder's segments t
 ```sh
 python -m pytest -q terminal/serve/test_qwen4_render.py terminal/serve/test_qwen4_serve_e2e.py terminal/serve/test_qwen4_dialect.py
 ```
+
+### Independent forward pass on the same weights
+
+The CPU reference streams the selected experts and PLE rows out of the prepared GGUF. It runs the Transformers decoder, both passes through layers 12–27, the released Titus PyTorch layers and the full output head. It writes one FP32 logit for each of the 248,320 vocabulary entries for the next token in both stock and T2 mode. FP32 CPU execution provides a shared numerical reference for the GGUF. GPU accumulation, mixed-precision KV and a different base quantization can each change the results.
+
+The tested environment used CPU PyTorch 2.15.0, Transformers 5.26.0, gguf 0.19.0, NumPy 2.5.5 and safetensors 0.8.0. Use the Qwen4 model's original Hugging Face config and the prepared trunk and PLE files that the serving command opens. The pre-conversion download combines some of the projection tensors. [Qwen4 config](https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8/blob/4d35041fcd017a5608bd83bb65388757919d029c/config.json)
+
+```sh
+printf '[760,6511,314,9338,369]\n' > france.ids.json
+OMP_NUM_THREADS=3 MKL_NUM_THREADS=3 python3 engine/tools/titus_gguf/model_reference.py \
+  --gguf "$TRUNK" --gguf "$PLE" --config config.json --upstream loopedqwen \
+  --adapter "$ADAPTER" --ids france.ids.json --output france-reference
+```
+
+On Tiercel this produced identical stock and T2 files, respectively, when repeated using the equivalent merged Talus GGUF. The SHA-256 of `stock-logits.npy` was `6559cf71658cad4c7e8af60851f2ad2b2285c1ee44b11297275154b66d7f874a`. For `t2-logits.npy` it was `2014fabf2574ec0e84e9bb1209191c551948e63cf5b885789e629c3f86a81f36`.
