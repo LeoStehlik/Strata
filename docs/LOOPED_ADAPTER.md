@@ -6,8 +6,8 @@ When `--loop-adapter` is omitted, Strata runs the stock 48-layer forward path.
 
 ## AMD Strix Halo build
 
-LeoStehlik's `tiercel/flash-next-loop-hip` branch adds gfx1151 HIP support on Strata
-v0.2.23 with the two conversation-cache patches from PRs 7382 and 7346. With this
+The [Skeptikal Techie build](TIERCEL_FLASH_NEXT.md) enables the Flash-Next adapter
+on gfx1151 HIP and carries the two conversation-cache patches from PRs 7382 and 7346. With this
 build, a disk checkpoint is bound to the adapter contents, pass count and
 LoopCD weight. Use a separate spill directory when trying a different model
 identity. A baseline run omits all loop options. A two-pass run adds
@@ -157,4 +157,6 @@ re-prefilling the conversation. The two quick presets share a process and differ
 how the chat template renders the reasoning prompt. The selected preset overrides a
 contrary client reasoning setting. The number of passes in the resident engine is
 available as `loop_passes` on `/health`. The catalog at `/v1/models` also reports
-each entry's pass count and residency.
+each entry's pass count and residency. In v0.2.27, a request that also sends
+`loop_passes` must match the selected preset. Without a configured picker the
+upstream per-request controls retain their usual behavior.
