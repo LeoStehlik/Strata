@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: MIT
 // Ported from aiordanescu/Strata 34c1dd2, engine/src/q4lite/q4_loop.cu.
 namespace titus {
+template <bool Bf16>
+__device__ __forceinline__ float activation_value(float value) {
+    return Bf16 ? f32_from_bf16(bf16_from_f32(value)) : value;
+}
 __device__ __forceinline__ float block_sum(float v, float* sm) {
     for (int o = 16; o > 0; o >>= 1) v += __shfl_down_sync(0xffffffffu, v, o);
     const int lane = threadIdx.x & 31, w = threadIdx.x >> 5;
@@ -61,7 +65,7 @@ __global__ void k_proj_b_tile(const float* __restrict__ tmp, const float* __rest
 // one block per (stream, token):  ENTRY: out = b + g1 * (ns * sh - b) + g2 * d * ds;  MIXER: out = b + g1 * b + g2 * d * ds
 //   b = the anchor (entry) or h (mixer); Titus's vLLM HC entry scales its learned norm by rms(b).
 // `out` may alias `base` (each thread rewrites only what it read).     grid (hc, N)
-template <bool ENTRY>
+template <bool ENTRY, bool Bf16>
 __global__ void k_stream_combine(const float* base, const float* __restrict__ ns, const float* __restrict__ d, const float* __restrict__ g1, const float* __restrict__ g2,
                                  float* out, int D, int hc, float eps) {
     __shared__ float sm[8];
@@ -69,7 +73,7 @@ __global__ void k_stream_combine(const float* base, const float* __restrict__ ns
     const size_t off = (static_cast<size_t>(blockIdx.y) * hc + c) * D;
     float sb = 0.0f, sd = 0.0f;
     for (int i = threadIdx.x; i < D; i += blockDim.x) {
-        const float bv = base[off + i], dv = d[off + i];
+        const float bv = activation_value<Bf16>(base[off + i]), dv = d[off + i];
         sb += bv * bv;
         sd += dv * dv;
     }
@@ -80,9 +84,15 @@ __global__ void k_stream_combine(const float* base, const float* __restrict__ ns
     for (int i = threadIdx.x; i < D; i += blockDim.x) {
         const size_t idx = off + i;
         const int j = c * D + i;
-        const float bv = base[idx];
-        if (ENTRY) out[idx] = bv + g1[j] * (ns[idx] * rb - bv) + g2[j] * d[idx] * ds;
-        else out[idx] = bv + g1[j] * bv + g2[j] * d[idx] * ds;
+        const float bv = activation_value<Bf16>(base[idx]);
+        // Match the explicit FP32 intermediates in the serving plugin before returning to the input dtype.
+        const float delta = d[idx];
+        const float matched = __fmul_rn(delta, ds);
+        const float effective = __fadd_rn(delta, __fsub_rn(matched, delta));
+        const float state = ENTRY ? __fsub_rn(__fmul_rn(ns[idx], rb), bv) : bv;
+        const float out_state = __fadd_rn(bv, __fmul_rn(g1[j], state));
+        const float result = __fadd_rn(out_state, __fmul_rn(g2[j], effective));
+        out[idx] = activation_value<Bf16>(result);
     }
 }
 }  // namespace titus

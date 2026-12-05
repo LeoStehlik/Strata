@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <map>
@@ -343,6 +344,7 @@ __device__ __forceinline__ float warp_sum_f(float v) {
 // Grouped RMSNorm: x [n_tok, hc * n_embd] -> out [n_tok, hc * n_embd]
 // Optional rms_out [n_tok, hc] stores sqrt(mean(x^2) + eps) per (tok, stream).
 // Launch: grid(hc, n_tok), block(256)
+template <bool RoundBf16 = false>
 __global__ void grouped_rmsnorm_kernel(const float* __restrict__ x, const float* __restrict__ w,
                                        float* __restrict__ out, float* __restrict__ rms_out, int n_embd, int hc,
                                        float eps) {
@@ -356,7 +358,7 @@ __global__ void grouped_rmsnorm_kernel(const float* __restrict__ x, const float*
 
     float sum = 0.0f;
     for (int i = tid; i < n_embd; i += blockDim.x) {
-        const float v = xr[i];
+        const float v = titus::activation_value<RoundBf16>(xr[i]);
         sum += v * v;
     }
     __shared__ float smem[8];
@@ -376,7 +378,8 @@ __global__ void grouped_rmsnorm_kernel(const float* __restrict__ x, const float*
     __syncthreads();
     const float inv = smem[0];
     for (int i = tid; i < n_embd; i += blockDim.x) {
-        yr[i] = xr[i] * inv * wr[i];
+        const float v = titus::activation_value<RoundBf16>(xr[i]);
+        yr[i] = v * inv * wr[i];
     }
 }
 
@@ -972,6 +975,10 @@ bool upload_to_store(LoopAdapterStore& st, int dev, const std::map<std::string, 
                      bool per_pass_cond, std::string& err) {
     st.reset();
     st.device = dev;
+    // The released Titus plugin adds the pass offset first, then the remaining-pass offset.
+    auto conditioned_gate = [&](float base, float pass, float remaining) {
+        return cfg.titus_rms ? (base + pass) + remaining : base + (pass + remaining);
+    };
     if (cfg.dual_coda) {
         int total_hooks = 0, max_in_dim = (int) cfg.n_embd;
         if (!upload_dual_parts(st, tensors, cfg, total_hooks, max_in_dim, err)) { st.reset(); return false; }
@@ -1036,10 +1043,10 @@ bool upload_to_store(LoopAdapterStore& st, int dev, const std::map<std::string, 
                 const int pi = clamp_slot(p_idx, nsl, max_slot);
                 const int ri = clamp_slot(rem_idx, nsl, max_slot);
                 for (int64_t j = 0; j < cfg.hc_dim; ++j) {
-                    gs[(size_t) j] += it_gsp->second.data[(size_t) pi * (size_t) cfg.hc_dim + (size_t) j] +
-                                      it_gsr->second.data[(size_t) ri * (size_t) cfg.hc_dim + (size_t) j];
-                    gm[(size_t) j] += it_gmp->second.data[(size_t) pi * (size_t) cfg.hc_dim + (size_t) j] +
-                                      it_gmr->second.data[(size_t) ri * (size_t) cfg.hc_dim + (size_t) j];
+                    gs[j] = conditioned_gate(gs[j], it_gsp->second.data[pi * cfg.hc_dim + j],
+                                             it_gsr->second.data[ri * cfg.hc_dim + j]);
+                    gm[j] = conditioned_gate(gm[j], it_gmp->second.data[pi * cfg.hc_dim + j],
+                                             it_gmr->second.data[ri * cfg.hc_dim + j]);
                 }
             }
             for (float& v : gs) v = std::tanh(v);
@@ -1095,10 +1102,10 @@ bool upload_to_store(LoopAdapterStore& st, int dev, const std::map<std::string, 
                 const int pi = clamp_slot(p_idx, nsl, max_slot);
                 const int ri = clamp_slot(rem_idx, nsl, max_slot);
                 for (int64_t j = 0; j < cfg.hc_dim; ++j) {
-                    gv[(size_t) j] += it_gp->second.data[(size_t) pi * (size_t) cfg.hc_dim + (size_t) j] +
-                                      it_gr->second.data[(size_t) ri * (size_t) cfg.hc_dim + (size_t) j];
-                    dv[(size_t) j] += it_dp->second.data[(size_t) pi * (size_t) cfg.hc_dim + (size_t) j] +
-                                      it_dr->second.data[(size_t) ri * (size_t) cfg.hc_dim + (size_t) j];
+                    gv[j] = conditioned_gate(gv[j], it_gp->second.data[pi * cfg.hc_dim + j],
+                                             it_gr->second.data[ri * cfg.hc_dim + j]);
+                    dv[j] = conditioned_gate(dv[j], it_dp->second.data[pi * cfg.hc_dim + j],
+                                             it_dr->second.data[ri * cfg.hc_dim + j]);
                 }
             }
             if (cfg.titus_rms) {
@@ -1285,6 +1292,12 @@ bool loop_adapter_load(const std::string& safetensors_path, int num_passes, floa
             return false;
         }
         cfg.titus_rms = true;
+        const char* dtype = std::getenv("STRATA_TITUS_ACTIVATION_DTYPE");
+        if (dtype && std::strcmp(dtype, "float32") && std::strcmp(dtype, "bfloat16")) {
+            err = "loop_adapter: STRATA_TITUS_ACTIVATION_DTYPE must be float32 or bfloat16";
+            return false;
+        }
+        cfg.titus_bf16 = dtype && std::strcmp(dtype, "bfloat16") == 0;
         if (!validate_titus_weights(tensors, cfg, err)) return false;
     } else if (meta["format"] == "alesha-v3" && n_layers == 40) {
         err = "loop_adapter: Qwen4 alesha-v3 requires the matching Titus JSON sidecar";
@@ -1358,6 +1371,7 @@ bool loop_adapter_load(const std::string& safetensors_path, int num_passes, floa
                       cfg.cd_omega);
     }
     summary = buf;
+    if (cfg.titus_rms) summary += cfg.titus_bf16 ? " activations=bfloat16" : " activations=float32";
     return true;
 }
 
@@ -1588,9 +1602,9 @@ std::vector<LoopVisit> build_loop_itinerary(int64_t n_layers, int64_t qsa_interv
 }
 
 namespace {
-template<bool Entry>
-void titus_mix(LoopAdapterStore& st, const LoopAdapter& la, const float* base, const float* prev,
-               float* out, int pass, int step, int rows, cudaStream_t cs) {
+template <bool Entry, bool Bf16>
+void titus_mix_impl(LoopAdapterStore& st, const LoopAdapter& la, const float* base, const float* prev,
+                    float* out, int pass, int step, int rows, cudaStream_t cs) {
     const auto& we = st.we;
     const auto* mx = Entry ? nullptr : &st.mixers[step];
     const int hd = static_cast<int>(la.hc_dim), width = static_cast<int>(la.n_embd);
@@ -1599,10 +1613,10 @@ void titus_mix(LoopAdapterStore& st, const LoopAdapter& la, const float* base, c
         const int n = std::min(rows - first, kChunkTok);
         const size_t offset = static_cast<size_t>(first) * hd;
         const dim3 streams(la.hc, n);
-        grouped_rmsnorm_kernel<<<streams, 256, 0, cs>>>(prev + offset, Entry ? we.norm_s_w : mx->norm_w,
+        grouped_rmsnorm_kernel<Bf16><<<streams, 256, 0, cs>>>(prev + offset, Entry ? we.norm_s_w : mx->norm_w,
                                                         st.d_ws_ns, nullptr, width, la.hc, kRmsEps);
         if (Entry)
-            grouped_rmsnorm_kernel<<<streams, 256, 0, cs>>>(base + offset, we.norm_a_w, st.d_ws_na, nullptr,
+            grouped_rmsnorm_kernel<Bf16><<<streams, 256, 0, cs>>>(base + offset, we.norm_a_w, st.d_ws_na, nullptr,
                                                             width, la.hc, kRmsEps);
         const int tiles = (n + titus::kTok - 1) / titus::kTok;
         titus::k_proj_a_tile<<<dim3(rank, tiles), 256, 0, cs>>>(
@@ -1610,10 +1624,18 @@ void titus_mix(LoopAdapterStore& st, const LoopAdapter& la, const float* base, c
             st.d_lora_tmp, hd, rank, n);
         titus::k_proj_b_tile<<<dim3((hd + 255) / 256, tiles), 256, 0, cs>>>(
             st.d_lora_tmp, Entry ? we.entry_b : mx->mix_b, st.d_ws_na, hd, rank, n);
-        titus::k_stream_combine<Entry><<<streams, 256, 0, cs>>>(
+        titus::k_stream_combine<Entry, Bf16><<<streams, 256, 0, cs>>>(
             base + offset, st.d_ws_ns, st.d_ws_na, Entry ? we.gs_eff[pass] : mx->dk_eff[pass],
             Entry ? we.gm_eff[pass] : mx->g_eff[pass], out + offset, width, la.hc, kRmsEps);
     }
+}
+template <bool Entry>
+void titus_mix(LoopAdapterStore& st, const LoopAdapter& la, const float* base, const float* prev,
+               float* out, int pass, int step, int rows, cudaStream_t cs) {
+    if (la.titus_bf16)
+        titus_mix_impl<Entry, true>(st, la, base, prev, out, pass, step, rows, cs);
+    else
+        titus_mix_impl<Entry, false>(st, la, base, prev, out, pass, step, rows, cs);
 }
 }  // namespace
 

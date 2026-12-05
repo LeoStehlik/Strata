@@ -26,16 +26,24 @@ def rms(x):
     return np.sqrt(np.mean(x * x, axis=-1, keepdims=True) + np.float32(1e-6))
 
 
-def expected(weights, base, prev, passes, extra, step):
+def round_bf16(x):
+    """Round finite FP32 inputs to BF16 using round-to-nearest-even; keep an FP32 carrier."""
+    bits = np.asarray(x, dtype="<f4").view("<u4")
+    return ((bits + 0x7fff + ((bits >> 16) & 1)) & np.uint32(0xffff0000)).view("<f4")
+
+
+def expected(weights, base, prev, passes, extra, step, *, bf16=False):
     if step == 0:
         return base
+    if bf16:
+        base, prev = round_bf16(base), round_bf16(prev)
     entry = step == -1
     prefix = "workspace_entry." if entry else f"core_steps.{step}.mixer."
     w = {k[len(prefix):]: value for k, value in weights.items() if k.startswith(prefix)}
 
     def gate(base_key, stem):
-        offsets = w[stem + "_pass"][extra] + w[stem + "_rem"][passes - 2 - extra]
-        return np.tanh(w[base_key] + offsets).reshape(4, 2048)
+        value = (w[base_key] + w[stem + "_pass"][extra]) + w[stem + "_rem"][passes - 2 - extra]
+        return np.tanh(value).reshape(4, 2048)
 
     n = len(base)
     ns = prev / rms(prev) * w["norm_s.weight" if entry else "norm.weight"].reshape(4, 2048)
@@ -43,14 +51,18 @@ def expected(weights, base, prev, passes, extra, step):
         na = base / rms(base) * w["norm_a.weight"].reshape(4, 2048)
         inputs = np.concatenate((ns.reshape(n, -1), na.reshape(n, -1)), axis=1)
         delta = (inputs @ w["entry_a"].T @ w["entry_b"].T).reshape(n, 4, 2048)
-        return (base + gate("g_state_base", "g_state") * (ns * rms(base) - base)
-                + gate("g_mix_base", "g_mix") * delta * (rms(base) / rms(delta)))
-    delta = (ns.reshape(n, -1) @ w["mix_a"].T @ w["mix_b"].T).reshape(n, 4, 2048)
-    return (base + gate("delta_kappa", "dkappa") * base
-            + gate("gamma", "gamma") * delta * (rms(base) / rms(delta)))
+        state = ns * rms(base) - base
+        state_gain = gate("g_state_base", "g_state")
+        delta_gain = gate("g_mix_base", "g_mix")
+    else:
+        delta = (ns.reshape(n, -1) @ w["mix_a"].T @ w["mix_b"].T).reshape(n, 4, 2048)
+        state, state_gain, delta_gain = base, gate("delta_kappa", "dkappa"), gate("gamma", "gamma")
+    matched = delta * (rms(base) / rms(delta))
+    out = (base + state_gain * state) + delta_gain * (delta + (matched - delta))
+    return round_bf16(out) if bf16 else out
 
 
-def upstream_operators(repo, checkpoint, passes):
+def upstream_operators(repo, checkpoint, passes, *, bf16=False):
     """Run the actual serving plugin on CPU. Only this optional check needs PyTorch."""
     sys.path.insert(0, str(repo.resolve() / "vllm_looped_qwen38"))
     import torch
@@ -76,8 +88,10 @@ def upstream_operators(repo, checkpoint, passes):
             return base
         n = len(base)
         op = operators[extra, step]
-        result = op(torch.from_numpy(base.reshape(n, -1)), torch.from_numpy(prev.reshape(n, -1)))
-        return result.numpy().reshape(base.shape)
+        a, b = torch.from_numpy(base.reshape(n, -1)), torch.from_numpy(prev.reshape(n, -1))
+        if bf16:
+            a, b = a.bfloat16(), b.bfloat16()
+        return op(a, b).float().numpy().reshape(base.shape)
     return apply
 
 
@@ -86,13 +100,17 @@ def main():
     parser.add_argument("checkpoint", type=Path)
     parser.add_argument("probe_output", type=Path)
     parser.add_argument("--upstream", type=Path, help="checkout of jasontitus/loopedqwen")
+    parser.add_argument("--activation-dtype", choices=("float32", "bfloat16"), default="float32",
+                        help="must match the activation dtype used to generate the probe output")
     args = parser.parse_args()
+    bf16 = args.activation_dtype == "bfloat16"
     weights = load_weights(args.checkpoint)
     largest = 0
     checks = 0
+    different = elements = 0
     with args.probe_output.open("rb") as records:
         for passes in (2, 3):
-            upstream = upstream_operators(args.upstream, args.checkpoint, passes) if args.upstream else None
+            upstream = upstream_operators(args.upstream, args.checkpoint, passes, bf16=bf16) if args.upstream else None
             for rows in (1, 2, 17, 257):
                 index = np.arange(rows * 8192).reshape(rows, 4, 2048)
                 base = ((index % 193) - 96).astype("f4") * np.float32(0.0125)
@@ -102,16 +120,25 @@ def main():
                 for extra in range(passes - 1):
                     for step in (-1, 0, 3, 7, 11, 15):
                         want = (upstream(base, prev, extra, step) if upstream
-                                else expected(weights, base, prev, passes, extra, step))
+                                else expected(weights, base, prev, passes, extra, step, bf16=bf16))
                         got = np.fromfile(records, dtype="<f4", count=want.size).reshape(want.shape)
                         assert np.isfinite(got).all()
                         if step == 0:
                             np.testing.assert_array_equal(got, want)
+                        elif bf16:
+                            # A shift across a BF16 rounding midpoint is possible between different FP32 reductions.
+                            np.testing.assert_array_equal(got, round_bf16(got))
+                            np.testing.assert_allclose(got, want, atol=1e-7, rtol=2**-7)
+                            different += np.count_nonzero(got != want)
+                            elements += got.size
                         else:
                             np.testing.assert_allclose(got, want, atol=1e-6, rtol=1e-6)
                         largest = max(largest, float(np.max(np.abs(got - want))))
                         checks += 1
         assert not records.read(1), "unconsumed probe output"
+    if bf16:
+        assert different <= elements * 1e-4, f"{different}/{elements} active outputs differ in BF16"
+        print(f"{elements - different}/{elements} active BF16 output elements are equal")
     print(f"{checks} comparisons passed, maximum absolute error {largest:.8g}")
 
 

@@ -14535,6 +14535,11 @@ int main(int argc, char** argv) {
                     std::memcpy(&omega_bits, &lad.cd_omega, sizeof(omega_bits));
                     c.switches.emplace_back("loop_cd_omega", omega_bits);
                     c.switches.emplace_back("loop_cd_thinking", lad.cd_thinking);
+                    if (lad.titus_rms) {
+                        // Reject pre-correction and differently rounded Titus disk sessions.
+                        c.switches.emplace_back("titus_serving_math", 1);
+                        c.switches.emplace_back("titus_bf16", lad.titus_bf16);
+                    }
                 }
 #endif
                 config_fp = strata::core::session_config_fingerprint(c);
