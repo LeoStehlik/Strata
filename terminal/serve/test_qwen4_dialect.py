@@ -1,5 +1,5 @@
 """Qwen4-35B-A3B's chat protocol (serve/qwen4_dialect.py): the vendored template rendered by serve's ChatTemplate against the strings the reference encoder
-(tests/data/qwen4/encoding_qwen4.py, Apache-2.0) wrote into golden.json, the effort words, and the parser on the template's tool-call form.  No tokenizer file needed."""
+(serve/qwen4_protocol.py, Apache-2.0) wrote into golden.json, the effort words, and the parser on the template's tool-call form.  No tokenizer file needed."""
 from __future__ import annotations
 
 import copy
