@@ -144,9 +144,13 @@ class ServiceHooks(Qwen4Family):
         from tempfile import TemporaryDirectory
 
         svc = self.service()
-        svc.tok = object()
+        class Qwen4TestTokenizer(server.ByteTokenizer):
+            SPECIALS = server.ByteTokenizer.SPECIALS + ["<think>", "</think>", "<tool_call>", "</tool_call>"]
+
+        svc.tok = Qwen4TestTokenizer()
         svc.set_family("qwen4")
         self.assertIsInstance(svc.qwen4_prompts, D.PromptEncoder)
+        self.assertIs(svc.parser_cls, server.Qwen4OutputParser)
         with TemporaryDirectory() as folder:
             template = Path(folder) / "chat_template.jinja"
             template.write_text("custom instruction" + self.ct.source, encoding="utf-8")
@@ -154,6 +158,7 @@ class ServiceHooks(Qwen4Family):
             self.assertTrue(svc.template._is_qwen4)
             svc.set_family("qwen4")
             self.assertIsNone(svc.qwen4_prompts)
+            self.assertIs(svc.parser_cls, server.parser_for_template(svc.template.source))
             self.assertTrue(svc.render_prompt(USER, None, {}).startswith("custom instruction"))
 
     def test_render_prompt_goes_through_the_dialect_for_the_family(self):
