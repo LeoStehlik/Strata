@@ -1,6 +1,6 @@
 # Qwen4 Titus T2 on Tiercel, 5 December 2026
 
-The corrected Strata build passed **8 of 14** hidden checks on the frozen coding task. The original port passed **1 of 14** with the same seed schedule. The corrected run produced a patch after 53m55s and timed out at one hour. All six remaining failures exercised sqlite-utils’ legacy upsert implementation. Existing regression tests passed 157/157. The HIP adapter and the published PyTorch adapter selected the same next token on 10/10 test prefixes when run on the same backbone. The strict whole-model numerical check still fails.
+The corrected Strata build passed **8 of 14** hidden checks on the frozen coding task. The original port passed **1 of 14** with the same seed schedule. The corrected run produced a patch after 53m55s and timed out at one hour. All six remaining failures exercised sqlite-utils’ legacy upsert implementation. Existing regression tests passed 157/157. The HIP adapter and the published PyTorch adapter selected the same next token on 10/10 test prefixes when run on the same backbone. The strict whole-model numerical check still fails. The paired Talus backend with the same frontend passed **1 of 14**.
 
 The original Qwen4 T2 OpenCode attempt on the sqlite-utils bulk-upsert ticket reached the one-hour deadline with no patch. Its five 24,576-token generations accounted for 46m20s. Talus T2 completed the ticket on the same machine and GGUF in 21m54s. Neither historical run recorded a seed. We investigated the gap on the 128 GB Ryzen AI Max+ 395 using Strata v0.2.27, two passes, UD-Q4_K_XL, and the released alesha-v3 checkpoint.
 
@@ -41,6 +41,7 @@ In the new Strata arms, the first native request used seed 1701 and the first ta
 | Qwen4 T2, original port | 1/14 | 60m 00s | 90,932 | — | Timed out |
 | Qwen4 T2, FP32 entry and prompt fixes | 1/14 | 41m 55s | 64,992 | — | Agent exited |
 | Qwen4 T2, corrected Strata build | 8/14 | 60m 00s | 90,498 | 200 | Timed out |
+| Qwen4 T2, Talus backend with the same frontend | 1/14 | 60m 00s | 118,020 | — | Timed out |
 
 Historical comparison on the same ticket and machine used unrecorded seeds. Qwen3.8 Flash-Next T2 scored 14/14 in 10m39s with 16,822 output tokens and 200 writes. Talus Qwen4 stock scored 14/14 in 20m37s with 52,090 output tokens and two writes. Talus T2 scored 14/14 in 21m54s with 39,266 output tokens and 200 writes. The original unseeded Strata T2 run scored 1/14 at the deadline. The workload has multiple valid solutions. The grader measures correctness, the SQL probe measures how each solution handles a batch, and OpenCode's exit status describes the session lifecycle.
 
@@ -86,3 +87,22 @@ The final CPU cross-check ran the full quantized model again using BF16 residual
 ### Regression coverage
 
 The numerical fixtures cover 72 checks per precision, three GPU sampler dispatch paths, and an old/new binary comparison on the Qwen3.8 Flash-Next adapter. Flash-Next's outputs were byte-identical across the two binaries (SHA-256 `6d0ffc3758df799b7b131b1e8e133b4c7168cf76b02327714110984c263b890e`). The focused Qwen4 HTTP tests include streaming, tool markup as ordinary data and protocol tokens, and the settings for an explicit thinking budget. The repository-wide check has two pre-existing failing groups on this machine: four UI/packaging tests in py-tests and the keep-symbols test in py-tools. We reproduced those failures on the baseline checkout.
+
+We also ran the original Titus PyTorch operators on Tiercel’s Radeon 8060S using ROCm PyTorch 2.9.1+rocm7.2.1.gitff65f5bc. Both precision modes passed all 72 operator checks. In BF16, 34,037,431 of 34,037,760 active output elements matched the native HIP port exactly. The largest absolute difference was 0.0078125. In FP32 the largest absolute difference was 2.38e-07. This comparison uses the same GPU for both implementations. The full-model substitution and coding results are reported separately above.
+
+### Paired Talus run
+
+The Talus two-pass engine used the same corrected Strata HTTP server, starting prompt IDs, seed schedule and time limit as the corrected Strata engine. It passed 1/14 hidden checks and 157/157 existing regression checks. The run recorded no source edit. The earlier 14/14 Talus run used an unrecorded seed and a different frontend. A single trial per configuration measures the agents’ output on this ticket and cannot establish average coding performance.
+
+| Talus T2 engine log | Initial task prompt | Output tokens on finished requests | Time generating | Weighted decode rate | Longest finished generation |
+|---|---:|---:|---:|---:|---:|
+| Earlier Talus run | 6,144 | 39,302 | 18m03s | 36.3 tok/s | 5,646 |
+| Paired Talus run | 6,209 | 122,916 | 58m09s | 35.2 tok/s | 32,768 |
+
+These counts come from completed native timing lines, including any auxiliary requests logged by the engine. The coding table uses OpenCode’s recorded output. The two counters cover different events. The earlier Talus run made its first source edit after 9m03s. It used automatic prefill chunks up to 16,384 tokens, while the paired trial used 4,096 to match Strata. The frontend, seed and prefill settings changed together, so this comparison cannot attribute a different tool choice to any one of them.
+
+### Serving regression suite
+
+The previous full `py-serve` run had 2,650 passes, one failure and 90 skips. The custom-template test used a placeholder tokenizer. After updating the fixture to exercise selection of the actual parser, all 28 focused Qwen4 rendering and HTTP tests passed. The full rerun was stopped at 68%, with 1,869 tests passed and 11 skipped. Its full-suite result is incomplete. From the repository root, `python tools/check --only py-serve` runs the serving tests.
+
+After grading, Tiercel’s normal Qwen3.8 Flash-Next service was restored. The health endpoint reported the model loaded and the serving profile and service definition matched their saved SHA-256 digests.

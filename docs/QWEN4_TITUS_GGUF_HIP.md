@@ -80,6 +80,15 @@ python3 engine/tools/titus_gguf/reference.py "$ADAPTER" titus-fp32.f32 --upstrea
 On gfx1151 the earlier binary failed the upstream comparison. Both precision modes now pass all 72 comparisons with the upstream PyTorch operators and NumPy. Maximum absolute error was 2.3842 × 10⁻⁷ in FP32. At BF16 boundaries the HIP outputs agreed exactly with PyTorch on 34,037,676 of 34,037,760 fixture elements. The other 84 differed by one BF16 representable step.
 
 
+To run the same upstream operators on a supported ROCm GPU, use a ROCm PyTorch environment and add `--torch-device cuda`. PyTorch uses the device name `cuda` on ROCm. Reuse the two files from the native probe above.
+
+```sh
+python3 engine/tools/titus_gguf/reference.py "$ADAPTER" titus-probe.f32 --upstream loopedqwen --torch-device cuda
+python3 engine/tools/titus_gguf/reference.py "$ADAPTER" titus-fp32.f32 --activation-dtype float32 --upstream loopedqwen --torch-device cuda
+```
+
+On Tiercel’s Radeon 8060S both precisions passed all 72 checks against the upstream operators running on the same GPU. In BF16, 34,037,431 of 34,037,760 active output values agreed exactly. In FP32 the largest absolute difference was 2.3842 × 10⁻⁷. The whole-model and coding comparisons use separate measurements. [Tiercel results](QWEN4_TITUS_T2_RESULTS.md)
+
 ### Qwen4 tool-history tokenization
 
 On nine successive requests captured from an OpenCode coding session, the compatibility Jinja template produced the correct visible text. Tokenizing the whole string merged a trailing newline in tool output with the protocol newline before its closing role marker. The reference tokenizer encodes these as separate segments. The first request matched and each later request differed by one to five IDs in length.

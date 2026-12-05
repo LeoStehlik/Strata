@@ -62,8 +62,8 @@ def expected(weights, base, prev, passes, extra, step, *, bf16=False):
     return round_bf16(out) if bf16 else out
 
 
-def upstream_operators(repo, checkpoint, passes, *, bf16=False):
-    """Run the actual serving plugin on CPU. Only this optional check needs PyTorch."""
+def upstream_operators(repo, checkpoint, passes, *, bf16=False, device="cpu"):
+    """Run the actual serving plugin on the selected PyTorch device. Only this optional check needs PyTorch."""
     sys.path.insert(0, str(repo.resolve() / "vllm_looped_qwen38"))
     import torch
     from safetensors.torch import load_file
@@ -76,11 +76,11 @@ def upstream_operators(repo, checkpoint, passes, *, bf16=False):
                      max_slot=2, delta_rms_match=True)
         entry = HCPreFoldedWorkspaceEntry(2048, 4, 128)
         entry.load_from_ckpt(tensors, **slots)
-        operators[extra, -1] = entry
+        operators[extra, -1] = entry.to(device)
         for step in (3, 7, 11, 15):
             mixer = HCPreFoldedCrossPassMixer(2048, 4, 128)
             mixer.load_from_ckpt(tensors, step_idx=step, **slots)
-            operators[extra, step] = mixer
+            operators[extra, step] = mixer.to(device)
 
     @torch.inference_mode()
     def apply(base, prev, extra, step):
@@ -91,7 +91,7 @@ def upstream_operators(repo, checkpoint, passes, *, bf16=False):
         a, b = torch.from_numpy(base.reshape(n, -1)), torch.from_numpy(prev.reshape(n, -1))
         if bf16:
             a, b = a.bfloat16(), b.bfloat16()
-        return op(a, b).float().numpy().reshape(base.shape)
+        return op(a.to(device), b.to(device)).float().cpu().numpy().reshape(base.shape)
     return apply
 
 
@@ -102,7 +102,11 @@ def main():
     parser.add_argument("--upstream", type=Path, help="checkout of jasontitus/loopedqwen")
     parser.add_argument("--activation-dtype", choices=("float32", "bfloat16"), default="bfloat16",
                         help="must match the activation dtype used to generate the probe output")
+    parser.add_argument("--torch-device", choices=("cpu", "cuda"), default="cpu",
+                        help="device for the upstream PyTorch operators (ROCm also uses cuda)")
     args = parser.parse_args()
+    if args.torch_device != "cpu" and not args.upstream:
+        parser.error("--torch-device cuda requires --upstream")
     bf16 = args.activation_dtype == "bfloat16"
     weights = load_weights(args.checkpoint)
     largest = 0
@@ -110,7 +114,7 @@ def main():
     different = elements = 0
     with args.probe_output.open("rb") as records:
         for passes in (2, 3):
-            upstream = upstream_operators(args.upstream, args.checkpoint, passes, bf16=bf16) if args.upstream else None
+            upstream = upstream_operators(args.upstream, args.checkpoint, passes, bf16=bf16, device=args.torch_device) if args.upstream else None
             for rows in (1, 2, 17, 257):
                 index = np.arange(rows * 8192).reshape(rows, 4, 2048)
                 base = ((index % 193) - 96).astype("f4") * np.float32(0.0125)

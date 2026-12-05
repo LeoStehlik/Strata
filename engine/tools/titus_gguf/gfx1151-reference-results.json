@@ -306,6 +306,37 @@
         "total": 1535,
         "skipped": 16
       }
+    },
+    "talus": {
+      "agent_exit": 124,
+      "timed_out": true,
+      "wall_s": 3600.3,
+      "recorded_generation": 118020,
+      "main_prompt_text_sha256": "6e4740e01cdea0e9f5968f444bf33f85160cd2067a2ee9266661420fcba97d87",
+      "first_task_request_ids_sha256": "363ccbb70dc5fca3887f9ba61c54552e7db8fa5e146e8d20475bd5a748909cad",
+      "first_task_seed": 1702,
+      "native_generations_including_auxiliary": 30,
+      "count_of_24576_token_generations": 0,
+      "seconds_decoding_24576_token_generations": 0.0,
+      "first_source_edit_s": null,
+      "native_requests_with_explicit_hold": 0,
+      "native_32768_token_generations": 1,
+      "batch_probe": null,
+      "acceptance": {
+        "passed": 1,
+        "total": 14,
+        "skipped": 0
+      },
+      "regression": {
+        "passed": 157,
+        "total": 157,
+        "skipped": 0
+      },
+      "full": {
+        "passed": 1519,
+        "total": 1535,
+        "skipped": 16
+      }
     }
   },
   "terminal_frame_replay": {
@@ -967,6 +998,193 @@
           "exact": true
         }
       ]
+    },
+    "talus": {
+      "turns": 30,
+      "exact": 30,
+      "same_length": 30,
+      "per_turn": [
+        {
+          "turn": 1,
+          "raw": 55,
+          "canonical": 55,
+          "exact": true
+        },
+        {
+          "turn": 2,
+          "raw": 64,
+          "canonical": 64,
+          "exact": true
+        },
+        {
+          "turn": 3,
+          "raw": 57,
+          "canonical": 57,
+          "exact": true
+        },
+        {
+          "turn": 4,
+          "raw": 84,
+          "canonical": 84,
+          "exact": true
+        },
+        {
+          "turn": 5,
+          "raw": 59,
+          "canonical": 59,
+          "exact": true
+        },
+        {
+          "turn": 6,
+          "raw": 85,
+          "canonical": 85,
+          "exact": true
+        },
+        {
+          "turn": 7,
+          "raw": 59,
+          "canonical": 59,
+          "exact": true
+        },
+        {
+          "turn": 8,
+          "raw": 68,
+          "canonical": 68,
+          "exact": true
+        },
+        {
+          "turn": 9,
+          "raw": 59,
+          "canonical": 59,
+          "exact": true
+        },
+        {
+          "turn": 10,
+          "raw": 13933,
+          "canonical": 13933,
+          "exact": true
+        },
+        {
+          "turn": 11,
+          "raw": 4385,
+          "canonical": 4385,
+          "exact": true
+        },
+        {
+          "turn": 12,
+          "raw": 155,
+          "canonical": 155,
+          "exact": true
+        },
+        {
+          "turn": 13,
+          "raw": 12199,
+          "canonical": 12199,
+          "exact": true
+        },
+        {
+          "turn": 14,
+          "raw": 57,
+          "canonical": 57,
+          "exact": true
+        },
+        {
+          "turn": 15,
+          "raw": 113,
+          "canonical": 113,
+          "exact": true
+        },
+        {
+          "turn": 16,
+          "raw": 1637,
+          "canonical": 1637,
+          "exact": true
+        },
+        {
+          "turn": 17,
+          "raw": 8331,
+          "canonical": 8331,
+          "exact": true
+        },
+        {
+          "turn": 18,
+          "raw": 57,
+          "canonical": 57,
+          "exact": true
+        },
+        {
+          "turn": 19,
+          "raw": 136,
+          "canonical": 136,
+          "exact": true
+        },
+        {
+          "turn": 20,
+          "raw": 155,
+          "canonical": 155,
+          "exact": true
+        },
+        {
+          "turn": 21,
+          "raw": 650,
+          "canonical": 650,
+          "exact": true
+        },
+        {
+          "turn": 22,
+          "raw": 5641,
+          "canonical": 5641,
+          "exact": true
+        },
+        {
+          "turn": 23,
+          "raw": 6597,
+          "canonical": 6597,
+          "exact": true
+        },
+        {
+          "turn": 24,
+          "raw": 15898,
+          "canonical": 15898,
+          "exact": true
+        },
+        {
+          "turn": 25,
+          "raw": 163,
+          "canonical": 163,
+          "exact": true
+        },
+        {
+          "turn": 26,
+          "raw": 134,
+          "canonical": 134,
+          "exact": true
+        },
+        {
+          "turn": 27,
+          "raw": 101,
+          "canonical": 101,
+          "exact": true
+        },
+        {
+          "turn": 28,
+          "raw": 32768,
+          "canonical": 32768,
+          "exact": true
+        },
+        {
+          "turn": 29,
+          "raw": 14375,
+          "canonical": 14375,
+          "exact": true
+        },
+        {
+          "turn": 30,
+          "raw": 4841,
+          "canonical": 4841,
+          "exact": true
+        }
+      ]
     }
   },
   "conditional_terminal_frame": {
@@ -1216,6 +1434,98 @@
         "thinking_end_present": false,
         "tool_start_present": false
       }
+    ],
+    "talus": [
+      {
+        "request": 10,
+        "output_ids": 13933,
+        "reasoning_ids": 13885,
+        "total_windows": 13870,
+        "repeated_windows": 396,
+        "thinking_end_present": true,
+        "tool_start_present": true
+      },
+      {
+        "request": 11,
+        "output_ids": 4385,
+        "reasoning_ids": 4291,
+        "total_windows": 4276,
+        "repeated_windows": 14,
+        "thinking_end_present": true,
+        "tool_start_present": true
+      },
+      {
+        "request": 13,
+        "output_ids": 12199,
+        "reasoning_ids": 12108,
+        "total_windows": 12093,
+        "repeated_windows": 792,
+        "thinking_end_present": true,
+        "tool_start_present": true
+      },
+      {
+        "request": 17,
+        "output_ids": 8331,
+        "reasoning_ids": 8260,
+        "total_windows": 8245,
+        "repeated_windows": 301,
+        "thinking_end_present": true,
+        "tool_start_present": true
+      },
+      {
+        "request": 22,
+        "output_ids": 5641,
+        "reasoning_ids": 5567,
+        "total_windows": 5552,
+        "repeated_windows": 167,
+        "thinking_end_present": true,
+        "tool_start_present": true
+      },
+      {
+        "request": 23,
+        "output_ids": 6597,
+        "reasoning_ids": 6511,
+        "total_windows": 6496,
+        "repeated_windows": 627,
+        "thinking_end_present": true,
+        "tool_start_present": true
+      },
+      {
+        "request": 24,
+        "output_ids": 15898,
+        "reasoning_ids": 15813,
+        "total_windows": 15798,
+        "repeated_windows": 1624,
+        "thinking_end_present": true,
+        "tool_start_present": true
+      },
+      {
+        "request": 28,
+        "output_ids": 32768,
+        "reasoning_ids": 32768,
+        "total_windows": 32753,
+        "repeated_windows": 4020,
+        "thinking_end_present": false,
+        "tool_start_present": false
+      },
+      {
+        "request": 29,
+        "output_ids": 14375,
+        "reasoning_ids": 14286,
+        "total_windows": 14271,
+        "repeated_windows": 592,
+        "thinking_end_present": true,
+        "tool_start_present": true
+      },
+      {
+        "request": 30,
+        "output_ids": 4841,
+        "reasoning_ids": 4841,
+        "total_windows": 4826,
+        "repeated_windows": 374,
+        "thinking_end_present": false,
+        "tool_start_present": false
+      }
     ]
   },
   "strict_final_gguf_vs_fp32_cpu": {
@@ -1257,5 +1567,61 @@
       },
       "nan": 0
     }
+  },
+  "author_pytorch_on_tiercel": {
+    "torch_version": "2.9.1+rocm7.2.1.gitff65f5bc",
+    "device": "AMD Radeon 8060S Graphics gfx1151",
+    "float32": {
+      "checks": 72,
+      "max_abs": 2.3841858e-07
+    },
+    "bfloat16": {
+      "checks": 72,
+      "max_abs": 0.0078125,
+      "equal": 34037431,
+      "total": 34037760
+    }
+  },
+  "talus_engine_accounting": {
+    "historical": {
+      "finished_engine_requests": 36,
+      "finished_output_tokens": 39302,
+      "decode_seconds": 1083.417,
+      "weighted_tokens_per_second": 36.28,
+      "longest_finished_generation": 5646,
+      "first_task_prompt_tokens": 6144,
+      "prefill_setting": "auto:16384",
+      "first_source_edit_s": 543.488
+    },
+    "paired": {
+      "finished_engine_requests": 30,
+      "finished_output_tokens": 122916,
+      "decode_seconds": 3489.151,
+      "weighted_tokens_per_second": 35.23,
+      "longest_finished_generation": 32768,
+      "first_task_prompt_tokens": 6209,
+      "prefill_setting": "4096",
+      "first_source_edit_s": null
+    }
+  },
+  "final_checks": {
+    "serving_suite": {
+      "command": "python tools/check --only py-serve",
+      "status": "interrupted",
+      "passed_before_stop": 1869,
+      "skipped_before_stop": 11,
+      "last_progress_percent": 68,
+      "preceding_run": {
+        "passed": 2650,
+        "failed": 1,
+        "skipped": 90,
+        "failures": [
+          "serve.test_qwen4_render.ServiceHooks::test_modified_qwen4_template_keeps_its_own_instructions"
+        ]
+      },
+      "test_fixture_fix": "1a0541b52",
+      "focused_qwen4_render_and_http_tests_passed": 28
+    },
+    "restored_model": "qwen3.8-flash-next-unsloth-ud-q4_k_xl"
   }
 }
