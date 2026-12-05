@@ -140,6 +140,22 @@ class ServiceHooks(Qwen4Family):
         svc.family = None
         return svc
 
+    def test_modified_qwen4_template_keeps_its_own_instructions(self):
+        from tempfile import TemporaryDirectory
+
+        svc = self.service()
+        svc.tok = object()
+        svc.set_family("qwen4")
+        self.assertIsInstance(svc.qwen4_prompts, D.PromptEncoder)
+        with TemporaryDirectory() as folder:
+            template = Path(folder) / "chat_template.jinja"
+            template.write_text("custom instruction" + self.ct.source, encoding="utf-8")
+            svc.template = FE.ChatTemplate(template)
+            self.assertTrue(svc.template._is_qwen4)
+            svc.set_family("qwen4")
+            self.assertIsNone(svc.qwen4_prompts)
+            self.assertTrue(svc.render_prompt(USER, None, {}).startswith("custom instruction"))
+
     def test_render_prompt_goes_through_the_dialect_for_the_family(self):
         svc = self.service()
         svc.set_family("qwen4")

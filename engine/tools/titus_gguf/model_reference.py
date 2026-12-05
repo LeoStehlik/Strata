@@ -144,6 +144,8 @@ def run(args):
     weights = Weights(args.gguf)
     operators = upstream_operators(args.upstream, args.adapter, 2)
     ids = torch.tensor(json.loads(args.ids.read_text()), dtype=torch.long).reshape(1, -1)
+    if not 1 <= args.last_positions <= ids.shape[1]:
+        raise ValueError("--last-positions must be between 1 and the input length")
     embedding = weights.get("token_embd.weight", ids[0].numpy()).unsqueeze(0)
     positions = torch.arange(ids.shape[1]).expand(3, 1, -1)
     rotary = hf.Qwen4MoeTextRotaryEmbedding(config=config)(embedding, positions)
@@ -178,7 +180,7 @@ def run(args):
     for arm, hidden in (("stock", first_exit), ("t2", looped)):
         for index in range(28, 40):
             hidden = block(index, hidden)
-        last = final(hidden)[:, -1]
+        last = final(hidden)[0, -args.last_positions:]
         logits = torch.cat([F.linear(last, weights.get("output.weight", slice(row, row + 512)))
                             for row in range(0, config.vocab_size, 512)], dim=-1)
         np.save(args.output / (arm + "-logits.npy"), logits.numpy())
@@ -191,5 +193,6 @@ if __name__ == "__main__":
     parser.add_argument("--upstream", type=Path, required=True, help="pinned jasontitus/loopedqwen checkout")
     parser.add_argument("--adapter", type=Path, required=True, help="ckpt_best_alesha_v3.safetensors")
     parser.add_argument("--ids", type=Path, required=True, help="JSON array of input token IDs")
+    parser.add_argument("--last-positions", type=int, default=1, help="number of final positions to teacher-force")
     parser.add_argument("--output", type=Path, required=True)
     run(parser.parse_args())

@@ -15,6 +15,7 @@ transcripts: every prompt token count equal, 8 turns up to 55,708 tokens):
 """
 from __future__ import annotations
 
+import hashlib
 import threading
 from typing import NamedTuple
 
@@ -34,6 +35,19 @@ EFFORT = {"none": None, "off": None, "minimal": None, "disabled": None, "false":
 def is_qwen4_template(source: str) -> bool:
     """True for the Qwen4 template: the effort header and the Qwen3-coder tool-call form together."""
     return SIGNATURE in source and "<function={function-name}>" in source
+
+
+# Normalized text of the vendor's tokenizer-compat template and the equivalent
+# template shipped inside the Q4_K_XL GGUF (different generation-mask markup).
+_SEGMENT_TEMPLATES = {
+    "fa5c7fb06ab489f810663114f507c0473460162d89721c3b6b85081a1b65da4f",
+    "50383841da44f207c2963a785171af043576cd160e905140878537cf72dd4e78",
+}
+
+
+def uses_reference_segments(source: str) -> bool:
+    """Only substitute the vendor encoder for templates it implements exactly."""
+    return hashlib.sha256(source.encode("utf-8")).hexdigest() in _SEGMENT_TEMPLATES
 
 
 def effort_kwargs(value) -> dict:

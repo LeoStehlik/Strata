@@ -4728,8 +4728,8 @@ class Service:
         """The model family (None: the Qwen form this server was written for)."""
         self.family = family
         self.qwen4_prompts = None
-        if family == "qwen4" and getattr(self.template, "_is_qwen4", False) and hasattr(self, "tok"):
-            self.qwen4_prompts = qwen4_dialect.PromptEncoder(self.tok, getattr(self.prompts, "keep", 4))
+        if family == "qwen4" and hasattr(self, "tok") and qwen4_dialect.uses_reference_segments(getattr(self.template, "source", "")):
+            self.qwen4_prompts = qwen4_dialect.PromptEncoder(self.tok, getattr(getattr(self, "prompts", None), "keep", 4))
         if family == "hy4-flash":
             # hy4-flash writes `<think:TK>` and `<tool_call:TK>NAME<arg_key:TK>...`, and TK is set by the TEMPLATE
             # (`{%- set HYTK = ':6124c78e' %}`) rather than by the grammar - so it is read from the template

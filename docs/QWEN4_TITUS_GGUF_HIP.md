@@ -100,3 +100,5 @@ OMP_NUM_THREADS=3 MKL_NUM_THREADS=3 python3 engine/tools/titus_gguf/model_refere
 ```
 
 On Tiercel this produced identical stock and T2 files, respectively, when repeated using the equivalent merged Talus GGUF. The SHA-256 of `stock-logits.npy` was `6559cf71658cad4c7e8af60851f2ad2b2285c1ee44b11297275154b66d7f874a`. For `t2-logits.npy` it was `2014fabf2574ec0e84e9bb1209191c551948e63cf5b885789e629c3f86a81f36`.
+
+Use `--last-positions N` to collect the last N next-token distributions in a single teacher-forced forward pass. To check a six-token native decode, append its first five generated IDs to the original input and request six positions. At each position, compare the native prediction with the CPU distribution conditioned on exactly the same earlier IDs.
