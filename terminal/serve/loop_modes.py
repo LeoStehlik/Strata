@@ -65,10 +65,13 @@ class LoopModes:
         root = Path(args[spill])
         args[spill] = str(root.with_name(f"{root.name}-{count}p"))
         if count == 1:
-            for option in ("--loop-adapter", "--loop-passes", "--loop-cd-omega"):
-                if option in args:
+            # Control may append the tokenizer's two think IDs at startup.
+            loop_options = {"--loop-adapter": 1, "--loop-passes": 1, "--loop-coda": 1,
+                            "--loop-cd-omega": 1, "--loop-cd-thinking": 0, "--loop-cd-think-ids": 2}
+            for option, values in loop_options.items():
+                while option in args:
                     i = args.index(option)
-                    del args[i:i + 2]
+                    del args[i:i + 1 + values]
         else:
             args[args.index("--loop-passes") + 1] = str(count)
         return args
