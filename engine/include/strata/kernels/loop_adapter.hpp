@@ -85,6 +85,9 @@ struct LoopAdapter {
     std::string mode = "gated_workspace";
     std::string ckpt_path;
     // strata_dual_coda_loop_v1 (the owner's Qwen4-35B-A3B-Loop.safetensors), trainer 03_train_dual_coda_loop.py:
+    // Titus Qwen4 uses a trained subset of mixers and RMS-matched entry and mixer deltas.
+    bool titus_rms = false;
+    bool uses_mixer(int step) const { return !titus_rms || (step % 4 == 3); }
     bool dual_coda = false;        ///< true: mixer = anchor + sigmoid(gate) * up(silu(down(rms(exit - x)))), entry = the anchor,
                                    ///< LoRAs on the block outputs (scale 0.25), coda LoRA delta * (after </think> ? cd_omega[l] : 1)
     std::string coda_sel = "universal";  ///< "universal" | "compact" (coda_lora.<sel>.*)

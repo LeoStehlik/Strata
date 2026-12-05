@@ -1,0 +1,64 @@
+# Jason Titus’s Qwen4 loop adapter on Strix Halo
+
+This experimental branch of Leo’s Strata v0.2.27 fork runs Jason Titus’s alesha-v3 checkpoint on the two Unsloth Qwen4-35B-A3B UD-Q4_K_XL GGUF shards. The engine is the GGUF executable `strata` built for `q4_lite`. Shard 1 supplies the transformer and experts. Shard 2 supplies the PLE lookup table. Strata prepares a local 40-layer trunk view and its usual GGUF data directory.
+
+The GPU projections and per-stream RMS combination come from the AMD compact-pack implementation. They now participate in the GGUF engine’s prompt and decode schedules. The adapter repeats layers 12 through 27, reads the previous pass’s core exit and mixes at layers 15, 19, 23 and 27. The published checkpoint has 202 zero LoRA B tensors. The loader checks for trained LoRAs, required tensor shapes, mixer placement and a matching sidecar before enabling the adapter. The ordinary Strata Control Loop selector uses a separate dual-coda checkpoint. Select Titus explicitly when starting this engine. [AMD implementation used for the port](https://github.com/aiordanescu/Strata/blob/34c1dd2a0233d3e78bb8b43d34ed505dd2228b86/engine/src/q4lite/q4_loop.cu) · [Titus checkpoint](https://huggingface.co/sliderforthewin/Looped-Qwen4-35B-A3B/tree/7b08957d6bf36562a825e3c248285c37f6c361b6)
+
+## Build and run
+
+In a shell with the ROCm compiler, HIP and hipBLAS available, build from the repository root. Set `ROCM_PATH` to the SDK root.
+
+```sh
+cmake -S engine -B build-q4-hip -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DSTRATA_GEOMETRY=q4_lite -DSTRATA_ENABLE_CUDA=OFF -DSTRATA_ENABLE_HIP=ON \
+  -DCMAKE_HIP_ARCHITECTURES=gfx1151 -DSTRATA_NATIVE_EXPERTS=ON -DSTRATA_BUILD_TESTS=OFF \
+  -DSTRATA_OWN_CPU_QUANT=ON -DSTRATA_AMD_COMMUNITY_TUNING=ON
+cmake --build build-q4-hip --target strata -j5
+```
+
+Prepare the trunk and pack with the two commands in the GGUF guide, using your UD-Q4_K_XL shard 1. Put the Titus safetensors file and its identically named JSON sidecar in the same directory. Check the SHA-256 of `ckpt_best_alesha_v3.safetensors` against `cd1328a223cf9e8b30da5f44c8b051d909de5a1e7e6abf6f1cc3fb963c968494`. [GGUF preparation guide](QWEN4_35B.md)
+
+For a small local verification run, set `TRUNK`, `PACK`, `PLE` and `ADAPTER` to the prepared trunk file, pack directory, second GGUF shard and Titus safetensors file respectively. Generate the uniform expert profile once. The engine below communicates over stdin and stdout.
+
+```sh
+PYTHONPATH=terminal python3 -c 'from pathlib import Path; from strata_control.qwen4_family import write_uniform_profile; write_uniform_profile(Path("qwen4-profile.bin"))'
+build-q4-hip/strata --serve --pack "$PACK" --native "$TRUNK" --native-dense-gguf "$TRUNK" \
+  --ple-gguf "$PLE" --expert-profile qwen4-profile.bin --expert-cache 64 --mmap-experts \
+  --ple-io mmap --kv int8 --max-context 512 --prefill 64 --spec 2 \
+  --loop-adapter "$ADAPTER" --loop-passes 2
+```
+
+After `READY`, enter `GEN 8 loop_passes=2 logprobs=10 760,6511,314,9338,369`. Send `QUIT` to exit. An engine launched at T2 accepts T1 bypass and T2. Launch with `--loop-passes 3` for T1 bypass and T3. The 64-slot expert cache deliberately keeps the proof small enough to run alongside Tiercel’s live service.
+
+## Verification on Tiercel, 5 December 2026
+
+The control was a separately built GGUF binary from commit `70d5db3a2` before the port. Both binaries ran on the same Radeon 8060S (`gfx1151`), with the same weights, expert placement, int8 KV, greedy decoding and prompts.
+
+| Check | Result |
+| --- | --- |
+| T1 with the adapter loaded at T2 and T3 | Both matched stock on all 16 generated token IDs and all 16 reported top-10 log-probability rows (six decimal places) across two prompts. |
+| T2 and T3 inference | Both completed both prompts. The greedy tokens stayed the same while the distributions changed. On “The capital of France is”, the first chosen token’s log probability was −1.073309 at T1, −1.174068 at T2 and −1.239882 at T3. |
+| Entry and mixer math | 36 independent NumPy comparisons using the actual checkpoint, 1 and 17 token rows, both T3 extra passes, all four trained mixers and a skipped mixer. Maximum absolute FP32 error was 2.3841858e−7. Skipped-mixer output matched input exactly. |
+| Flash-Next regression | The existing Qwen3.8 workspace-entry and mixer probe at T2 and T3 matched the pre-port output byte for byte, SHA-256 `a88b27945bc747eea774e5593db151e52ef2e38fde14acc427de96cde89ce53f`. |
+
+The loader rejected three negative controls on Tiercel: a missing sidecar, a different mixer layout and a nonzero LoRA B tensor. The existing loop and cache-isolation suite passed all 362 checks. [Raw token IDs and top-10 log probabilities](../engine/tools/titus_gguf/gfx1151-parity.json)
+
+To repeat the end-to-end check, point `STOCK` at the pre-port control. The script runs the three engines sequentially, then writes the token and probability records to stdout. Diagnostics go to stderr. Allow enough time for expert streaming.
+
+```sh
+python3 engine/tools/titus_gguf/serve_parity.py --stock "$STOCK" --candidate ./build-q4-hip/strata \
+  --pack "$PACK" --trunk "$TRUNK" --ple "$PLE" --profile qwen4-profile.bin --adapter "$ADAPTER"
+```
+
+The numerical probe links the same kernels as the GGUF engine. Run the independent comparison using Python with NumPy installed.
+
+```sh
+c++ -O2 -std=c++17 -D__HIP_PLATFORM_AMD__ -Iengine/include -I"$ROCM_PATH/include" \
+  engine/tools/titus_gguf/probe.cpp -Lbuild-q4-hip -Wl,--start-group \
+  -lstrata_kernels -lstrata_core -lstrata_kernels_cpu -lstrata_quant -Wl,--end-group \
+  -fopenmp -L"$ROCM_PATH/lib" -Wl,-rpath-link,"$ROCM_PATH/lib" -lhipblas -lamdhip64 -lpthread -o titus-probe
+./titus-probe "$ADAPTER" titus-probe.f32
+python3 engine/tools/titus_gguf/reference.py "$ADAPTER" titus-probe.f32
+```
+
+This establishes short-prompt inference and adapter math on gfx1151. Coding quality, full-residency throughput and long-context behaviour require separate measurements.

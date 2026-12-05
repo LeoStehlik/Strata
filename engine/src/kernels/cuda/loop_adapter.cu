@@ -331,6 +331,8 @@ int current_dev() {
 
 LoopAdapterStore& current_store() { return g_stores[current_dev()]; }
 
+#include "qwen4_titus_kernels.cuh"
+
 // ================================ CUDA KERNELS ================================
 
 __device__ __forceinline__ float warp_sum_f(float v) {
@@ -886,6 +888,86 @@ bool upload_dual_parts(LoopAdapterStore& st, const std::map<std::string, HostTen
     return true;
 }
 
+// The Qwen4 and Flash-Next exports share the alesha-v3 format tag, but have different graphs.
+bool read_titus_config(const JsonVal& root, const std::map<std::string, JsonVal>& fields,
+                       const LoopAdapter& cfg, std::string& err) {
+    auto field = [&](const char* key) -> const JsonVal& {
+        static const JsonVal missing;
+        const auto it = fields.find(key);
+        return it == fields.end() ? missing : it->second;
+    };
+    const auto t = root.obj.find("T_max");
+    if (t == root.obj.end() || t->second.type != JsonVal::kNum || t->second.num != 3 ||
+        field("max_trained_passes").num != 3 || field("loop_cd_omega").type != JsonVal::kNum ||
+        field("loop_cd_omega").num != 0 || !field("delta_rms_match").b ||
+        field("mixer_source").str != "core_exit" || !field("per_pass_conditioning").b ||
+        cfg.core_start != 12 || cfg.core_end != 28 || cfg.mode != "gated_workspace" ||
+        cfg.cd_omega != 0 || cfg.cd_thinking || cfg.n_layers != 40 || cfg.n_embd != 2048 ||
+        cfg.hc != 4 || cfg.num_passes > 3 || cfg.t_max != 3) {
+        err = "loop_adapter: Titus requires Qwen4 35B, core-exit mixers, RMS matching, T=2/3 and LoopCD off";
+        return false;
+    }
+    const auto& layers = field("mixer_layers");
+    const std::vector<int> expected = {15, 19, 23, 27};
+    if (layers.type != JsonVal::kArr || layers.arr.size() != expected.size() ||
+        !std::equal(layers.arr.begin(), layers.arr.end(), expected.begin(),
+                    [](const JsonVal& layer, int want) { return layer.type == JsonVal::kNum && layer.num == want; })) {
+        err = "loop_adapter: Titus requires mixer_layers [15,19,23,27]";
+        return false;
+    }
+    return true;
+}
+
+// Validate the full layout before gate folding indexes host vectors or any weights reach the GPU.
+bool validate_titus_weights(const std::map<std::string, HostTensor>& weights, const LoopAdapter& cfg,
+                            std::string& err) {
+    std::map<std::string, std::vector<int64_t>> required;
+    const int64_t hd = cfg.hc_dim;
+    auto gate = [&](const std::string& prefix, const std::string& base, const std::string& stem) {
+        required[prefix + base] = {hd};
+        required[prefix + stem + "_pass"] = {7, hd};
+        required[prefix + stem + "_rem"] = {7, hd};
+    };
+    const std::string entry = "workspace_entry.";
+    required[entry + "norm_s.weight"] = required[entry + "norm_a.weight"] = {hd};
+    required[entry + "entry_a"] = {128, 2 * hd};
+    required[entry + "entry_b"] = {hd, 128};
+    gate(entry, "g_state_base", "g_state");
+    gate(entry, "g_mix_base", "g_mix");
+    for (int step = 0; step < cfg.core_len(); ++step) {
+        if (!cfg.uses_mixer(step)) continue;
+        const std::string prefix = "core_steps." + std::to_string(step) + ".mixer.";
+        required[prefix + "norm.weight"] = {hd};
+        required[prefix + "mix_a"] = {128, hd};
+        required[prefix + "mix_b"] = {hd, 128};
+        gate(prefix, "gamma", "gamma");
+        gate(prefix, "delta_kappa", "dkappa");
+    }
+    for (const auto& [name, shape] : required) {
+        auto it = weights.find(name);
+        if (it == weights.end() || it->second.shape != shape) {
+            err = "loop_adapter: missing or incorrectly shaped Titus tensor " + name;
+            return false;
+        }
+    }
+    for (const auto& [name, tensor] : weights) {
+        if (required.count(name)) continue;
+        const auto dot = name.rfind('.');
+        const auto suffix = name.substr(dot + 1);
+        if (dot == std::string::npos ||
+            (suffix != "lora_a" && suffix != "lora_b" && suffix != "pass_delta" && suffix != "rem_delta") ||
+            !weights.count(name.substr(0, dot) + ".lora_b") || !weights.count(name.substr(0, dot) + ".lora_a")) {
+            err = "loop_adapter: unrecognized Titus tensor " + name;
+            return false;
+        }
+        if (suffix == "lora_b" && !std::all_of(tensor.data.begin(), tensor.data.end(), [](float v) { return v == 0; })) {
+            err = "loop_adapter: Titus checkpoint has a trained LoRA: " + name;
+            return false;
+        }
+    }
+    return true;
+}
+
 bool upload_to_store(LoopAdapterStore& st, int dev, const std::map<std::string, HostTensor>& tensors, LoopAdapter& cfg,
                      bool per_pass_cond, std::string& err) {
     st.reset();
@@ -961,6 +1043,9 @@ bool upload_to_store(LoopAdapterStore& st, int dev, const std::map<std::string, 
                 }
             }
             for (float& v : gs) v = std::tanh(v);
+            if (cfg.titus_rms) {
+                for (float& v : gm) v = std::tanh(v);
+            }
             st.we.gs_eff[(size_t) p_idx] = st.upload_f32(gs, err);
             st.we.gm_eff[(size_t) p_idx] = st.upload_f32(gm, err);
             if (!st.we.gs_eff[(size_t) p_idx] || !st.we.gm_eff[(size_t) p_idx]) {
@@ -974,6 +1059,7 @@ bool upload_to_store(LoopAdapterStore& st, int dev, const std::map<std::string, 
     st.mixers.resize((size_t) core_len);
     for (int i = 0; i < core_len; ++i) {
         const std::string pfx = "core_steps." + std::to_string(i) + ".mixer.";
+        if (!cfg.uses_mixer(i)) continue;
         const HostTensor* nw = req(pfx + "norm.weight");
         const HostTensor* ma = req(pfx + "mix_a");
         const HostTensor* mb = req(pfx + "mix_b");
@@ -1015,11 +1101,18 @@ bool upload_to_store(LoopAdapterStore& st, int dev, const std::map<std::string, 
                                       it_dr->second.data[(size_t) ri * (size_t) cfg.hc_dim + (size_t) j];
                 }
             }
+            if (cfg.titus_rms) {
+                for (float& v : gv) v = std::tanh(v);
+                for (float& v : dv) v = std::tanh(v);
+            }
             mx.g_eff[(size_t) p_idx] = st.upload_f32(gv, err);
             mx.dk_eff[(size_t) p_idx] = st.upload_f32(dv, err);
             if (!mx.g_eff[(size_t) p_idx] || !mx.dk_eff[(size_t) p_idx]) { st.reset(); return false; }
         }
     }
+
+    if (cfg.titus_rms)
+        return finish_store(st, cfg, 0, static_cast<int>(cfg.n_embd), err);
 
     // 3. Core per-pass LoRAs
     const size_t n_tgt = (size_t) LoopTarget::kCount;
@@ -1136,6 +1229,7 @@ bool loop_adapter_load(const std::string& safetensors_path, int num_passes, floa
     cfg.weights_fingerprint = strata::core::fnv1a64(nullptr, 0);
     bool per_pass_cond = true;
 
+    bool titus_sidecar = false;
     // Try sidecar JSON (<stem>.json) for core_start, core_end, coda_lora_layers, lora_alpha, t_max, mode.
     {
         std::string jpath = safetensors_path;
@@ -1173,6 +1267,10 @@ bool loop_adapter_load(const std::string& safetensors_path, int num_passes, floa
                 get_flt("lora_alpha", cfg.lora_alpha);
                 get_bool("per_pass_conditioning", per_pass_cond);
                 get_str("mode", cfg.mode);
+                if (fields.count("s_hat_mode") && fields.at("s_hat_mode").str == "rms_match") {
+                    if (!read_titus_config(jroot, fields, cfg, err)) return false;
+                    titus_sidecar = true;
+                }
             }
         }
     }
@@ -1180,6 +1278,18 @@ bool loop_adapter_load(const std::string& safetensors_path, int num_passes, floa
     std::map<std::string, HostTensor> tensors;
     std::map<std::string, std::string> meta;
     if (!load_safetensors_cpu(safetensors_path, tensors, err, &meta, &cfg.weights_fingerprint)) return false;
+
+    if (titus_sidecar) {
+        if (meta["format"] != "alesha-v3") {
+            err = "loop_adapter: Titus sidecar requires an alesha-v3 checkpoint";
+            return false;
+        }
+        cfg.titus_rms = true;
+        if (!validate_titus_weights(tensors, cfg, err)) return false;
+    } else if (meta["format"] == "alesha-v3" && n_layers == 40) {
+        err = "loop_adapter: Qwen4 alesha-v3 requires the matching Titus JSON sidecar";
+        return false;
+    }
 
     // The owner's Qwen4-35B-A3B-Loop.safetensors: metadata format = strata_dual_coda_loop_v1.
     if (meta.count("format") != 0 && meta["format"] == "strata_dual_coda_loop_v1") {
@@ -1237,13 +1347,14 @@ bool loop_adapter_load(const std::string& safetensors_path, int num_passes, floa
     g_per_pass_cond = per_pass_cond;
 
     char buf[320];
+    const char* mode_label = cfg.titus_rms ? "titus_rms" : cfg.mode.c_str();
     if (cfg.cd_thinking) {
         std::snprintf(buf, sizeof buf, "T=%d core=[%d,%d) coda=%d hooks=%d mode=%s cd_omega=%.3f cd_thinking=1(%d,%d)",
                       cfg.num_passes, cfg.core_start, cfg.core_end, cfg.coda_lora_layers, cfg.total_lora_hooks,
-                      cfg.mode.c_str(), cfg.cd_omega, (int) cfg.think_start_id, (int) cfg.think_end_id);
+                      mode_label, cfg.cd_omega, (int) cfg.think_start_id, (int) cfg.think_end_id);
     } else {
         std::snprintf(buf, sizeof buf, "T=%d core=[%d,%d) coda=%d hooks=%d mode=%s cd_omega=%.3f", cfg.num_passes,
-                      cfg.core_start, cfg.core_end, cfg.coda_lora_layers, cfg.total_lora_hooks, cfg.mode.c_str(),
+                      cfg.core_start, cfg.core_end, cfg.coda_lora_layers, cfg.total_lora_hooks, mode_label,
                       cfg.cd_omega);
     }
     summary = buf;
@@ -1340,7 +1451,7 @@ std::vector<LoopStep> build_loop_schedule(int64_t n_layers, int64_t qsa_interval
                 if ((l % I) == (I - 1)) s.qsa_slot = next_extra_qsa++;
                 else s.gdn_slot = next_extra_gdn++;
                 s.run_workspace_entry = (i == 0);
-                s.run_cross_pass_mixer = true;
+                s.run_cross_pass_mixer = la.uses_mixer(s.core_step);
                 s.save_mprev_after = (i == la.core_len() - 1);
                 out.push_back(s);
             }
@@ -1422,7 +1533,7 @@ std::vector<LoopVisit> build_loop_itinerary(int64_t n_layers, int64_t qsa_interv
             if (q) s.qsa_slot = slot;
             else s.gdn_slot = slot;
             s.run_workspace_entry = l == A;
-            s.run_cross_pass_mixer = true;
+            s.run_cross_pass_mixer = la.uses_mixer(s.core_step);
             order.push_back(s);
         }
     for (int64_t l = B; l < n_layers; ++l) order.push_back(base_step(l));
@@ -1476,6 +1587,36 @@ std::vector<LoopVisit> build_loop_itinerary(int64_t n_layers, int64_t qsa_interv
     return visits;
 }
 
+namespace {
+template<bool Entry>
+void titus_mix(LoopAdapterStore& st, const LoopAdapter& la, const float* base, const float* prev,
+               float* out, int pass, int step, int rows, cudaStream_t cs) {
+    const auto& we = st.we;
+    const auto* mx = Entry ? nullptr : &st.mixers[step];
+    const int hd = static_cast<int>(la.hc_dim), width = static_cast<int>(la.n_embd);
+    const int rank = Entry ? la.entry_rank : la.mixer_rank;
+    for (int first = 0; first < rows; first += kChunkTok) {
+        const int n = std::min(rows - first, kChunkTok);
+        const size_t offset = static_cast<size_t>(first) * hd;
+        const dim3 streams(la.hc, n);
+        grouped_rmsnorm_kernel<<<streams, 256, 0, cs>>>(prev + offset, Entry ? we.norm_s_w : mx->norm_w,
+                                                        st.d_ws_ns, nullptr, width, la.hc, kRmsEps);
+        if (Entry)
+            grouped_rmsnorm_kernel<<<streams, 256, 0, cs>>>(base + offset, we.norm_a_w, st.d_ws_na, nullptr,
+                                                            width, la.hc, kRmsEps);
+        const int tiles = (n + titus::kTok - 1) / titus::kTok;
+        titus::k_proj_a_tile<<<dim3(rank, tiles), 256, 0, cs>>>(
+            st.d_ws_ns, Entry ? st.d_ws_na : nullptr, Entry ? we.entry_a : mx->mix_a, Entry ? 2 * hd : hd,
+            st.d_lora_tmp, hd, rank, n);
+        titus::k_proj_b_tile<<<dim3((hd + 255) / 256, tiles), 256, 0, cs>>>(
+            st.d_lora_tmp, Entry ? we.entry_b : mx->mix_b, st.d_ws_na, hd, rank, n);
+        titus::k_stream_combine<Entry><<<streams, 256, 0, cs>>>(
+            base + offset, st.d_ws_ns, st.d_ws_na, Entry ? we.gs_eff[pass] : mx->dk_eff[pass],
+            Entry ? we.gm_eff[pass] : mx->g_eff[pass], out + offset, width, la.hc, kRmsEps);
+    }
+}
+}  // namespace
+
 void loop_workspace_entry(const float* anchor, const float* m_prev, float* R_out, int pass_idx, int n_tok,
                           void* stream) {
     const LoopAdapter& la = g_pub;
@@ -1483,6 +1624,10 @@ void loop_workspace_entry(const float* anchor, const float* m_prev, float* R_out
     LoopAdapterStore& st = current_store();
     if (!st.ready) return;
     cudaStream_t cs = static_cast<cudaStream_t>(stream);
+    if (la.titus_rms) {
+        titus_mix<true>(st, la, anchor, m_prev, R_out, pass_idx, 0, n_tok, cs);
+        return;
+    }
     if (la.dual_coda) {   // the trainer restarts every extra pass from the core's entry state (R_entries[12])
         if (R_out != anchor)
             cudaMemcpyAsync(R_out, anchor, (size_t) n_tok * (size_t) la.hc_dim * sizeof(float), cudaMemcpyDeviceToDevice, cs);
@@ -1535,6 +1680,13 @@ void loop_cross_pass_mixer(const float* x, const float* m_prev, float* R_out, in
     LoopAdapterStore& st = current_store();
     if (!st.ready) return;
     cudaStream_t cs = static_cast<cudaStream_t>(stream);
+    if (la.titus_rms) {
+        if (la.uses_mixer(core_step))
+            titus_mix<false>(st, la, x, m_prev, R_out, pass_idx, core_step, n_tok, cs);
+        else if (x != R_out)
+            cudaMemcpyAsync(R_out, x, static_cast<size_t>(n_tok) * la.hc_dim * sizeof(float), cudaMemcpyDeviceToDevice, cs);
+        return;
+    }
     const auto& mx = st.mixers[(size_t) core_step];
     const int hc_dim = (int) la.hc_dim;
     const int n_embd = (int) la.n_embd;

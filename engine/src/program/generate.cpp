@@ -19678,6 +19678,10 @@ int main(int argc, char** argv) {
                     continue;
                 }
             }
+            if (req_la.titus_rms && req_loop_passes > 1 && (req_loop_cd_omega != 0.0f || req_loop_cd_thinking)) {
+                std::printf("ERR Titus adapter requires LoopCD off\n");
+                continue;
+            }
             if (!std::isfinite(req_loop_cd_omega)) {
                 std::printf("ERR loop_cd_omega: expected a finite number\n");
                 continue;
