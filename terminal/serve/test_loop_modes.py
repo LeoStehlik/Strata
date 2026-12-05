@@ -7,7 +7,8 @@ class LoopModeTest(unittest.TestCase):
     def setUp(self):
         self.engine = Mock()
         self.original = ["--max-context", "262144", "--loop-adapter", "weights", "--loop-passes", "2",
-                         "--conversation-spill-dir", "/data/two", "--loop-cd-omega", "0.1"]
+                         "--conversation-spill-dir", "/data/two", "--loop-cd-omega", "0.1", "--loop-coda",
+                         "universal", "--loop-cd-thinking", "--loop-cd-think-ids", "248068", "248069"]
         self.engine.spawn = ("strata", self.original, "cwd", "log", {}, False, None)
         self.modes = LoopModes({
             "quick": {"passes": 1, "thinking": "off"},
