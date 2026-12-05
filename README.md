@@ -2,7 +2,7 @@
 
 I maintain this fork to run Qwen3.8-Flash-Next on **Tiercel**, my Linux machine with a Ryzen AI Max+ 395, Radeon 8060S (`gfx1151`) and 128 GB of unified memory. This branch builds two Flash-Next HIP engines from Strata v0.2.27 and carries the optional API model picker. The recurrent adapter comes from Alexey Fateev. The earlier v0.2.23 source is available on [its original branch](https://github.com/LeoStehlik/Strata/tree/tiercel/flash-next-loop-hip). [Original Strata project](https://github.com/Niko1221/Strata) · [Fateev’s engine fork](https://github.com/alesha-pro/Strata)
 
-This branch also ports Jason Titus’s Qwen4 loop adapter to the HIP GGUF engine. It has been exercised on Tiercel with the two Unsloth UD-Q4_K_XL shards at one, two and three passes. [Build instructions and verification](docs/QWEN4_TITUS_GGUF_HIP.md)
+This branch also ports Jason Titus’s Qwen4 loop adapter to the HIP GGUF engine. It has been exercised on Tiercel with the two Unsloth UD-Q4_K_XL shards at one, two and three passes. The two-pass investigation includes a comparison against Titus’s PyTorch implementation and a graded OpenCode coding task. [Build instructions](docs/QWEN4_TITUS_GGUF_HIP.md) · [Reference checks and coding results](docs/QWEN4_TITUS_T2_RESULTS.md)
 
 ## Which build do I use?
 

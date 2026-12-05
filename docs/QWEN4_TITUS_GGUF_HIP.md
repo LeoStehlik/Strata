@@ -18,6 +18,8 @@ cmake --build build-q4-hip --target strata -j5
 
 Prepare the trunk and pack with the two commands in the GGUF guide, using your UD-Q4_K_XL shard 1. Put the Titus safetensors file and its identically named JSON sidecar in the same directory. Check the SHA-256 of `ckpt_best_alesha_v3.safetensors` against `cd1328a223cf9e8b30da5f44c8b051d909de5a1e7e6abf6f1cc3fb963c968494`. [GGUF preparation guide](QWEN4_35B.md)
 
+On the HIP GGUF engine, an active Qwen4 Titus pass uses BF16 boundaries at its five trained operators and applies temperature before top-p. The startup line reports `activation=bfloat16 sampling=temperature-first`. A T1 request uses the stock sampling order. To run the FP32 operator control, set `STRATA_TITUS_ACTIVATION_DTYPE=float32`. To run the prior filter order at T2, set `STRATA_TITUS_VLLM_SAMPLING=0`. These settings refer specifically to Jason Titus's Qwen4 checkpoint. [Reference comparisons and OpenCode results](QWEN4_TITUS_T2_RESULTS.md)
+
 For a small local verification run, set `TRUNK`, `PACK`, `PLE` and `ADAPTER` to the prepared trunk file, pack directory, second GGUF shard and Titus safetensors file respectively. Generate the uniform expert profile once. The engine below communicates over stdin and stdout.
 
 ```sh
@@ -71,9 +73,11 @@ To compare the GPU outputs directly to Titus’s implementation, install CPU PyT
 git clone https://github.com/jasontitus/loopedqwen
 git -C loopedqwen checkout --detach 33bc0dacf2509f761767db10661c7701b78a5907
 python3 engine/tools/titus_gguf/reference.py "$ADAPTER" titus-probe.f32 --upstream loopedqwen
+STRATA_TITUS_ACTIVATION_DTYPE=float32 ./titus-probe "$ADAPTER" titus-fp32.f32
+python3 engine/tools/titus_gguf/reference.py "$ADAPTER" titus-fp32.f32 --upstream loopedqwen --activation-dtype float32
 ```
 
-On gfx1151 the earlier binary failed the upstream comparison. With the correction, all 72 comparisons passed against both the upstream PyTorch operators and NumPy. Maximum absolute error was 2.3842 × 10⁻⁷ in FP32.
+On gfx1151 the earlier binary failed the upstream comparison. Both precision modes now pass all 72 comparisons with the upstream PyTorch operators and NumPy. Maximum absolute error was 2.3842 × 10⁻⁷ in FP32. At BF16 boundaries the HIP outputs agreed exactly with PyTorch on 34,037,676 of 34,037,760 fixture elements. The other 84 differed by one BF16 representable step.
 
 
 ### Qwen4 tool-history tokenization
@@ -85,6 +89,23 @@ The Qwen4 frontend now feeds the already-vendored Qwen chat encoder's segments t
 ```sh
 python -m pytest -q terminal/serve/test_qwen4_render.py terminal/serve/test_qwen4_serve_e2e.py terminal/serve/test_qwen4_dialect.py
 ```
+
+### Comparing filter order and reasoning/tool boundaries
+
+Build `sampler_parity` to run the synthetic pre-filtering comparison with fixed RNG seeds. The default split, one-block and legacy GPU samplers all include the same regression. The reference flag applies temperature and min-p before computing top-p mass within the supported top-k list.
+
+```sh
+cmake --build build-q4-hip --target sampler_parity
+build-q4-hip/sampler_parity --selftest
+STRATA_SAMPLER_ONE_BLOCK=1 build-q4-hip/sampler_parity --selftest
+STRATA_OLD_SAMPLER=1 build-q4-hip/sampler_parity --selftest
+```
+
+For a captured first-token distribution, the standalone `sampler_probe.cpp` uses the same HIP link command as `probe.cpp`. Its arguments are `raw.f32 filtered.f32 temperature top_k top_p min_p`. Supply raw native logits and a same-size float32 file after independent reference temperature scaling and filtering, with rejected entries at negative infinity. It compares 128 seeded draws against the independently filtered input and reports how often the old filter order selected a different token.
+
+On an active Titus pass the HTTP server uses the requested total output limit. The released vLLM client protocol leaves the separate thinking budget unset unless the caller supplies one. A Strata run config with `"answer_room": true` explicitly enables the earlier automatic reservation. A client can supply `thinking_token_budget` for the individual request. The GGUF engine advertises `loop_titus=1` on its native INFO line so single-pass requests and other adapters retain their existing defaults.
+
+The HTTP tests exercise a genuine tool delimiter inside reasoning and the identical text encoded as ordinary BPE pieces. They check both the completed API call and streamed argument deltas. Only declared tools, or tools permitted by the endpoint's existing policy, become calls.
 
 ### Independent forward pass on the same weights
 
@@ -102,3 +123,5 @@ OMP_NUM_THREADS=3 MKL_NUM_THREADS=3 python3 engine/tools/titus_gguf/model_refere
 On Tiercel this produced identical stock and T2 files, respectively, when repeated using the equivalent merged Talus GGUF. The SHA-256 of `stock-logits.npy` was `6559cf71658cad4c7e8af60851f2ad2b2285c1ee44b11297275154b66d7f874a`. For `t2-logits.npy` it was `2014fabf2574ec0e84e9bb1209191c551948e63cf5b885789e629c3f86a81f36`.
 
 Use `--last-positions N` to collect the last N next-token distributions in a single teacher-forced forward pass. To check a six-token native decode, append its first five generated IDs to the original input and request six positions. At each position, compare the native prediction with the CPU distribution conditioned on exactly the same earlier IDs.
+
+The CPU decoder defaults to FP32. Add `--dtype bfloat16` to test BF16 residuals, weights and adapter boundaries on the same GGUF. Both modes save the output logits as FP32 arrays.
