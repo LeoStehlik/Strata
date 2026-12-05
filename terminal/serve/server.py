@@ -321,7 +321,7 @@ from serve.server_parts.openai_api import (  # noqa: F401  (moved unchanged, fil
     openai_collect,
 )
 from serve.frontend import (CALL_END, CALL_START, FUNC_END, FUNC_START, THINK_END, ChatTemplate, Event,  # noqa: E402
-                            Hy4OutputParser, InklingOutputParser, JsonOutputParser, OutputParser,
+                            Hy4OutputParser, InklingOutputParser, JsonOutputParser, OutputParser, Qwen4OutputParser,
                             parser_for_template, anthropic_to_messages, anthropic_tools,
                             forced_call, images_of, literal_tags, mark_think_literals, openai_to_messages, require_messages,
                             tool_choice_of, unmark_think_literals, thinking_enabled)
@@ -4728,8 +4728,14 @@ class Service:
         """The model family (None: the Qwen form this server was written for)."""
         self.family = family
         self.qwen4_prompts = None
+        self.qwen4_output_markers = {}
+        if getattr(self, "parser_cls", None) is Qwen4OutputParser:
+            self.parser_cls = parser_for_template(getattr(self.template, "source", ""))
         if family == "qwen4" and hasattr(self, "tok") and qwen4_dialect.uses_reference_segments(getattr(self.template, "source", "")):
             self.qwen4_prompts = qwen4_dialect.PromptEncoder(self.tok, getattr(getattr(self, "prompts", None), "keep", 4))
+            self.qwen4_output_markers = qwen4_dialect.output_markers(self.tok)
+            if self.qwen4_output_markers:
+                self.parser_cls = Qwen4OutputParser
         if family == "hy4-flash":
             # hy4-flash writes `<think:TK>` and `<tool_call:TK>NAME<arg_key:TK>...`, and TK is set by the TEMPLATE
             # (`{%- set HYTK = ':6124c78e' %}`) rather than by the grammar - so it is read from the template
@@ -6532,6 +6538,20 @@ class Service:
                     i for i, ty in enumerate(types)
                     if ty == 3 and i < len(toks) and toks[i] in inkling_dialect.ALL_CHANNEL_TAGS
                 }
+        def parse_token(token_id, piece):
+            if isinstance(parser, Qwen4OutputParser):
+                return parser.feed_token(piece, marker=self.qwen4_output_markers.get(token_id))
+            if inkling_special_ids is not None:
+                return parser.feed_token(piece, is_special=token_id in inkling_special_ids)
+            return parser.feed(piece)
+
+        def parse_forced_prefix(text):
+            if not isinstance(parser, Qwen4OutputParser):
+                return parser.feed(text)
+            decoder = Detokenizer(self.tok)
+            return [event for token_id in self.tok.encode(text, parse_special=True)
+                    for event in parse_token(token_id, decoder.push(token_id))]
+
         detok, n, finish = Detokenizer(self.tok), 0, "length"
         run_tok, run_len, repeated = None, 0, False     # #606: the current run of one repeated token
         thinking_n = 0                                  # tokens written while thinking (Responses' reasoning_tokens)
@@ -6571,7 +6591,7 @@ class Service:
         forced_text = force                             # (a): the retry opens a forced call again (tool_choice)
         opening = []                                    # without thinking the prompt ends with the forced opening:
         if force and not thinking:                      # the parser reads it as if the model had written it
-            opening, force = parser.feed(force), None
+            opening, force = parse_forced_prefix(force), None
         tail = ""                                       # the last characters written (the newlines before a call)
         answered, close_retried = False, False          # #1053: content or a call came out; the thinking was closed
         nf_retried = False                              # #879: the request was sent again after non-finite logits
@@ -6772,10 +6792,7 @@ class Service:
                                     break
                                 piece = detok.push(t)
                                 tail = (tail + piece)[-2:]
-                                if inkling_special_ids is not None:
-                                    evs = cut(parser.feed_token(piece, is_special=(t in inkling_special_ids)))
-                                else:
-                                    evs = cut(parser.feed(piece))
+                                evs = cut(parse_token(t, piece))
                                 self._note(n, evs, st, rate)
                                 last_print = self._progress(last_print, st=st)
                                 for ev in evs:
@@ -6905,7 +6922,7 @@ class Service:
                                     n += 1
                                     raw_ids.append(t)
                                     thinking_n += (parser.state in ("reasoning", "rcall") or getattr(parser, "reasoning_now", False))
-                                    evs = cut(parser.feed(detok.push(t)))
+                                    evs = cut(parse_token(t, detok.push(t)))
                                     self._note(n, evs, st, rate)
                                     for ev in evs:
                                         yield "event", ev
@@ -6927,7 +6944,7 @@ class Service:
                                     n += 1
                                     raw_ids.append(t)
                                     thinking_n += parser.state in ("reasoning", "rcall")
-                                    evs = cut(parser.feed(detok.push(t)))
+                                    evs = cut(parse_token(t, detok.push(t)))
                                     self._note(n, evs, st, rate)
                                     for ev in evs:
                                         yield "event", ev
@@ -6992,7 +7009,7 @@ class Service:
                                                              deferred=deferred or self.undeclared_tool_calls == "call")
                                     detok, tail, parser_done, force, budget = Detokenizer(self.tok), "", False, None, None
                                     if forced_text:     # a forced call (tool_choice): its opening again, read as
-                                        for ev in cut(parser.feed(forced_text)):     # if the model had written it
+                                        for ev in cut(parse_forced_prefix(forced_text)):     # if the model had written it
                                             yield "event", ev
                                     finish = "length"
                                     continue
@@ -7035,7 +7052,7 @@ class Service:
                             n += 1
                             raw_ids.append(t)
                             thinking_n += (parser.state in ("reasoning", "rcall") or getattr(parser, "reasoning_now", False))
-                            evs = cut(parser.feed(detok.push(t)))
+                            evs = cut(parse_token(t, detok.push(t)))
                             self._note(n, evs, st, rate)
                             for ev in evs:
                                 yield "event", ev

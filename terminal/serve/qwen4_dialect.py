@@ -89,6 +89,17 @@ def thinking_enabled(kwargs: dict) -> bool:
     return kw.get("enable_thinking") is not False and str(kw.get("reasoning_effort")).lower() != "off"
 
 
+def output_markers(tok):
+    """The vendor's four structural tags are single vocabulary items (their spelling in data is ordinary BPE)."""
+    markers = {}
+    for text in ("<think>", "</think>", "<tool_call>", "</tool_call>"):
+        ids = tok.encode(text, parse_special=True)
+        if len(ids) != 1 or tok.decode(ids) != text:
+            return {}
+        markers[ids[0]] = text
+    return markers
+
+
 class _Prompt(NamedTuple):
     segments: list[tuple[str, bool]]
     ends: list[int]

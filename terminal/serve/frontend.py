@@ -3108,6 +3108,81 @@ class OutputParser:
         return [Event("tool_call", call=call)]
 
 
+class Qwen4OutputParser(OutputParser):
+    """Read Qwen4's reasoning and tool delimiters by token identity. XML inside a tool frame is text."""
+
+    def _frame_name(self):
+        body = self.buf.lstrip()
+        if body.startswith(FUNC_START) and ">" in body:
+            return body[len(FUNC_START):body.index(">")].strip()
+        return None
+
+    def _text(self, piece):
+        if not piece:
+            return []
+        if self.state != "call":
+            return [Event(self.state, piece)]
+        self.buf += piece
+        if not self.stream_tools:
+            return []
+        if self.scall is None:
+            name = self._frame_name()
+            if name is None or not self._callable(name):
+                return []
+        events = self._scan()
+        self._compact_scan_body()
+        return events
+
+    def feed_token(self, piece, *, marker):
+        if marker is None:
+            return self._text(piece)
+        # An incomplete UTF-8 character before a marker may share the same decoder delta.
+        events = self._text(piece[:-len(marker)]) if piece.endswith(marker) else []
+        if self.state == "call":
+            if marker != CALL_END:
+                return events + self._text(marker)
+            self._restore_scan_body()
+            body, name = self.buf, self._frame_name()
+            if name and self._callable(name) and function_end(body) >= 0:
+                try:
+                    self._final = True
+                    closed = self._scan() + self._close_scan() if self.stream_tools else []
+                    self.buf = ""
+                    return events + closed + self._finish_call(body)
+                except ValueError:
+                    pass
+                finally:
+                    self._final = False
+            self.buf = ""
+            self.unread += 1
+            if name and not self._callable(name) and len(self.unread_names) < 3:
+                self.unread_names.append(name)
+            self._reset_scan()
+            self.state = "content"
+            return events + [Event("content", CALL_START + body + CALL_END)]
+        if marker == CALL_START:
+            self.state = "call"
+            self._reset_scan()
+        elif marker == THINK_END:
+            self.state = "content"
+        elif not (marker == "<think>" and self.state == "reasoning"):
+            events += self._text(marker)
+        return events
+
+    def finish(self, reason=None):
+        if self.state != "call":
+            return []
+        # A truncated frame must never produce a completed call. Streaming clients
+        # may already have seen its name and partial arguments.
+        self._restore_scan_body()
+        text = CALL_START + self.buf
+        announced = self.scall is not None
+        self.buf = ""
+        self.state = "content"
+        self._reset_scan()
+        return [] if announced else [Event("content", text)]
+
+
 class JsonOutputParser(OutputParser):
     """The parser for a model whose chat template tells it to write each call as JSON inside the wrapper:
     `<tool_call>\n{"name": NAME, "arguments": {...}}\n</tool_call>` (Qwen3, Hermes).  OutputParser already reads that form, but only

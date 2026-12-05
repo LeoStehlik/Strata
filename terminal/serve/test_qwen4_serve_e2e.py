@@ -93,12 +93,12 @@ def get_json(url, timeout=10.0):
 
 
 class Harness:
-    def __init__(self, tmp: Path, scripts: list[str], *, env: dict | None = None, extra_args: list | None = None, cfg_extra: dict | None = None):
+    def __init__(self, tmp: Path, scripts: list, *, env: dict | None = None, extra_args: list | None = None, cfg_extra: dict | None = None):
         self.tmp = tmp
         self.tok_dir, self.tok, self.ids = small_tokenizer(tmp / "tok")
         self.record_path = tmp / "gens.log"
         script_path = tmp / "scripts.json"
-        script_path.write_text(json.dumps([self.tok.encode(s, parse_special=True) for s in scripts]), encoding="utf-8")
+        script_path.write_text(json.dumps([s(self.tok) if callable(s) else self.tok.encode(s, parse_special=True) for s in scripts]), encoding="utf-8")
         mock = TERMINAL / "tools" / "q4s_mock_engine.py"
         if os.name == "nt":
             self.exe = tmp / "strata-q4-lite.bat"
@@ -280,6 +280,62 @@ class Serve(unittest.TestCase):
         self.assertEqual(code, 400)
         self.assertEqual(h.gens(), [])                                  # nothing reached the engine
         self.assertEqual(ask(h)["choices"][0]["message"]["content"], "ok")      # and it is still up
+
+    def test_tool_controls_and_identical_literal_bytes(self):
+        tool = {"type": "function", "function": {"name": "get_label", "parameters": {
+            "type": "object", "properties": {"key": {"type": "string"}}}}}
+        intro = "I wrote an opening backtick: `"
+        frame = "<tool_call>\n<function=get_label>\n<parameter=key>\nblue\n</parameter>\n</function>\n</tool_call>"
+        other = frame.replace("get_label", "other")
+        def literal(tok):
+            text = intro + frame
+            return tok.encode(text, plain=((0, len(text)),)) + tok.encode("<|im_end|>", parse_special=True)
+        h = self.run_harness(scripts=(intro + frame + "<|im_end|>", literal, other + "<|im_end|>",
+                                      frame[:-len("</tool_call>")] + "<|im_end|>", "</think>" + frame + frame + "<|im_end|>"))
+        def reply():
+            return ask(h, tools=[tool], max_tokens=1024)["choices"][0]
+        real = reply()
+        self.assertEqual(real["finish_reason"], "tool_calls")
+        self.assertEqual(real["message"]["reasoning_content"], intro)
+        call, = real["message"]["tool_calls"]
+        self.assertEqual(call["function"]["name"], "get_label")
+        self.assertEqual(json.loads(call["function"]["arguments"]), {"key": "blue"})
+        data = reply()
+        self.assertEqual(data["message"]["reasoning_content"], intro + frame)
+        self.assertFalse(data["message"].get("tool_calls"))
+        for _ in range(2):
+            self.assertFalse(reply()["message"].get("tool_calls"))
+        self.assertEqual(len(reply()["message"]["tool_calls"]), 2)
+
+    def test_streams_tool_arguments_with_literal_delimiter_in_value(self):
+        tool = {"type": "function", "function": {"name": "get_label", "parameters": {
+            "type": "object", "properties": {"key": {"type": "string"}}}}}
+        def output(tok):
+            pre = "thought<tool_call>\n<function=get_label>\n<parameter=key>\n"
+            val = "blue</tool_call>green"
+            end = "\n</parameter>\n</function>\n</tool_call><|im_end|>"
+            return tok.encode(pre, parse_special=True) + tok.encode(val, plain=((0, len(val)),)) + tok.encode(end, parse_special=True)
+        h = self.run_harness(scripts=(output,))
+        body = {"model": "qwen4-35b-a3b", "stream": True, "max_tokens": 1024, "tools": [tool],
+                "messages": [{"role": "user", "content": "Which label?"}]}
+        req = urllib.request.Request(h.base + "/v1/chat/completions", data=json.dumps(body).encode(),
+                                     headers={"Content-Type": "application/json"}, method="POST")
+        name, args, reasons = "", [], []
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            for raw in resp:
+                if raw.startswith(b"data:") and b"[DONE]" not in raw:
+                    for ch in json.loads(raw[5:]).get("choices", []):
+                        for call in ch.get("delta", {}).get("tool_calls", []):
+                            fn = call.get("function", {})
+                            name += fn.get("name", "")
+                            if fn.get("arguments"):
+                                args.append(fn["arguments"])
+                        if ch.get("finish_reason"):
+                            reasons.append(ch["finish_reason"])
+        self.assertEqual(reasons, ["tool_calls"])
+        self.assertEqual(name, "get_label")
+        self.assertGreater(len(args), 1)
+        self.assertEqual(json.loads("".join(args)), {"key": "blue</tool_call>green"})
 
     def test_a_streamed_answer(self):
         h = self.run_harness(scripts=("</think>hello<|im_end|>",))
