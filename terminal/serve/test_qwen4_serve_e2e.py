@@ -290,8 +290,12 @@ class Serve(unittest.TestCase):
         def literal(tok):
             text = intro + frame
             return tok.encode(text, plain=((0, len(text)),)) + tok.encode("<|im_end|>", parse_special=True)
+        function = frame.removeprefix("<tool_call>\n").removesuffix("\n</tool_call>")
+        incomplete = "<tool_call>\n" + function.partition("</parameter>")[0]
         h = self.run_harness(scripts=(intro + frame + "<|im_end|>", literal, other + "<|im_end|>",
-                                      frame[:-len("</tool_call>")] + "<|im_end|>", "</think>" + frame + frame + "<|im_end|>"))
+                                      incomplete + "<|im_end|>", "<tool_call>" + function + "<|im_end|>",
+                                      "<tool_call>" + function + "\n" + function + "</tool_call><|im_end|>",
+                                      "</think>" + frame + frame + "<|im_end|>"))
         def reply():
             return ask(h, tools=[tool], max_tokens=1024)["choices"][0]
         real = reply()
@@ -305,6 +309,8 @@ class Serve(unittest.TestCase):
         self.assertFalse(data["message"].get("tool_calls"))
         for _ in range(2):
             self.assertFalse(reply()["message"].get("tool_calls"))
+        self.assertEqual(len(reply()["message"]["tool_calls"]), 1)
+        self.assertEqual(len(reply()["message"]["tool_calls"]), 2)
         self.assertEqual(len(reply()["message"]["tool_calls"]), 2)
 
     def test_streams_tool_arguments_with_literal_delimiter_in_value(self):

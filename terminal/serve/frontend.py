@@ -3123,15 +3123,55 @@ class Qwen4OutputParser(OutputParser):
         if self.state != "call":
             return [Event(self.state, piece)]
         self.buf += piece
-        if not self.stream_tools:
-            return []
-        if self.scall is None:
-            name = self._frame_name()
-            if name is None or not self._callable(name):
-                return []
-        events = self._scan()
-        self._compact_scan_body()
+        events = []
+        while self.buf:
+            end = self._function_end()
+            name = self.scall.name if self.scall else self._frame_name()
+            allowed = name is not None and self._callable(name)
+            if end < 0:
+                if allowed and self.stream_tools:
+                    events += self._scan()
+                    self._compact_scan_body()
+                break
+            # A complete </function> ends one call. Qwen may place another
+            # function in the same frame or finish without the outer delimiter.
+            body, rest = self.buf[:end], self.buf[end:]
+            self.buf = body
+            self._final = True
+            try:
+                if allowed:
+                    closing = self._scan() + self._close_scan() if self.stream_tools else []
+                    result = self._finish_call(body)
+                    if any(event.kind == "tool_call" for event in result):
+                        events += closing
+                    events += result
+                else:
+                    self.unread += 1
+                    if name and len(self.unread_names) < 3:
+                        self.unread_names.append(name)
+                    events.append(Event("content", CALL_START + body + CALL_END))
+            except ValueError:
+                self.unread += 1
+                events.append(Event("content", CALL_START + body + CALL_END))
+            finally:
+                self._final = False
+            self._reset_scan()
+            self.state, self.buf = "call", rest
+            self._finished_function = True
         return events
+
+    def _leave_frame(self, closed):
+        self._restore_scan_body()
+        finished = self._finished_function and not self.buf.strip()
+        announced = self.scall is not None
+        text = CALL_START + self.buf + (CALL_END if closed else "")
+        self.buf = ""
+        self.state = "content"
+        self._reset_scan()
+        if finished or announced:
+            return []
+        self.unread += 1
+        return [Event("content", text)]
 
     def feed_token(self, piece, *, marker):
         if marker is None:
@@ -3139,29 +3179,16 @@ class Qwen4OutputParser(OutputParser):
         # An incomplete UTF-8 character before a marker may share the same decoder delta.
         events = self._text(piece[:-len(marker)]) if piece.endswith(marker) else []
         if self.state == "call":
-            if marker != CALL_END:
-                return events + self._text(marker)
-            self._restore_scan_body()
-            body, name = self.buf, self._frame_name()
-            if name and self._callable(name) and function_end(body) >= 0:
-                try:
-                    self._final = True
-                    closed = self._scan() + self._close_scan() if self.stream_tools else []
-                    self.buf = ""
-                    return events + closed + self._finish_call(body)
-                except ValueError:
-                    pass
-                finally:
-                    self._final = False
-            self.buf = ""
-            self.unread += 1
-            if name and not self._callable(name) and len(self.unread_names) < 3:
-                self.unread_names.append(name)
-            self._reset_scan()
-            self.state = "content"
-            return events + [Event("content", CALL_START + body + CALL_END)]
+            if marker == CALL_END:
+                return events + self._leave_frame(True)
+            if marker == CALL_START and self._finished_function and not self.buf.strip():
+                self.buf = ""
+                self._finished_function = False
+                return events
+            return events + self._text(marker)
         if marker == CALL_START:
             self.state = "call"
+            self._finished_function = False
             self._reset_scan()
         elif marker == THINK_END:
             self.state = "content"
@@ -3170,17 +3197,9 @@ class Qwen4OutputParser(OutputParser):
         return events
 
     def finish(self, reason=None):
-        if self.state != "call":
-            return []
-        # A truncated frame must never produce a completed call. Streaming clients
-        # may already have seen its name and partial arguments.
-        self._restore_scan_body()
-        text = CALL_START + self.buf
-        announced = self.scall is not None
-        self.buf = ""
-        self.state = "content"
-        self._reset_scan()
-        return [] if announced else [Event("content", text)]
+        # A cut inside the function may have streamed partial arguments. Only a
+        # structurally complete function can produce the final tool_call event.
+        return self._leave_frame(False) if self.state == "call" else []
 
 
 class JsonOutputParser(OutputParser):
