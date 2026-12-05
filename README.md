@@ -1,3 +1,27 @@
+# Strata for AMD Strix Halo — Skeptikal Techie (Leo) build
+
+I maintain this fork to run Qwen3.8-Flash-Next on **Tiercel**, my Linux machine with a Ryzen AI Max+ 395, Radeon 8060S (`gfx1151`) and 128 GB of unified memory. The default branch, `tiercel/flash-next-loop-hip`, contains the source for my loop-enabled engine and its optional model picker. It builds on Strata v0.2.23 and Alexey Fateev’s recurrent adapter work. [Original Strata project](https://github.com/Niko1221/Strata) · [Fateev’s engine fork](https://github.com/alesha-pro/Strata)
+
+## Which build do I use?
+
+| Version in this fork | What runs on Tiercel |
+| --- | --- |
+| [Cache-patched baseline, `eee57f1`](https://github.com/LeoStehlik/Strata/commit/eee57f12d1f37891a5ffc85bb5d36c4b1c8fa5ac) | The everyday service as verified on December 5, 2026. Single pass, both cache patches, direct SSD spill enabled. |
+| [HIP loop engine release](https://github.com/LeoStehlik/Strata/releases/tag/tiercel-loop-gfx1151-v1) | The Linux x86-64 binary used for the isolated two-pass OpenCode coding comparison. It ran the Unsloth UD-Q4_K_XL base with DFlash2. |
+| [Engine and optional picker release](https://github.com/LeoStehlik/Strata/releases/tag/tiercel-loop-picker-v1) | The same engine plus the Control 0.1.70 server changes for choosing a preset by API model ID. |
+
+## What I adapted
+
+- **Conversation caching.** I carried two upstream patches onto v0.2.23. The first lets new conversations park when pinned entries fill the cache. The second can stream a conversation directly to SSD when RAM cannot take it, using `STRATA_SPILL_STREAM=1`. Both changes are in the baseline and the loop build. [Pinned-cache fix, #7382](https://github.com/Niko1221/Strata/pull/7382) · [Direct SSD spill, #7346](https://github.com/Niko1221/Strata/pull/7346)
+- **AMD loop support.** I ported Fateev’s adapter path to HIP on gfx1151. The port maps FP32 matrix multiplication to hipBLAS and reads the released adapter’s nested configuration. Two passes run core layers 16–31 twice using the same base weights. Saved conversation state records the adapter fingerprint, pass count and LoopCD weight, so incompatible runs reject each other’s checkpoints. [HIP port](https://github.com/LeoStehlik/Strata/commit/6f09a626f1d067096a88e3c590e04ba2238918da)
+- **API picker.** Quick Fast uses one pass with thinking off. Quick Normal uses one pass with xhigh thinking. Coding uses two passes with xhigh, and Experimental uses three with xhigh. The two Quick modes share a running engine. Changing pass count waits for the current request, reloads the engine and uses a separate spill directory. That reload matters when two clients alternate presets. [Picker configuration](docs/LOOPED_ADAPTER.md#select-a-pass-count-by-api-model-id-on-tiercel) · [Measured impact with two clients](https://github.com/LeoStehlik/qwen3.8-strix-halo/blob/main/experiments/strata-flash-next-loop/interleaved-clients-2026-12-02.md)
+
+**To run the loop build**, get the gfx1151 binary from the fork release above. Download Fateev’s `ckpt_final.safetensors` and matching `ckpt_final.json` into the same directory. The base weights, drafter and matching HIP runtime are separate downloads. The build guide pins each dependency and includes checksum verification. [Pinned adapter files](https://huggingface.co/alesha-pro/Looped-Qwen3.8-Flash-Next/tree/6dd1db3e9e66ae80e29cfc816f604cc0960e0cec) · [Build and installation guide](https://github.com/LeoStehlik/qwen3.8-strix-halo/tree/main/experiments/strata-flash-next-loop) · [Two-pass coding benchmark](https://github.com/LeoStehlik/qwen4-vs-qwen3.8-flash-next-coding-bakeoff)
+
+## Upstream Strata guide
+
+The desktop and terminal installers below follow the upstream release channel.
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="app/host/public/brand/strata-lockup-dark.svg">
