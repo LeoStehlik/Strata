@@ -17138,6 +17138,10 @@ int main(int argc, char** argv) {
             // #342: before make_room evicts oldest-first, the copies of this conversation a turn back go (they hold
             // nothing the outgoing chain does not, apart from the tail this conversation rewrote)
             {
+                if (std::getenv("STRATA_SUPERSEDE_DEBUG") != nullptr)
+                    std::fprintf(stderr, "strata serve: supersede debug: parking %zu tokens, chain of %zu checkpoints, %zu parked\n%s",
+                                 src.ids.size(), src.checks.size(), conversations.size(),
+                                 conversations.debug_supersede(src.ids, src.imgs, src.checks, src.cvec).c_str());
                 std::vector<size_t> gone;
 #ifdef STRATA_WITH_LOOP
                 const size_t dropped = conversations.drop_superseded(src.ids, src.imgs, src.checks, src.cvec, &gone, src.loop_key);
@@ -17151,9 +17155,9 @@ int main(int argc, char** argv) {
                 // (never spilled, and a spilled one is deleted with its index file)
                 if (spill.enabled()) {
 #ifdef STRATA_WITH_LOOP
-                    const auto on_ssd = spill.drop_superseded(src.ids, src.imgs, src.cvec, src.loop_key);
+                    const auto on_ssd = spill.drop_superseded(src.ids, src.imgs, src.cvec, src.loop_key, src.checks);
 #else
-                    const auto on_ssd = spill.drop_superseded(src.ids, src.imgs, src.cvec);
+                    const auto on_ssd = spill.drop_superseded(src.ids, src.imgs, src.cvec, src.checks);
 #endif
                     gone.insert(gone.end(), on_ssd.begin(), on_ssd.end());
                 }
@@ -17637,6 +17641,11 @@ int main(int argc, char** argv) {
             checks.push_back(std::move(c));
             const Clock::time_point te0 = Clock::now();
             const size_t before_evict = checks.size();
+            // the chain's root - the checkpoint at the end of the system prompt - is not always item 0: a system
+            // prompt that ends past the first periodic chunk end leaves grid checkpoints ahead of it (#2228,
+            // #3090).  Its length comes from the conversation itself (conv_cache.hpp), scanned once, and only
+            // when something must leave
+            int64_t root_len = -1;
             while ((int) checks.size() > o.prompt_cache) {
                 std::vector<uint64_t> stamps;
                 std::vector<char> is_tail;
@@ -17658,11 +17667,16 @@ int main(int argc, char** argv) {
                     }
                 std::vector<int64_t> lens;
                 for (const ConvCheckpoint& k : checks) lens.push_back((int64_t) k.ids.size());
+                if (root_len < 0)
+                    root_len = strata::program::conv_cache::root_length(cur.data(), cur.size(), o.turn_token,
+                                                                        o.prompt_cache_root);
+                const size_t root_i = strata::program::conv_cache::root_index(lens.data(), lens.size(), root_len);
                 const size_t victim = o.prompt_cache_spread
                     ? strata::program::conv_cache::spread_victim(lens.data(), stamps.data(), stamps.size(),
-                                                                 o.prompt_cache, tail_flags.get(), pin_flags.get())
+                                                                 o.prompt_cache, tail_flags.get(), pin_flags.get(),
+                                                                 root_i)
                     : strata::program::conv_cache::eviction_victim(stamps.data(), stamps.size(), o.prompt_cache,
-                                                                   tail_flags.get(), pin_flags.get());
+                                                                   tail_flags.get(), pin_flags.get(), root_i);
                 ckpt_pool.give(std::move(checks[victim]));   // (STRATA_CKPT_POOL; else nothing)
                 checks.erase(checks.begin() + (std::ptrdiff_t) victim);
             }

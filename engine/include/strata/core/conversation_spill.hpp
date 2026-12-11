@@ -553,9 +553,10 @@ public:
     /// token counts of the deleted entries.
 #ifdef STRATA_WITH_LOOP
     std::vector<size_t> drop_superseded(const std::vector<int32_t>& ids, const std::vector<ConversationImageKey>& imgs,
-                                        bool cvec, uint64_t loop_key = 0) {
+                                        bool cvec, uint64_t loop_key = 0, const std::vector<ConversationCheckpoint>& checks = {}) {
 #else
-    std::vector<size_t> drop_superseded(const std::vector<int32_t>& ids, const std::vector<ConversationImageKey>& imgs, bool cvec) {
+    std::vector<size_t> drop_superseded(const std::vector<int32_t>& ids, const std::vector<ConversationImageKey>& imgs, bool cvec,
+                                        const std::vector<ConversationCheckpoint>& checks = {}) {
 #endif
         SavedConversation image_live;   // (tokens and pictures only)
         image_live.live.ids = ids;
@@ -568,7 +569,7 @@ public:
         std::vector<size_t> out;
         if (ns_.persistent() && manifest_ != SessionDigest{}) return out;
         for (size_t i = entries_.size(); i-- > 0;)
-            if (entries_[i].serial != guarded_ && !entries_[i].readers && superseded_by(entries_[i], image_live)) { out.push_back(entries_[i].live.ids.size()); drop_locked(i); }
+            if (entries_[i].serial != guarded_ && !entries_[i].readers && superseded_by(entries_[i], image_live, checks)) { out.push_back(entries_[i].live.ids.size()); drop_locked(i); }
         return out;
     }
     /// Drops every entry and keeps the tier open (#879: after non-finite logits no parked conversation is kept).  Returns how many.
@@ -736,11 +737,21 @@ private:
 
     /// `e` is a prefix (equal or shorter) of `image`'s live tokens, same steering and pictures: `image` serves every resume `e` could
     static bool superseded_by(const Entry& e, const SavedConversation& image) {
+        return superseded_by(e, image, image.checkpoints);
+    }
+    static bool superseded_by(const Entry& e, const SavedConversation& image,
+                              const std::vector<ConversationCheckpoint>& checks) {
+        if (e.root) return false;
         const size_t n = e.live.ids.size();
 #ifdef STRATA_WITH_LOOP
-        if (e.root || n == 0 || e.cvec != image.cvec || e.loop_key != image.loop_key || n > image.live.ids.size() ||
+        if (n != 0 && e.cvec == image.cvec && e.loop_key == image.loop_key &&
+            conversation_rewritten_tail_held(e, image.live.ids, image.live.imgs, checks))
+            return true;   // the same conversation, its tail re-rendered by the client
+        if (n == 0 || e.cvec != image.cvec || e.loop_key != image.loop_key || n > image.live.ids.size() ||
 #else
-        if (e.root || n == 0 || e.cvec != image.cvec || n > image.live.ids.size() ||
+        if (n != 0 && e.cvec == image.cvec && conversation_rewritten_tail_held(e, image.live.ids, image.live.imgs, checks))
+            return true;   // the same conversation, its tail re-rendered by the client
+        if (n == 0 || e.cvec != image.cvec || n > image.live.ids.size() ||
 #endif
             !std::equal(e.live.ids.begin(), e.live.ids.end(), image.live.ids.begin())) return false;
         for (const auto& k : e.live.imgs) {   // its pictures are the first ones of the image's
