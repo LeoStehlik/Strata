@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-// Count or fail individual deque allocations without adding production hooks.
+// Count or fail individual cache allocations without adding production hooks.
 static long fail_after = -1;
 static bool count_allocations = false;
 static size_t allocation_count = 0;
@@ -121,28 +121,22 @@ void pool_reclaim_allocation_failure() {
 }
 
 void publication_allocation_failures() {
-    // Find a real deque boundary where each push allocates. This avoids assuming
-    // a particular standard library's block size or adding a production hook.
-    size_t seed_count = 0, serial_allocations = 0;
+    // Mirror both metadata vectors and find a growth point without
+    // assuming a library-specific growth factor or counting elidable calls.
+    size_t seed_count = 0;
     {
-        std::deque<uint64_t> serials;
-        std::deque<SavedConversation> entries;
+        std::vector<uint64_t> serials;
+        std::vector<SavedConversation> entries;
         for (size_t n = 0; n < 4096; ++n) {
-            allocation_count = 0; count_allocations = true;
-            serials.push_back(n);
-            count_allocations = false;
-            const size_t serial_calls = allocation_count;
-            allocation_count = 0; count_allocations = true;
-            entries.emplace_back();
-            count_allocations = false;
-            if (n >= 2 && serial_calls && allocation_count) {
+            if (n >= 64 && n == serials.capacity() && n == entries.capacity()) {
                 seed_count = n;
-                serial_allocations = serial_calls;
                 break;
             }
+            serials.push_back(n);
+            entries.emplace_back();
         }
     }
-    check(seed_count != 0, "found simultaneous deque allocation boundary");
+    check(seed_count != 0, "found simultaneous cache metadata growth boundary");
     for (int failed_queue = 0; failed_queue < 2; ++failed_queue) {
         ConversationCache cache(size_t(64) << 20, seed_count + 2);
         ConversationCheckpoint checkpoint;
@@ -165,7 +159,7 @@ void publication_allocation_failures() {
         replacement.checkpoints.push_back(checkpoint);
         const size_t replacement_bytes = replacement.bytes();
         bool threw = false;
-        fail_after = failed_queue == 0 ? 0 : static_cast<long>(serial_allocations);
+        fail_after = failed_queue;
         try { (void) cache.put_exchanged(std::move(replacement)); }
         catch (const std::bad_alloc&) { threw = true; }
         fail_after = -1;
