@@ -2,9 +2,8 @@
 // (block_scores_dx_kernel) and qsa_block_topk_long (the multi-CTA top-k) against qsa_block_scores and qsa_block_topk,
 // bit for bit (GPU, synthetic data, no model).
 //
-// Needs the CUDA build with STRATA_EXPERIMENTAL_SM60 (elsewhere the _long calls forward to the plain ones and there is
-// nothing to compare; the test skips with 77) and STRATA_SCORES_DX=1 STRATA_TOPK_MULTI=1 in the environment, which make
-// the new kernels run on any card (on compute capability 6.x they are the default).  STRATA_TOPK_MULTI_N=<n> fixes the
+// On HIP Wave32 the long path defaults to the regular scorer and multi-CTA top-k. STRATA_SCORES_DX=1
+// additionally exercises the optional scorer. CUDA SM60 requires both switches. STRATA_TOPK_MULTI_N=<n> fixes the
 // CTAs per query (the ctest "n3" case), otherwise one per 2,048 blocks of capacity.
 //
 //   scores: random pooled keys, queries and a dead key; nq 1..8 queries with their own n_bid (a decode window's
@@ -175,16 +174,24 @@ int main(int argc, char** argv) {
     }
     ck(cudaSetDevice(device), "cudaSetDevice");
     if (k::qsa_topk_multi_scratch_ints(1) <= 0) {
-        std::puts("SKIP: this build has no multi-CTA select (CUDA with STRATA_EXPERIMENTAL_SM60)");
+        std::puts("SKIP: this build has no multi-CTA select");
         return 77;
     }
     const char* dx = std::getenv("STRATA_SCORES_DX");
     const char* mt = std::getenv("STRATA_TOPK_MULTI");
+#if defined(STRATA_USE_HIP)
+    std::printf("HIP scorer: %s\n", dx && std::atoi(dx) > 0 ? "DX" : "regular");
+    if (mt && std::atoi(mt) == 0) {
+        std::fprintf(stderr, "qsa_select_long_parity: multi-CTA top-k is disabled\n");
+        return 2;
+    }
+#else
     if (dx == nullptr || dx[0] != '1' || mt == nullptr || mt[0] != '1') {
         std::fprintf(stderr, "qsa_select_long_parity: set STRATA_SCORES_DX=1 and STRATA_TOPK_MULTI=1 (the kernels are "
                              "otherwise default only on compute capability 6.x)\n");
         return 2;
     }
+#endif
     cudaDeviceProp prop{};
     ck(cudaGetDeviceProperties(&prop, device), "cudaGetDeviceProperties");
     std::printf("qsa_select_long_parity on device %d (%s, %d.%d), STRATA_TOPK_MULTI_N=%s\n", device, prop.name, prop.major,

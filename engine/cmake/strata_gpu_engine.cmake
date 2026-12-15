@@ -1290,6 +1290,19 @@ if(STRATA_ENABLE_CUDA OR STRATA_ENABLE_HIP)
   target_link_libraries(qsa_parity PRIVATE strata_kernels ${_strata_gpu_runtime_target})
   add_test(NAME qsa_parity COMMAND qsa_parity --selftest)
 
+  # HIP Wave32 uses the ordinary scorer and the multi-CTA top-k by default under SELECT_LONG.
+  if(STRATA_ENABLE_HIP AND NOT STRATA_HIP_GFX906)
+    add_executable(hip_select_long_parity src/kernels/qsa_select_long_parity.cpp)
+    target_include_directories(hip_select_long_parity PRIVATE ${_strata_gpu_include_directories})
+    target_link_libraries(hip_select_long_parity PRIVATE strata_kernels ${_strata_gpu_runtime_target})
+    foreach(case IN ITEMS hip_select_long_parity hip_select_long_parity_n3)
+      add_test(NAME ${case} COMMAND hip_select_long_parity)
+      set_tests_properties(${case} PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120
+          ENVIRONMENT "STRATA_SELECT_LONG=1;STRATA_SCORES_DX=0;STRATA_TOPK_MULTI=1")
+    endforeach()
+    set_property(TEST hip_select_long_parity_n3 APPEND PROPERTY ENVIRONMENT "STRATA_TOPK_MULTI_N=3")
+  endif()
+
   # the QSA top-k the engine dispatches against the original kernel: identical ids on both sides of the register
   # kernel's reach, with tied and with equal scores (synthetic, no model)
   add_executable(qsa_topk_parity src/kernels/qsa_topk_parity.cpp)
