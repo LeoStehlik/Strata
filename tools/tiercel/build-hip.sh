@@ -33,5 +33,7 @@ tests=(hip_select_long_parity conversation_cache_test conversation_cache_publica
 cmake --build "$build" -j "${JOBS:-2}" --target strata "${tests[@]}"
 export LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-$ROCM_PATH/lib}"
 "$build/strata" --version
+"$build/strata" --help >"$build/strata-help.txt" 2>&1
+grep -Fq "Decode about 3% slower" "$build/strata-help.txt"
 ctest --test-dir "$build" --output-on-failure --timeout 120 --no-tests=error \
     -R '^(hip_select_long_parity(_n3)?|conversation_[a-z_]+|park_pool_policy_test|prompt_checkpoint_grid_test|session_save_reclaim_test|loop_adapter_test|file_expert_source_test|auto_cache_test|conv_cache_test)$'
