@@ -763,7 +763,7 @@ public:
             return false;
         }
 
-        // Reserve both deque cells before dropping a superseded or oldest snapshot.
+        // Reserve both metadata slots before dropping a superseded or oldest snapshot.
         // Only the empty tail is staged. The large incoming image stays with its caller.
         serials_.push_back(next_serial_);
         try {
@@ -802,7 +802,7 @@ public:
         serials_.push_back(next_serial_);
         try { entries_.push_back(std::move(image)); }
         catch (...) { serials_.pop_back(); throw; }
-        // Keep the payload outside the deque: erasing an old entry can move its
+        // Keep the payload outside the entry array: erasing an old entry can move its
         // remaining elements. An entry without checkpoints cannot supersede itself.
         SavedConversation staged = std::move(entries_.back());
         entries_.back().checkpoints.clear();
@@ -924,8 +924,12 @@ private:
     }
     size_t budget_ = 0, slots_ = 0, bytes_ = 0, evictions_ = 0, superseded_ = 0, borrowed_ = 0;
     int64_t min_tokens_ = 0;   // --conversation-cache-min-tokens: 0 parks every conversation, whatever its size
-    std::deque<SavedConversation> entries_; // least recently active first
-    std::deque<uint64_t> serials_;          // entries_[i]'s identity, never reused
+    // Only metadata moves on vector growth. K/V storage stays in the owned buffers.
+    // The deque map reallocation in the GCC 15 Release build left an invalid
+    // size when allocation failed during growth. Both arrays must roll back.
+    static_assert(std::is_nothrow_move_constructible_v<SavedConversation>);
+    std::vector<SavedConversation> entries_; // least recently active first
+    std::vector<uint64_t> serials_;          // entries_[i]'s identity, never reused
     uint64_t next_serial_ = 1, guarded_ = 0;
     bool guard_blocked_ = false;
     ConversationKvReuse reuse_;

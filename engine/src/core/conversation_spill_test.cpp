@@ -824,6 +824,35 @@ int main() {
             SavedConversation restored;
             check(sp.take_serial(loop_serial, id, {}, restored, err) && restored.loop_key == looped.loop_key,
                   "stream: restore preserves the original loop key");
+#ifdef STRATA_SESSION_SHA256
+            // Exercise the common SSD writer under the strong deployment identity.
+            SessionFileIdentity deployment = id;
+            deployment.manifest = session_sha256("flash-tiercel", 13);
+            ConversationSpill disk;
+            const auto directory = sroot / "durable-loop";
+            constexpr uint64_t cap = uint64_t(256) << 20;
+            check(disk.open(directory, cap, err, nullptr, &deployment), "open pass-aware SSD tier");
+            check(disk.put_sources(meta, sources, deployment, err) &&
+                  disk.put_sources(looped, sources, deployment, err), "write stock and looped snapshots");
+            disk.close();
+            size_t adopted = 0;
+            check(disk.open(directory, cap, err, nullptr, &deployment, &adopted) && adopted == 2,
+                  "both streamed entries survive a restart");
+            auto query = meta.live.ids;
+            query.push_back(999);
+            auto plain_hit = disk.best(query, {}, true, 0);
+            auto loop_hit = disk.best(query, {}, true, looped.loop_key);
+            check(plain_hit.tokens == 5 && loop_hit.tokens == 5 && plain_hit.serial != loop_hit.serial &&
+                  !disk.best(query, {}, true, 92).tokens, "persistent lookup separates pass identities");
+            check(disk.take_serial(loop_hit.serial, deployment, {}, restored, err, true) &&
+                  restored.loop_key == looped.loop_key && restored.kv.size() == full.kv.size(),
+                  "streamed loop KV restores after restart");
+            disk.close();
+            deployment.manifest = session_sha256("other-adapter", 13);
+            check(disk.open(directory, cap, err, nullptr, &deployment, &adopted) && adopted == 0,
+                  "a different deployment cannot adopt the old snapshots");
+            disk.close();
+#endif
         }
 #endif
         sp.close();

@@ -1,8 +1,8 @@
 // ConversationCache::put publishes an image as one transaction (upstream PR #5530, aktalascloud/strata-legacy-gpu d2fb1b9e4c).
 // Every allocation of a put() is failed in turn (the nth one after the cache holds `before` entries); a put that throws must leave
 // the cache as it was (size, bytes) and the caller's image whole, and a retry must then park it under a serial that find()
-// answers.  `before` runs past 64 so that the serials deque needs a new block inside a put (64 uint64_t per libstdc++ block):
-// that is the allocation that left entries_ one longer than serials_ before the fix.  Header-only, CPU.
+// answers.  The range exercises vector growth in both arrays, including a failure
+// growing the entry array after the serial was already staged.
 #include "strata/core/conversation_cache.hpp"
 
 #include <atomic>
@@ -44,21 +44,31 @@ static void check_eviction(bool ok, const char* scenario, int before, int nth, c
 }
 
 static void test_eviction() {
-    enum class Limit { slots, bytes, replacement };
-    for (const auto limit : {Limit::slots, Limit::bytes, Limit::replacement}) {
-        const char* scenario = limit == Limit::slots ? "slots" : limit == Limit::bytes ? "bytes" : "replacement";
+    enum class Limit { slots, bytes, replacement, pinned };
+    for (const auto limit : {Limit::slots, Limit::bytes, Limit::replacement, Limit::pinned}) {
+        const bool pinned = limit == Limit::pinned;
+        const char* scenario = pinned ? "all pinned" : limit == Limit::slots ? "slots" : limit == Limit::bytes ? "bytes" : "replacement";
         int cases = 0, failures = 0;
-        const auto oldest = make_image(100);
-        for (int before = 1; before <= 140; ++before) {
+        const auto fixture = [pinned](int key) {
+            auto entry = make_image(key);
+            if (pinned) {
+                entry.checkpoints.emplace_back();
+                entry.checkpoints.back().pinned = true;
+                entry.checkpoints.back().ids = {key};
+            }
+            return entry;
+        };
+        const auto oldest = fixture(100);
+        for (int before = pinned ? 2 : 1; before <= 140; ++before) {
             for (int nth = 1; nth <= 8; ++nth) {
                 const auto require = [&](bool ok, const char* why) {
                     check_eviction(ok, scenario, before, nth, why);
                 };
                 const size_t budget = limit == Limit::bytes ? before * oldest.bytes() : 1 << 24;
-                const size_t slots = limit == Limit::slots ? before : 256;
+                const size_t slots = (limit == Limit::slots || pinned) ? before : 256;
                 ConversationCache cache(budget, slots);
                 for (int i = 0; i < before; ++i) {
-                    auto entry = make_image(100 + i * 10);
+                    auto entry = fixture(100 + i * 10);
                     require(cache.put(std::move(entry)), "setup put refused");
                 }
                 int sink_calls = 0;
@@ -68,7 +78,7 @@ static void test_eviction() {
                     sink_matches &= victim.live.ids == oldest.live.ids;
                 });
 
-                auto incoming = make_image(limit == Limit::replacement ? 100 : 99999);
+                auto incoming = fixture(limit == Limit::replacement ? 100 : 99999);
                 if (limit == Limit::replacement) incoming.live.ids.push_back(102);
                 const auto ids = incoming.live.ids;
                 const auto gdn = incoming.live.gdn;
@@ -118,7 +128,7 @@ static void test_eviction() {
 
 int main() {
     int failures = 0, cases = 0;
-    for (int before = 0; before < 140; ++before)   // past 64 and 128: the serials deque grows a block inside the put
+    for (int before = 0; before < 140; ++before)   // include storage growth across multiple capacities
         for (int nth = 1; nth <= 8; ++nth) {
             ConversationCache c(1 << 24, 256);
             for (int i = 0; i < before; ++i) {
