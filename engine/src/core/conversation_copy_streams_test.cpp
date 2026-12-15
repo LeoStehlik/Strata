@@ -74,9 +74,21 @@ int main(int argc, char** argv) {
     check(cudaMalloc(&d, bytes) == cudaSuccess, "device buffer");
     std::vector<char> h(bytes, 7);
 
-    // 0. #2409: what the first copy stream and event of a card cost, on a context that is warm (the buffer above is
-    //    allocated, and a first copy has loaded the copy path's code on a thread that is then discarded)
+    // 0. #2409: measure the first conversation copy stream and event on a warm device.
     {
+#ifdef STRATA_USE_HIP
+        // The verifier already owns streams when a restore is possible. hipMalloc alone
+        // leaves the HIP runtime cold on gfx1151. Measure the first independent stream
+        // separately without touching the pool or the copy path under test.
+        size_t cold = 0, warm = 0, total = 0;
+        cudaStream_t engine_stream = nullptr;
+        check(cudaMemGetInfo(&cold, &total) == cudaSuccess, "free memory before HIP stream initialization");
+        check(cudaStreamCreateWithFlags(&engine_stream, cudaStreamNonBlocking) == cudaSuccess,
+              "initialize HIP with an independent engine stream");
+        check(cudaMemGetInfo(&warm, &total) == cudaSuccess, "free memory after HIP stream initialization");
+        std::printf("conversation_copy_streams_test: first independent HIP stream took %lld KiB\n",
+                    ((long long) cold - (long long) warm) / 1024);
+#endif
         bool fresh_ready = true;
         std::thread probe([&] { fresh_ready = copy_stream_ready(0); });
         probe.join();
@@ -97,6 +109,9 @@ int main(int argc, char** argv) {
                     used / 1024);
         // the restore's guard (program/conv_cache.hpp kRestoreFirstUseMib = 64) is 4x this bound
         check(used <= (16ll << 20), "a card's first copy stream and event take under 16 MiB");
+#ifdef STRATA_USE_HIP
+        check(cudaStreamDestroy(engine_stream) == cudaSuccess, "release the independent HIP stream");
+#endif
         bool pooled = false;
         std::thread t2([&] { pooled = copy_stream_ready(0); });
         t2.join();
