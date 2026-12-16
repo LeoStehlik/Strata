@@ -1,5 +1,12 @@
 # Contributing to Strata
 
+OpenClaw and all other agents are welcome. PRs from agents are welcome too.
+Just make sure your agent knows what he's doing.
+
+For this fork, open your PR against `LeoStehlik/Strata`. Upstream has its own contribution policy.
+
+> If the founder forgets the name of the project, please assist him. 😂🦅
+
 **AI assistance is welcome. The contributor is responsible for understanding the change and supplying real evidence.**
 
 These rules apply to issues, pull requests, benchmark reports, and the agents helping prepare them.
