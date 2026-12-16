@@ -1,6 +1,6 @@
 # Skeptikal Techie Strata · Linux HIP on AMD Strix Halo
 
-[Release and SHA256SUMS](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.32-gfx1151) · [Source and credits](https://github.com/LeoStehlik/Strata/tree/skeptikal-techie-v0.2.32-gfx1151) · [Measurements](https://github.com/LeoStehlik/qwen3.8-strix-halo/tree/main/experiments/strata-gfx1151-2026-12-16)
+[Release and SHA256SUMS](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.32-gfx1151) · [Source and credits](https://github.com/LeoStehlik/Strata/tree/skeptikal-techie-v0.2.32-gfx1151) · [Measurements](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/strata-gfx1151-2026-12-16)
 
 I maintain two executables for the same Linux machine. Each archive contains one tested `bin/strata`, its pinned subset of Strata Control, `BUILD.json` with source revision and flags, the `start.py` launcher, notices and checksums. The examples below assume Bash in the extracted archive. Start with one profile. On a shared-memory APU a second loaded model competes with the first for memory.
 
@@ -62,7 +62,7 @@ The converter splits the merged tensors, isolates 40 trunk layers and builds the
 
 The package carries [#9012](https://github.com/Niko1221/Strata/pull/9012) and [#9013](https://github.com/Niko1221/Strata/pull/9013) by ppkrol. The selected profile sets `STRATA_HALO_Q4=1`, `STRATA_HALO_Q4_EXACT=0` and `STRATA_PF_FUSED=0`. It leaves `STRATA_Q8_PACKED` and `STRATA_Q8_INPLACE` unset. The starter clears inherited Strata switches, enables message-boundary caching and pins the gfx1151 hipBLASLt 100401 tuning file. It uses 4,096-token prefill chunks, INT8 KV, 2,048 MiB for the conversation cache and a 1,536 MiB reserve. `--spec 3` controls MTP lookahead. This model has no loop adapter.
 
-The quick profile can change greedy answers. Repeats matched all 1,045 token IDs, but the first token changed on four of four open-ended prompts versus the patched reference. For a numerical reference run or if you need to score a change, see [the profile comparison](https://github.com/LeoStehlik/qwen3.8-strix-halo/tree/main/experiments/strata-gfx1151-2026-12-16).
+The quick profile can change greedy answers. Repeats matched all 1,045 token IDs, but the first token changed on four of four open-ended prompts versus the patched reference. For a numerical reference run or if you need to score a change, see [the profile comparison](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/strata-gfx1151-2026-12-16).
 
 ## Flash-Next T2
 

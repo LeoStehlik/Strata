@@ -14,7 +14,7 @@ identity. A baseline run omits all loop options. A two-pass run adds
 `--loop-adapter /path/to/ckpt_final.safetensors --loop-passes 2` and uses the
 matching `ckpt_final.json` in the same directory.
 
-The [Halo experiment](https://github.com/LeoStehlik/qwen3.8-strix-halo/tree/main/experiments/strata-flash-next-loop)
+The [Halo experiment](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/strata-flash-next-loop)
 contains the build recipe, exact runtime and weights, comparison driver and
 measured results on one Radeon 8060S.
 
