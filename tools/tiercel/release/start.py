@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import mmap
 import os
 from pathlib import Path
 import shlex
@@ -71,6 +72,8 @@ def cli(meta):
     else:
         p.add_argument("--ple", type=Path, required=True, help="separate BF16 engram GGUF")
         p.add_argument("--mtp", type=Path, required=True, help="native Qwen4 MTP directory")
+        p.add_argument("--hc-inject", choices=("exact", "library", "verify"),
+                       help="Qwen4 HC projection: guarded fast path (default), library, or compare every eligible call")
     p.add_argument("--port", type=int, default=8083)
     p.add_argument("--state-dir", type=Path, default=Path.home() / ".local/state/skeptikal-strata" / meta["upstream"])
     p.add_argument("--exe", type=Path, help="explicit local rebuild instead of the release binary")
@@ -128,6 +131,8 @@ def main():
                 "7e9e4e81b2306cab0906936e1e836fdf7f2f4e0805d17ab7596ea398a0946ac9")
         write_private(state / "expert-profile.bin", ranks())
     cfg = resolve(meta["launch"], paths)
+    if not flash and a.hc_inject:
+        cfg["env"]["STRATA_HALO_Q4_INJECT_EXACT"] = {"library": "0", "exact": "1", "verify": "2"}[a.hc_inject]
     cfg.update(exe=str(exe), args_written=cfg["args"].copy(), host="127.0.0.1", port=a.port,
                cwd=str(control), lib_dirs=[str(runtime)], tokenizer=str(paths["pack"] / "tokenizer"),
                log=str(state / "strata.log"))
@@ -142,6 +147,12 @@ def main():
         probe = subprocess.run([exe, option], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         if probe.returncode or expected not in probe.stdout.split():
             raise SystemExit(f"Expected {expected} for {option}. Check runtime, glibc and build.\n{probe.stdout}")
+    # Both gfx1151 releases report the same version and geometry. An explicit
+    # --exe can be the first release, which silently ignores the new switch.
+    if not flash and a.exe and cfg["env"].get("STRATA_HALO_Q4_INJECT_EXACT", "0") != "0":
+        with exe.open("rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as binary:
+            if binary.find(b"STRATA_HALO_Q4_INJECT_EXACT") == -1:
+                raise SystemExit("This --exe lacks exact HC injection. Use the R2 engine or --hc-inject library.")
     sys.path.insert(0, str(control))
     from serve import server
     args = server.engine_args(cfg, str(exe), announce=False)

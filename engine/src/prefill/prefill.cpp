@@ -1060,6 +1060,10 @@ inline bool pf_dm16() {
 // STRATA_PF_FUSE_INJECT (CUDA opt-in =1, =2 live parity check vs bf16_proj, default 0): fuse next half's HC inject
 // dot product (xn16 @ wi^T) into gr_write_norm_rs_tok_kernel, skipping the separate bf16_proj GEMM over xn16.
 [[maybe_unused]] inline int pf_fuse_inject_mode() {
+#if defined(STRATA_HALO_Q4_BUILD)
+    // Preserve the reference arithmetic even if the approximate fusion was also requested.
+    if (Gemm::halo_inject_mode()) return 0;
+#endif
 #if !defined(STRATA_HIP_GFX906) && !defined(STRATA_GPU_METAL) && !defined(STRATA_USE_SYCL)
     static const int mode = [] {
         const char* e = std::getenv("STRATA_PF_FUSE_INJECT");
@@ -6060,6 +6064,16 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
                                      (long long) bad_t, bad_j, bad_t >= 0 ? got[(size_t) bad_t * HC + bad_j] : 0.f,
                                      bad_t >= 0 ? ref[(size_t) bad_t * HC + bad_j] : 0.f);
                     }
+                }
+#endif
+#if defined(STRATA_HALO_Q4_BUILD)
+                if (!hcd && !inj_ready && Gemm::halo_inject_mode() && !m.xn16_lo && !xf16 &&
+                    HC == 4 && D == 8192 && wi->kind == core::WeightKind::Bf16InF32 && wi->data &&
+                    wi->ne0 == D && wi->ne1 == HC && !wi->q8_scale) {
+                    const auto status = m.gemm.halo_inject(m.xn16, ldx, (const uint16_t*) wi->data,
+                                                           inj_cur, inj_alt, T, err);
+                    if (status == Gemm::Inject::error) return false;
+                    inj_ready = status == Gemm::Inject::ready;
                 }
 #endif
                 if (!hcd && !inj_ready && !bf16_proj(m.gemm, wi, m.xn16, inj_cur, T, si, err, 0, m.xn16_lo, ldx != D ? ldx : 0, m.cs, xf16)) return false;

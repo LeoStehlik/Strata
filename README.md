@@ -1,23 +1,26 @@
 # Skeptikal Techie Strata for AMD Strix Halo
 
-**Two Linux HIP builds by Skeptikal Techie (Leo) for Qwen4-35B-A3B and Qwen3.8 Flash-Next.** I run these on Tiercel, a Ryzen AI Max+ 395 with Radeon 8060S (`gfx1151`) and 128 GB of unified memory. Both use [upstream Strata v0.2.32](https://github.com/Niko1221/Strata/tree/5b5df5c206da229f3b68069034b8f85d7eff482b) and report engine `0.1.81`. The GPU code is compiled for each model family. Pick one archive.
+**v0.2.32 R2 for Linux · Radeon 8060S (gfx1151)**
 
-[Download v0.2.32 for gfx1151](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.32-gfx1151) · [Install, prepare weights and serve](docs/SKEPTIKAL_TECHIE.md) · [Build from source](docs/SKEPTIKAL_TECHIE.md#build-from-source) · [Benchmarks and raw timings](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/strata-gfx1151-2026-12-16)
+I run these builds on Tiercel, a Ryzen AI Max+ 395 with 128 GB of unified memory. R2 packages the Qwen4 prefill change running on that machine. On a cold 65,536-token request, the time through the last token fell from **44.55 to 40.89 seconds**. The first attempt changed answers. [Here's why we threw it out](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/qwen4-fused-injection-2026-12-16) and [how we kept the speedup](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/qwen4-exact-injection-2026-12-16).
 
-| Choose a build | What runs on the GPU | Why I use it |
+[**Download R2 and checksums**](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.32-gfx1151-r2) · [Install, prepare weights and serve](docs/SKEPTIKAL_TECHIE.md) · [Build from source](docs/SKEPTIKAL_TECHIE.md#build-from-source) · [Research by model](https://github.com/LeoStehlik/qwen-strix-halo)
+
+| Pick one archive | What it runs | What changed in R2 |
 | --- | --- | --- |
-| [Qwen4 Q8 + BF16](https://github.com/LeoStehlik/Strata/releases/download/skeptikal-techie-v0.2.32-gfx1151/skeptikal-strata-v0.2.32-gfx1151-qwen4-q8-bf16.tar.gz) | Qwen4-35B-A3B, Q8_0 trunk, BF16 per-layer embeddings (PLE / engram), one pass, native three-token MTP | OpenClaw and interactive tool use. The tuned profile processed a cold 16K prompt at **1,537 tokens/s** and generated at **62.9 tokens/s**. [Engine source](https://github.com/LeoStehlik/Strata/tree/ee501b6caa2d9d02cfa23518ff9358db252b082d) |
-| [Flash-Next T2](https://github.com/LeoStehlik/Strata/releases/download/skeptikal-techie-v0.2.32-gfx1151/skeptikal-strata-v0.2.32-gfx1151-flash-next-t2.tar.gz) | Qwen3.8 Flash-Next UD-Q4_K_XL, Alexey Fateev’s loop adapter on HIP, two passes, tuned DFlash2 | Isolated OpenCode work. The previous two-pass deployment did well on [scored coding tasks](https://github.com/LeoStehlik/qwen4-vs-qwen3.8-flash-next-coding-bakeoff). The refreshed adapter passed the parity checks and loaded all 210 hooks. [Engine source](https://github.com/LeoStehlik/Strata/tree/40a9f8be265d981a401612bdcd221af81f364f68) |
+| [Qwen4 Q8 + BF16](https://github.com/LeoStehlik/Strata/releases/download/skeptikal-techie-v0.2.32-gfx1151-r2/skeptikal-strata-v0.2.32-gfx1151-r2-qwen4-q8-bf16.tar.gz) | Qwen4-35B-A3B, Q8_0 trunk, BF16 per-layer embeddings, one pass, three-token MTP | [Guarded HC injection](docs/SKEPTIKAL_TECHIE.md#check-the-r2-kernel) runs by default on the supported configuration. Existing split weights and packs work as they are. [Engine source](https://github.com/LeoStehlik/Strata/tree/7a3dfa8fd1de783b85afa3d22f2a1f1391f9cd49) |
+| [Flash-Next T2](https://github.com/LeoStehlik/Strata/releases/download/skeptikal-techie-v0.2.32-gfx1151-r2/skeptikal-strata-v0.2.32-gfx1151-flash-next-t2.tar.gz) | Qwen3.8 Flash-Next UD-Q4_K_XL, Alexey Fateev’s loop adapter on HIP, two passes, tuned DFlash2 | Same archive, filename and checksum as the [first release](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.32-gfx1151). If you already have Flash-Next, keep it. [Engine source](https://github.com/LeoStehlik/Strata/tree/40a9f8be265d981a401612bdcd221af81f364f68) |
 
 ## Quick start
 
-The archives include the executable, matching Control sources, launch profile, checksums and instructions. Bring the [pinned HIP runtime and model files](docs/SKEPTIKAL_TECHIE.md#runtime). The prebuilt binaries require Linux x86-64, **glibc 2.43**, libstdc++ with `GLIBCXX_3.4.32` and OpenSSL 3. Use the source build on older distributions.
+Use a fresh download directory. Each archive includes an executable, matching Control code, launch profile, instructions and checksums. You supply [the HIP runtime and weights](docs/SKEPTIKAL_TECHIE.md#runtime). The prebuilt binaries require Linux x86-64, **glibc 2.43**, libstdc++ with `GLIBCXX_3.4.32` and OpenSSL 3. Both builds use [upstream v0.2.32](https://github.com/Niko1221/Strata/tree/5b5df5c206da229f3b68069034b8f85d7eff482b) and report engine `0.1.81`. Check `BUILD.json` to identify the exact binary.
 
 ```bash
-# Choose qwen4-q8-bf16 or flash-next-t2
-build=qwen4-q8-bf16
-release=https://github.com/LeoStehlik/Strata/releases/download/skeptikal-techie-v0.2.32-gfx1151
-pkg=skeptikal-strata-v0.2.32-gfx1151-$build
+set -eo pipefail
+release=https://github.com/LeoStehlik/Strata/releases/download/skeptikal-techie-v0.2.32-gfx1151-r2
+pkg=skeptikal-strata-v0.2.32-gfx1151-r2-qwen4-q8-bf16
+# For Flash-Next, use the following line instead.
+# pkg=skeptikal-strata-v0.2.32-gfx1151-flash-next-t2
 curl -fLO "$release/$pkg.tar.gz"
 curl -fLO "$release/SHA256SUMS"
 grep -F "  $pkg.tar.gz" SHA256SUMS | sha256sum --check -
@@ -27,17 +30,21 @@ sha256sum --check --quiet SHA256SUMS
 python3 start.py --help
 ```
 
-Follow [the Qwen4 recipe](docs/SKEPTIKAL_TECHIE.md#qwen4-q8-with-bf16) or [the Flash-Next recipe](docs/SKEPTIKAL_TECHIE.md#flash-next-t2). The launcher checks the engine and flags before it loads weights. It serves one authenticated text slot on loopback. Keep the two models in separate state directories and run one at a time. The upstream installers further down this page track the upstream packages.
+Follow [the Qwen4 recipe](docs/SKEPTIKAL_TECHIE.md#qwen4-q8-with-bf16) or [the Flash-Next recipe](docs/SKEPTIKAL_TECHIE.md#flash-next-t2). The launcher serves one authenticated text slot on loopback. Keep the two models in separate state directories and run one at a time. The upstream installers further down this page follow the upstream release channel.
 
 ## What changed on Tiercel
 
-**Qwen4.** I applied ppkrol’s [HIP INT8 attention change](https://github.com/Niko1221/Strata/pull/9012) and [optional Q8_0 packing](https://github.com/Niko1221/Strata/pull/9013) on top of our common base. The big prefill improvement came from the Halo fast matrix kernels. I disabled fused prompt experts to keep the native INT8 path on all 40 layers. The selected profile leaves in-place packing unset. `q4_lite` names the geometry. These weights are Q8_0 with a separate BF16 table.
+**Qwen4 R2.** A narrow HIP kernel computes four hyper-connection values per token in the same summation order as the tested rocBLAS library. Cold 16K prefill went from 1,533 to **1,675 tok/s** with the same 256-token answer. The guard checks the first eligible call and each change of chunk length or stride. A mismatch falls back to the library. [Tests and limitations](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/qwen4-exact-injection-2026-12-16) · [Kernel](engine/src/prefill/halo_inject.inc) · [GPU parity test](engine/tests/hip/halo_inject_parity.cpp)
+
+**What matched.** We compared 40,654,080 FP32 projection values in diagnostic mode. In normal fast mode all 3,925 generated token IDs matched across 44 requests. This compares the new calculation against the old one in the same fast profile. Earlier tuning of the whole profile did change some answers relative to the conservative preset.
+
+**Earlier Qwen4 tuning.** I applied ppkrol’s [HIP INT8 attention change](https://github.com/Niko1221/Strata/pull/9012) and [optional Q8_0 packing](https://github.com/Niko1221/Strata/pull/9013) on top of our common base. The big prefill improvement came from the Halo fast matrix kernels. I disabled fused prompt experts to keep the native INT8 path on all 40 layers. The selected profile leaves in-place packing unset. `q4_lite` names the geometry. These weights are Q8_0 with a separate BF16 table.
 
 **Flash-Next.** The [change log and test results](docs/TIERCEL_FLASH_NEXT.md) cover the eight upstream changes reviewed for this refresh, the HIP loop port, prefix reuse across tool turns, cache pressure and SSD spill. The [four-preset picker](docs/LOOPED_ADAPTER.md#select-a-pass-count-by-api-model-id-on-tiercel) stays optional. Alternating pass counts forced [four reloads of 101–144 seconds](https://github.com/LeoStehlik/qwen-strix-halo/blob/main/experiments/strata-flash-next-loop/interleaved-clients-2026-12-02.md). This package holds two passes steady.
 
-**What the numbers mean.** On the same cold 16,384-token input plus 256 generated tokens, the two tuned Qwen4 runs averaged **14.73 s** versus **17.71 s** for the earlier patched llama.cpp Vulkan repeat. Vulkan generated faster at 68.3 tokens/s. The engines used different KV precision, drafts and transports. Both tuned runs agreed on all 1,045 generated token IDs, yet all four free-text openings differed from the Strata reference. [Reproduce the measurement and see the limits](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/strata-gfx1151-2026-12-16). We have no new coding score for the tuned build.
+**Before R2.** On the same cold 16,384-token input plus 256 generated tokens, the two tuned Qwen4 runs averaged **14.73 s** versus **17.71 s** for the earlier patched llama.cpp Vulkan repeat. Vulkan generated faster at 68.3 tokens/s. The engines used different KV precision, drafts and transports. Both tuned runs agreed on all 1,045 generated token IDs, yet all four free-text openings differed from the Strata reference. [Reproduce the measurement and see the limits](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/strata-gfx1151-2026-12-16). We have no new coding score for the tuned build.
 
-**On a live OpenClaw tool turn**, the first call read 143,066 tokens in 102.19 s. The next reused 144,034 of 144,437 tokens. Processing the 403 new tokens took 0.522 s. The second call still took 25.11 s to generate its answer. [Client and engine counters](https://github.com/LeoStehlik/openclaw-local-inference-research/blob/main/docs/findings/2026-12-16-strata-qwen4.md)
+**On a live OpenClaw tool turn before R2**, the first call read 143,066 tokens in 102.19 s. The next reused 144,034 of 144,437 tokens. Processing the 403 new tokens took 0.522 s. The second call still took 25.11 s to generate its answer. [Client and engine counters](https://github.com/LeoStehlik/openclaw-local-inference-research/blob/main/docs/findings/2026-12-16-strata-qwen4.md)
 
 ## Earlier work
 

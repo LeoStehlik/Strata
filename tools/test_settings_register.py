@@ -65,6 +65,14 @@ class SettingsRegister(unittest.TestCase):
         bad = [e["name"] for e in self.entries if e.get("status") == "retired" and not e.get("retired_in")]
         self.assertEqual(bad, [], "retired entries need retired_in: " + ", ".join(bad))
 
+    def test_halo_injection_mode(self):
+        reads, _ = sr.scan_engine()
+        name = "STRATA_HALO_Q4_INJECT_EXACT"
+        entry = next(e for e in self.entries if e["name"] == name)
+        self.assertEqual(sr._merge_parse(reads[name]), ("int", None, "0"))
+        self.assertEqual({site["backend"] for site in reads[name]}, {"hip"})
+        self.assertEqual((entry["parse"], entry["code_default"], entry["backends"]), ("int", "0", ["hip"]))
+
     def test_green_context_numbers(self):
         reads, _ = sr.scan_engine()
         for name, default in (("STRATA_GREEN_PREFILL_SMS", "0"), ("STRATA_GREEN_PREFILL_MIN_TOKENS", "512")):

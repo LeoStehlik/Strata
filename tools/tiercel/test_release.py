@@ -1,10 +1,14 @@
 """Offline gates for the two published gfx1151 profiles. No GPU or weights required."""
+import contextlib
 import hashlib
 import importlib.util
+import io
 import json
 from pathlib import Path
+import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent / "release"
 SPEC = importlib.util.spec_from_file_location("start", HERE / "start.py")
@@ -43,6 +47,28 @@ class Profiles(unittest.TestCase):
         self.assertEqual(START.flag(cfg["args"], "--ple-gguf"), "{ple}")
         self.assertEqual(hashlib.sha256(START.ranks()).hexdigest(),
                          "2d2b771dcf90d3a9d56b0ebb4180717eade94adbf4392308dfe90782040a292c")
+
+    def test_injection_is_scoped_to_the_new_qwen4_profile(self):
+        env = self.qwen["launch"]["env"]
+        self.assertEqual(env["STRATA_HALO_Q4_INJECT_EXACT"], "1")
+        self.assertNotIn("STRATA_HALO_Q4_INJECT_EXACT", self.flash["launch"]["env"])
+        for meta in (self.qwen, self.flash):
+            self.assertNotIn("STRATA_PF_FUSE_INJECT", meta["launch"]["env"])
+
+    def test_injection_cli(self):
+        base = ["start.py", "--check", "--runtime", "rt", "--pack", "pack", "--native", "model"]
+        qwen = base + ["--ple", "ple", "--mtp", "mtp"]
+        flash = base + ["--adapter", "adapter", "--draft", "draft"]
+        with mock.patch.object(sys, "argv", qwen):
+            self.assertIsNone(START.cli(self.qwen).hc_inject)  # use the packaged profile
+        for mode in ("exact", "library", "verify"):
+            with self.subTest(mode=mode), mock.patch.object(sys, "argv", qwen + ["--hc-inject", mode]):
+                self.assertEqual(START.cli(self.qwen).hc_inject, mode)
+        for meta, args, mode in ((self.flash, flash, "exact"), (self.qwen, qwen, "approximate")):
+            with mock.patch.object(sys, "argv", args + ["--hc-inject", mode]):
+                with self.assertRaises(SystemExit) as exc, contextlib.redirect_stderr(io.StringIO()):
+                    START.cli(meta)
+                self.assertEqual(exc.exception.code, 2)
 
     def test_flash_next(self):
         cfg = self.flash["launch"]

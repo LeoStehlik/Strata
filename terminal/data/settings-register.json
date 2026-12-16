@@ -17019,6 +17019,41 @@
    "retired_in": ""
   },
   {
+   "name": "STRATA_HALO_Q4_INJECT_EXACT",
+   "backends": [
+    "hip"
+   ],
+   "reads": [
+    {
+     "file": "engine/src/prefill/halo_inject.inc",
+     "line": 51,
+     "backend": "hip",
+     "fn": "getenv"
+    }
+   ],
+   "parse": "int",
+   "default_state": null,
+   "code_default": "0",
+   "engine_sets": [],
+   "engine_defaults": [],
+   "launch_files": [],
+   "launch_sets": [],
+   "launch_reads": [],
+   "doc_mentions": [
+    "docs/SKEPTIKAL_TECHIE.md:88"
+   ],
+   "status": "opt-in",
+   "owner": "gpu-strixhalo-q4",
+   "note": "Qwen4 HC injection on gfx1151. The engine defaults to 0 (library). The Skeptikal Techie R2 Qwen4 launcher chooses 1 (check the first eligible call and each shape change). Use 2 to compare every call. Requires STRATA_HALO_Q4=1 and rocBLAS 5.5.0.cd957402. Any numerical difference disables the kernel and sends the current calculation back to the library.",
+   "retire_after": "",
+   "retired_in": "",
+   "first_commit": "7a3dfa8fd1",
+   "first_date": "2026-12-16",
+   "since": "skeptikal-techie-v0.2.32-gfx1151-r2",
+   "last_commit": "7a3dfa8fd1",
+   "last_date": "2026-12-16"
+  },
+  {
    "name": "STRATA_HALO_Q4_KV_AUTO",
    "backends": [
     "cuda-hip"

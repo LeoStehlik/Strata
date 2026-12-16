@@ -205,6 +205,9 @@ def _pp_states(lines):
 
 def _backend_of(path: str, flavours: set[str]) -> list[str]:
     p = path
+    # This include inherits the HIP-only Strix Halo guard from gemm.cu.
+    if p == "engine/src/prefill/halo_inject.inc":
+        return ["hip"]
     if p.startswith("engine/sycl/src") or "/sycl/" in p:   # the Inkling 2 Mini and Hy4-Flash SYCL engines live under engine/src/<model>/sycl/
         return ["sycl"]
     if p.startswith("engine/metal/src") or "/metal/" in p:
@@ -249,6 +252,9 @@ def _analyze(lines, i, name, fn, col):
     first = lines[i][col:]
     # arguments of a helper that takes a default: env_int("X", 5)
     argm = re.match(r'[^"]*"' + re.escape(name) + r'"\s*,\s*([^),;]+(?:\([^)]*\))?[^),;]*)\)', first)
+    # The kernel compares literal strings to select library, guarded or continuous verification.
+    if name == "STRATA_HALO_Q4_INJECT_EXACT" and short == "getenv":
+        return "int", None, "0"
     if short in ARCH_FNS:
         if short == "q4_arch_int":   # q4_arch_int("X", default_val, arch_val[, lossy])
             m = re.match(r'[^"]*"' + re.escape(name) + r'"\s*,\s*([^,)]+)', first)
