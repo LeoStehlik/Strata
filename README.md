@@ -1,30 +1,50 @@
-# Strata for AMD Strix Halo — Skeptikal Techie (Leo) build
+# Skeptikal Techie Strata for AMD Strix Halo
 
-I maintain this fork for **Tiercel**, my Linux machine with a Ryzen AI Max+ 395, Radeon 8060S (`gfx1151`) and 128 GB of unified memory. This branch builds Qwen3.8 Flash-Next on [Strata v0.2.32](https://github.com/Niko1221/Strata/releases/tag/v0.2.32), engine 0.1.81. It includes a single-pass build and a HIP build with Alexey Fateev’s loop adapter. [Changes, build steps and checks](docs/TIERCEL_FLASH_NEXT.md) · [Original Strata](https://github.com/Niko1221/Strata) · [Fateev’s engine](https://github.com/alesha-pro/Strata)
+**Two Linux HIP builds by Skeptikal Techie (Leo) for Qwen4-35B-A3B and Qwen3.8 Flash-Next.** I run these on Tiercel, a Ryzen AI Max+ 395 with Radeon 8060S (`gfx1151`) and 128 GB of unified memory. Both use [upstream Strata v0.2.32](https://github.com/Niko1221/Strata/tree/5b5df5c206da229f3b68069034b8f85d7eff482b) and report engine `0.1.81`. The GPU code is compiled for each model family. Pick one archive.
 
-## Looking for the Qwen4 build?
+[Download v0.2.32 for gfx1151](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.32-gfx1151) · [Install, prepare weights and serve](docs/SKEPTIKAL_TECHIE.md) · [Build from source](docs/SKEPTIKAL_TECHIE.md#build-from-source) · [Benchmarks and raw timings](https://github.com/LeoStehlik/qwen3.8-strix-halo/tree/main/experiments/strata-gfx1151-2026-12-16)
 
-The experimental **Qwen4-35B-A3B** build lives on `tiercel/qwen4-titus-gguf-hip`. It runs Jason Titus’s `alesha-v3` adapter on the two Unsloth UD-Q4_K_XL GGUF shards. Build the `q4_lite` HIP target from that branch. The repaired two-pass build scored 8/14 on the SQLite coding task and 11/13 on the WrenLore clipboard task, where it also missed the TypeScript contract. [Qwen4 source and README](https://github.com/LeoStehlik/Strata/tree/tiercel/qwen4-titus-gguf-hip#readme) · [Build guide](https://github.com/LeoStehlik/Strata/blob/tiercel/qwen4-titus-gguf-hip/docs/QWEN4_TITUS_GGUF_HIP.md) · [Tests and parity limits](https://github.com/LeoStehlik/Strata/blob/tiercel/qwen4-titus-gguf-hip/docs/QWEN4_TITUS_T2_RESULTS.md)
+| Choose a build | What runs on the GPU | Why I use it |
+| --- | --- | --- |
+| [Qwen4 Q8 + BF16](https://github.com/LeoStehlik/Strata/releases/download/skeptikal-techie-v0.2.32-gfx1151/skeptikal-strata-v0.2.32-gfx1151-qwen4-q8-bf16.tar.gz) | Qwen4-35B-A3B, Q8_0 trunk, BF16 per-layer embeddings (PLE / engram), one pass, native three-token MTP | OpenClaw and interactive tool use. The tuned profile processed a cold 16K prompt at **1,537 tokens/s** and generated at **62.9 tokens/s**. [Engine source](https://github.com/LeoStehlik/Strata/tree/ee501b6caa2d9d02cfa23518ff9358db252b082d) |
+| [Flash-Next T2](https://github.com/LeoStehlik/Strata/releases/download/skeptikal-techie-v0.2.32-gfx1151/skeptikal-strata-v0.2.32-gfx1151-flash-next-t2.tar.gz) | Qwen3.8 Flash-Next UD-Q4_K_XL, Alexey Fateev’s loop adapter on HIP, two passes, tuned DFlash2 | Isolated OpenCode work. The previous two-pass deployment did well on [scored coding tasks](https://github.com/LeoStehlik/qwen4-vs-qwen3.8-flash-next-coding-bakeoff). The refreshed adapter passed the parity checks and loaded all 210 hooks. [Engine source](https://github.com/LeoStehlik/Strata/tree/40a9f8be265d981a401612bdcd221af81f364f68) |
 
-## Qwen3.8 Flash-Next builds
+## Quick start
 
-| Build | Purpose and verification |
-| --- | --- |
-| v0.2.32 candidate | [Eight upstream changes and the Tiercel patches](docs/TIERCEL_FLASH_NEXT.md). Tested on gfx1151. Full-model performance awaits a separate run. |
-| [v0.2.27 Flash-Next binaries and optional picker](https://github.com/LeoStehlik/Strata/releases/tag/tiercel-flash-next-v0.2.27) | The loop binary served Tiercel’s Qwen3.8 production endpoint at two passes (verified 5 December 2026). The archive also includes the single-pass baseline. Both carry the pinned-cache and direct-to-SSD fixes. [Build, runtime and verification](docs/TIERCEL_FLASH_NEXT_0.2.27.md) |
-| [v0.2.23 cache-patched baseline, `eee57f1`](https://github.com/LeoStehlik/Strata/commit/eee57f12d1f37891a5ffc85bb5d36c4b1c8fa5ac) | Historical single-pass service with both cache patches and direct SSD spill enabled. |
-| [v0.2.23 HIP loop engine release](https://github.com/LeoStehlik/Strata/releases/tag/tiercel-loop-gfx1151-v1) | The Linux x86-64 binary used for the isolated two-pass OpenCode coding comparison. It ran the Unsloth UD-Q4_K_XL base with DFlash2. |
-| [v0.2.23 engine and optional picker release](https://github.com/LeoStehlik/Strata/releases/tag/tiercel-loop-picker-v1) | The same engine plus the Control 0.1.70 server changes for choosing a preset by API model ID. |
+The archives include the executable, matching Control sources, launch profile, checksums and instructions. Bring the [pinned HIP runtime and model files](docs/SKEPTIKAL_TECHIE.md#runtime). The prebuilt binaries require Linux x86-64, **glibc 2.43**, libstdc++ with `GLIBCXX_3.4.32` and OpenSSL 3. Use the source build on older distributions.
 
-The executable inside the v0.2.23 loop release matched the two-pass benchmark binary byte for byte. Its SHA-256 starts with `569f565783cc`. The cache-patched single-pass service ran a different executable, `787516f29488`. [Full executable hashes and restore checks](https://github.com/LeoStehlik/qwen3.8-strix-halo/tree/main/experiments/strata-flash-next-loop)
+```bash
+# Choose qwen4-q8-bf16 or flash-next-t2
+build=qwen4-q8-bf16
+release=https://github.com/LeoStehlik/Strata/releases/download/skeptikal-techie-v0.2.32-gfx1151
+pkg=skeptikal-strata-v0.2.32-gfx1151-$build
+curl -fLO "$release/$pkg.tar.gz"
+curl -fLO "$release/SHA256SUMS"
+grep -F "  $pkg.tar.gz" SHA256SUMS | sha256sum --check -
+tar -xzf "$pkg.tar.gz"
+cd "$pkg"
+sha256sum --check --quiet SHA256SUMS
+python3 start.py --help
+```
 
-## What I adapted for Flash-Next
+Follow [the Qwen4 recipe](docs/SKEPTIKAL_TECHIE.md#qwen4-q8-with-bf16) or [the Flash-Next recipe](docs/SKEPTIKAL_TECHIE.md#flash-next-t2). The launcher checks the engine and flags before it loads weights. It serves one authenticated text slot on loopback. Keep the two models in separate state directories and run one at a time. The upstream installers further down this page track the upstream packages.
 
-- **Conversation caching.** I carried two upstream patches onto v0.2.23 and v0.2.27. On v0.2.32 the newer [#9521](https://github.com/Niko1221/Strata/pull/9521) takes over direct spill. The first lets new conversations park when pinned entries fill the cache. The second can stream a conversation directly to SSD when RAM cannot take it, using `STRATA_SPILL_STREAM=1`. Both changes are in the baseline and the loop build. [Pinned-cache fix, #7382](https://github.com/Niko1221/Strata/pull/7382) · [Direct SSD spill, #7346](https://github.com/Niko1221/Strata/pull/7346)
-- **AMD loop support.** I ported Fateev’s adapter path to HIP on gfx1151. The port maps FP32 matrix multiplication to hipBLAS and reads the released adapter’s nested configuration. Two passes run core layers 16–31 twice using the same base weights. Saved conversation state records the adapter fingerprint, pass count and LoopCD weight, so incompatible runs reject each other’s checkpoints. [Original HIP port](https://github.com/LeoStehlik/Strata/commit/6f09a626f1d067096a88e3c590e04ba2238918da)
-- **API picker.** Quick Fast uses one pass with thinking off. Quick Normal uses one pass with xhigh thinking. Coding uses two passes with xhigh, and Experimental uses three with xhigh. The two Quick modes share a running engine. Changing pass count waits for the current request, reloads the engine and uses a separate spill directory. When Discord and OpenCode alternated pass counts on Tiercel, four reloads took 101–144 seconds each. All four first requests after a reload had zero prompt reuse. [Picker configuration](docs/LOOPED_ADAPTER.md#select-a-pass-count-by-api-model-id-on-tiercel) · [Measured impact with two clients](https://github.com/LeoStehlik/qwen3.8-strix-halo/blob/main/experiments/strata-flash-next-loop/interleaved-clients-2026-12-02.md)
+## What changed on Tiercel
 
-**To run the v0.2.27 Flash-Next loop build**, use the loop binary and runtime in the [Tiercel build guide](docs/TIERCEL_FLASH_NEXT_0.2.27.md). Download Fateev’s `ckpt_final.safetensors` and matching `ckpt_final.json` into the same directory. The base weights, drafter and matching HIP runtime are separate downloads. The build guide pins each dependency and includes checksum verification. [Pinned adapter files](https://huggingface.co/alesha-pro/Looped-Qwen3.8-Flash-Next/tree/6dd1db3e9e66ae80e29cfc816f604cc0960e0cec) · [Build and installation guide](https://github.com/LeoStehlik/qwen3.8-strix-halo/tree/main/experiments/strata-flash-next-loop) · [Two-pass coding benchmark](https://github.com/LeoStehlik/qwen4-vs-qwen3.8-flash-next-coding-bakeoff)
+**Qwen4.** I applied ppkrol’s [HIP INT8 attention change](https://github.com/Niko1221/Strata/pull/9012) and [optional Q8_0 packing](https://github.com/Niko1221/Strata/pull/9013) on top of our common base. The big prefill improvement came from the Halo fast matrix kernels. I disabled fused prompt experts to keep the native INT8 path on all 40 layers. The selected profile leaves in-place packing unset. `q4_lite` names the geometry. These weights are Q8_0 with a separate BF16 table.
+
+**Flash-Next.** The [change log and test results](docs/TIERCEL_FLASH_NEXT.md) cover the eight upstream changes reviewed for this refresh, the HIP loop port, prefix reuse across tool turns, cache pressure and SSD spill. The [four-preset picker](docs/LOOPED_ADAPTER.md#select-a-pass-count-by-api-model-id-on-tiercel) stays optional. Alternating pass counts forced [four reloads of 101–144 seconds](https://github.com/LeoStehlik/qwen3.8-strix-halo/blob/main/experiments/strata-flash-next-loop/interleaved-clients-2026-12-02.md). This package holds two passes steady.
+
+**What the numbers mean.** On the same cold 16,384-token input plus 256 generated tokens, the two tuned Qwen4 runs averaged **14.73 s** versus **17.71 s** for the earlier patched llama.cpp Vulkan repeat. Vulkan generated faster at 68.3 tokens/s. The engines used different KV precision, drafts and transports. Both tuned runs agreed on all 1,045 generated token IDs, yet all four free-text openings differed from the Strata reference. [Reproduce the measurement and see the limits](https://github.com/LeoStehlik/qwen3.8-strix-halo/tree/main/experiments/strata-gfx1151-2026-12-16). We have no new coding score for the tuned build.
+
+**On a live OpenClaw tool turn**, the first call read 143,066 tokens in 102.19 s. The next reused 144,034 of 144,437 tokens. Processing the 403 new tokens took 0.522 s. The second call still took 25.11 s to generate its answer. [Client and engine counters](https://github.com/LeoStehlik/openclaw-local-inference-research/blob/main/docs/findings/2026-12-16-strata-qwen4.md)
+
+## Earlier work
+
+- [Qwen4 UD-Q4_K_XL with Jason Titus’s two-pass adapter](https://github.com/LeoStehlik/Strata/tree/tiercel/qwen4-titus-gguf-hip#readme) was a separate experiment. The Q8 + BF16 build here runs without Titus.
+- [v0.2.27 Flash-Next baseline and loop binaries](https://github.com/LeoStehlik/Strata/releases/tag/tiercel-flash-next-v0.2.27) · [v0.2.27 guide](docs/TIERCEL_FLASH_NEXT_0.2.27.md) · [v0.2.23 HIP loop](https://github.com/LeoStehlik/Strata/releases/tag/tiercel-loop-gfx1151-v1) · [v0.2.23 picker](https://github.com/LeoStehlik/Strata/releases/tag/tiercel-loop-picker-v1)
+
+Thanks to [Niko1221 and the Strata contributors](https://github.com/Niko1221/Strata), [Alexey Fateev](https://github.com/alesha-pro/Strata), ppkrol and the other patch authors linked in the build notes. This fork publishes the exact configurations I use, under its own release names.
 
 ## Upstream Strata guide
 

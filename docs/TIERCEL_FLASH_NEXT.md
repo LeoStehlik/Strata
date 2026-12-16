@@ -2,7 +2,7 @@
 
 Skeptikal Techie (Leo) · 15 December 2026 · Linux x86-64 · Ryzen AI Max+ 395 · Radeon 8060S (`gfx1151`)
 
-Branch `tiercel/flash-next-0.2.32` starts at [v0.2.32, 5b5df5c20](https://github.com/Niko1221/Strata/tree/5b5df5c206da229f3b68069034b8f85d7eff482b). Both executables identify as `strata 0.1.81`. The candidate is staged separately. The [v0.2.27 guide](TIERCEL_FLASH_NEXT_0.2.27.md) records the previous artifacts and adapter checksums.
+Branch `tiercel/flash-next-0.2.32` starts at [v0.2.32, 5b5df5c20](https://github.com/Niko1221/Strata/tree/5b5df5c206da229f3b68069034b8f85d7eff482b). Both executables identify as `strata 0.1.81`. The [Skeptikal Techie v0.2.32 release](SKEPTIKAL_TECHIE.md) packages the two-pass executable at `40a9f8be2`. The baseline remains a source build. The [v0.2.27 guide](TIERCEL_FLASH_NEXT_0.2.27.md) records the previous artifacts and adapter checksums.
 
 ## Eight upstream changes
 
@@ -44,6 +44,10 @@ The baseline compiles the loop out. Use the loop executable with `--loop-adapter
 - Cache publication exercised 5,592 cases in each build, including 80 injected allocation failures. The looped SSD suite checks direct writes, a restart with matching stock and looped prompts, and a different deployment manifest.
 - The stock HIP copy test charged 145,492 KiB to the first copy. A separate raw HIP probe measured 145,480 KiB on first stream creation. The test now creates an independent stream as the engine does before restore, then measures the first conversation stream and event with an empty pool. That cost 24 KiB. The original 16 MiB bound stays in place.
 - The adapter probes use fixed inputs with one and sixteen rows. Both the mixer output (4,177,920 bytes) and all 210 two-pass and 350 three-pass LoRA hooks (98,355,200 bytes) matched v0.2.27 byte for byte. The script pins both SHA-256 digests.
-- The 28 added Control tests and 80 configuration snapshots passed. The host suite hit timeouts during the first parallel run. Rerunning with `npm run test -- --test-concurrency=5` passed 2,686 with 150 skips. Two unrelated Python cases also fail on unmodified v0.2.32 on this host, covering HIP package discovery and custom Inkling drafting. A third upstream test expects distinct machine code in /bin/ls and /bin/cat. Tiercel supplies identical binaries. The same check identifies the code difference between the two Flash-Next executables and matches an extracted copy of the loop engine.
+- The 28 added Control tests and 80 configuration snapshots passed. The host suite hit timeouts during the first parallel run. Rerunning with `npm run test -- --test-concurrency=5` passed 2,686 with 150 skips. Four Python Terminal failures reproduced on unmodified v0.2.32 on this host, covering simulated CUDA drafting, HIP package discovery, custom Inkling drafting and an installer source assertion. A fifth tools test expects distinct machine code in /bin/ls and /bin/cat. Tiercel supplies identical binaries. The same check identifies the code difference between the two Flash-Next executables and matches an extracted copy of the loop engine.
 
-Before promotion, measure cold load, available RAM, actual expert residency, swap I/O, warm prompt reuse and decode against the same Flash-Next workload. Try the two kernel flags individually after establishing the default result. Adapter parity alone cannot establish full-model equivalence or speed.
+## Live verification on 16 December
+
+The two-pass build loaded all 210 adapter hooks, used the tuned DFlash2 selector and filled 22,931 expert slots on a restart in 96.9 s. An authenticated arithmetic check returned 1,141. The host wrote 1.60 GiB to swap across that restart interval. Other processes were running, so this observation cannot attribute memory growth to an engine.
+
+The [Qwen4 comparison and machine-level measurements](https://github.com/LeoStehlik/qwen3.8-strix-halo/tree/main/experiments/strata-gfx1151-2026-12-16) explain the subsequent switch to Qwen4 for interactive use. Flash-Next T2 remains our coding option. A matched full-model performance rerun for Flash-Next on v0.2.32 is outstanding. The earlier coding scores belong to the configurations recorded in the [coding comparison](https://github.com/LeoStehlik/qwen4-vs-qwen3.8-flash-next-coding-bakeoff).
