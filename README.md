@@ -1,5 +1,34 @@
 # Skeptikal Techie Strata for AMD Strix Halo
 
+## Experimental Qwen4 HC injection on gfx1151
+
+This branch adds an opt-in kernel for the four hyper-connection injection values per token. On Tiercel it raised cold prefill at 16,384 tokens from 1,533 to 1,675 tok/s while keeping the original greedy responses and first-token scores. Both modes ran in the same binary. The v0.2.32 downloads below predate this change. [Measurements, fixtures and limitations](https://github.com/LeoStehlik/qwen3.8-strix-halo/tree/main/experiments/qwen4-exact-injection-2026-12-16)
+
+Build the engine directly from this branch. The release packaging helper checks out its pinned older engine. Start from the [Linux HIP prerequisites](docs/SKEPTIKAL_TECHIE.md) with the ROCm compiler on your path.
+
+```bash
+cmake -S engine -B build-inject -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DSTRATA_GEOMETRY=q4_lite -DSTRATA_HALO_Q4_BUILD=ON \
+  -DSTRATA_NATIVE_EXPERTS=ON -DSTRATA_ENABLE_CUDA=OFF -DSTRATA_ENABLE_HIP=ON \
+  -DSTRATA_FLASH_NEXT_HIP_LOOP=OFF -DCMAKE_HIP_ARCHITECTURES=gfx1151 \
+  -DSTRATA_BUILD_TESTS=OFF -DSTRATA_BUILD_CONVERSATION_TESTS=OFF \
+  -DSTRATA_AMD_COMMUNITY_TUNING=ON
+cmake --build build-inject --target strata hip_halo_inject_parity -j 4
+ctest --test-dir build-inject -V -R '^hip_halo_inject_parity$'
+```
+
+Look for a PASS line with 114 trials. CTest reports a skip on unsupported systems. The test target lives with the HIP executables and is available with the general test suite disabled.
+
+| Process setting | Behaviour |
+| --- | --- |
+| `STRATA_HALO_Q4_INJECT_EXACT` unset or 0 | Existing engine paths. |
+| `STRATA_HALO_Q4_INJECT_EXACT=2` | Compare every eligible projection to the original BF16 library call on the same inputs. Each check logs the stride, shape and count of differing float values. This mode synchronises the stream and costs time. |
+| `STRATA_HALO_Q4_INJECT_EXACT=1` | Check on the first eligible call and each change of token count or stride, then use the fast path. A mismatch disables it for that GEMM instance and reruns the original projection. |
+
+Keep `STRATA_HALO_Q4=1` and leave `STRATA_PF_FUSE_INJECT` unset. Keep the rest of the profile unchanged. Check stderr for `halo_inject_check` and zero differences before using the fast path. To roll back, remove the new variable and restart the worker. No repack is required.
+
+The [kernel](engine/src/prefill/halo_inject.inc) reproduces the three partial sums and final addition order seen with rocBLAS `5.5.0.cd957402` on Strix Halo. The guard deliberately limits the path to that library version, the Halo hardware check, BF16 input, 8,192 coefficients, four outputs, up to 4,096 rows per chunk and the two tested strides. Other geometries keep the existing code. See the [parity test](engine/tests/hip/halo_inject_parity.cpp) for the independent CPU calculation and the [research notes](https://github.com/LeoStehlik/qwen3.8-strix-halo/tree/main/experiments/qwen4-exact-injection-2026-12-16) for the deliberately altered summation order.
+
 **Two Linux HIP builds by Skeptikal Techie (Leo) for Qwen4-35B-A3B and Qwen3.8 Flash-Next.** I run these on Tiercel, a Ryzen AI Max+ 395 with Radeon 8060S (`gfx1151`) and 128 GB of unified memory. Both use [upstream Strata v0.2.32](https://github.com/Niko1221/Strata/tree/5b5df5c206da229f3b68069034b8f85d7eff482b) and report engine `0.1.81`. The GPU code is compiled for each model family. Pick one archive.
 
 [Download v0.2.32 for gfx1151](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.32-gfx1151) · [Install, prepare weights and serve](docs/SKEPTIKAL_TECHIE.md) · [Build from source](docs/SKEPTIKAL_TECHIE.md#build-from-source) · [Benchmarks and raw timings](https://github.com/LeoStehlik/qwen3.8-strix-halo/tree/main/experiments/strata-gfx1151-2026-12-16)
