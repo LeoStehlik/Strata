@@ -22,7 +22,9 @@ class Profiles(unittest.TestCase):
                                  for name in ("qwen4-q8-bf16", "flash-next-t2")]
 
     def test_isolation_and_inputs(self):
-        self.assertNotEqual(self.qwen["engine_source"], self.flash["engine_source"])
+        self.assertEqual(self.qwen["engine_source"], self.flash["engine_source"])
+        self.assertEqual(self.qwen["control_source"], self.flash["control_source"])
+        self.assertNotEqual(self.qwen["geometry"], self.flash["geometry"])
         self.assertNotEqual(self.qwen["binary_sha256"], self.flash["binary_sha256"])
         for meta in (self.qwen, self.flash):
             cfg = meta["launch"]
@@ -32,6 +34,17 @@ class Profiles(unittest.TestCase):
             self.assertEqual(cfg["parallel"], 1)
             self.assertEqual(START.flag(cfg["args"], "--kv"), "int8")
             self.assertEqual(cfg["env"]["STRATA_CACHE_MESSAGE_BOUNDARY"], "1")
+
+    def test_agent_defaults_and_independent_overrides(self):
+        for meta in (self.qwen, self.flash):
+            for args_off, recovery_off in ((False, False), (False, True), (True, False), (True, True)):
+                cfg = START.resolve(meta["launch"], dict.fromkeys(
+                    ("pack", "native", "ple", "state", "mtp", "runtime", "control", "draft", "adapter"), "test"))
+                switches = mock.Mock(no_tool_args_as_written=args_off, no_thinking_recovery=recovery_off)
+                START.agent_settings(cfg, switches)
+                self.assertEqual(cfg["env"]["STRATA_TOOL_ARGS_AS_WRITTEN"], "0" if args_off else "1")
+                self.assertIs(cfg["think_eos_ban"], not recovery_off)
+                self.assertIs(cfg["reasoning_close_retry"], not recovery_off)
 
     def test_qwen4(self):
         cfg = self.qwen["launch"]
@@ -69,6 +82,11 @@ class Profiles(unittest.TestCase):
                 with self.assertRaises(SystemExit) as exc, contextlib.redirect_stderr(io.StringIO()):
                     START.cli(meta)
                 self.assertEqual(exc.exception.code, 2)
+
+    def test_flash_keeps_the_service_recurrence(self):
+        # The host clears this inherited switch. Do not select a different
+        # summation order for the downloadable profile.
+        self.assertNotIn("STRATA_GDN_CHUNKED", self.flash["launch"]["env"])
 
     def test_flash_next(self):
         cfg = self.flash["launch"]

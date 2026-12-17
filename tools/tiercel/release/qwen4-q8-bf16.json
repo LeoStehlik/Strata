@@ -1,10 +1,10 @@
 {
   "build": "qwen4-q8-bf16",
   "geometry": "q4_lite",
-  "engine_source": "7a3dfa8fd1de783b85afa3d22f2a1f1391f9cd49",
-  "binary_sha256": "48a1e176ff91ef76456ffba8a67c53a63e200a69a88c127201fc780e1c76b008",
-  "engine_version": "0.1.81",
-  "upstream": "v0.2.32",
+  "engine_source": "b4bd0fcae4d0f794a1887889ebec1cac7da0a0e9",
+  "binary_sha256": "c059dedb42cc1a276a965f3e4acef66aa29629e2444ce08ed408884892011cea",
+  "engine_version": "0.1.83",
+  "upstream": "v0.2.33",
   "target": "gfx1151",
   "launch": {
     "model_name": "qwen4-35b-a3b-q8_0",
@@ -59,8 +59,12 @@
       "STRATA_PF_FUSED": "0",
       "STRATA_HIPBLASLT_TUNING": "{runtime}/tuning/gfx1151-hipblaslt-100401.txt",
       "STRATA_CACHE_MESSAGE_BOUNDARY": "1",
-      "STRATA_HALO_Q4_INJECT_EXACT": "1"
+      "STRATA_HALO_Q4_INJECT_EXACT": "1",
+      "STRATA_TOOL_ARGS_AS_WRITTEN": "1"
     },
-    "user_args": []
-  }
+    "user_args": [],
+    "think_eos_ban": true,
+    "reasoning_close_retry": true
+  },
+  "control_source": "0226ef00085f01da7c6fcedd4830aeced7681c6e"
 }

@@ -1,8 +1,18 @@
-# Tiercel Flash-Next on Strata v0.2.32
+# Tiercel Flash-Next on Strata v0.2.33
+
+17 December 2026 · [Current package and setup](SKEPTIKAL_TECHIE.md#flash-next-t2) · [Measured results](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/strata-v0.2.33-2026-12-17)
+
+The new [engine build](https://github.com/LeoStehlik/Strata/tree/b4bd0fcae4d0f794a1887889ebec1cac7da0a0e9) runs two passes with the same Fateev adapter, DFlash2 window eight and draft confidence 0.35. The 24 focused tests and both reference probes passed. [Three serving changes](SKEPTIKAL_TECHIE.md#agent-turns) apply to this profile and Qwen4. Use a separate spill directory when upgrading. The package is text-only. Tiercel also has the optional vision files.
+
+On the live service, the test called a mock dispatch tool with a string, a number and a Boolean. After the tool returned, the server reused **5,915 of 5,962 tokens**. Reading the remaining 47 and answering `38` took **1.0225 s**. That is one successful follow-up. We only ran the enabled versus disabled comparison on Qwen4.
+
+We also found a difference in the old download. It set `STRATA_GDN_CHUNKED=1` even though Tiercel cleared the setting. The new archive leaves it unset to match the tested service.
+
+## Previous v0.2.32 baseline
 
 Skeptikal Techie (Leo) · 15 December 2026 · Linux x86-64 · Ryzen AI Max+ 395 · Radeon 8060S (`gfx1151`)
 
-Branch `tiercel/flash-next-0.2.32` starts at [v0.2.32, 5b5df5c20](https://github.com/Niko1221/Strata/tree/5b5df5c206da229f3b68069034b8f85d7eff482b). Both executables identify as `strata 0.1.81`. The [Skeptikal Techie v0.2.32 release](SKEPTIKAL_TECHIE.md) packages the two-pass executable at `40a9f8be2`. The baseline remains a source build. The [v0.2.27 guide](TIERCEL_FLASH_NEXT_0.2.27.md) records the previous artifacts and adapter checksums.
+Branch `tiercel/flash-next-0.2.32` starts at [v0.2.32, 5b5df5c20](https://github.com/Niko1221/Strata/tree/5b5df5c206da229f3b68069034b8f85d7eff482b). Both executables identify as `strata 0.1.81`. The [Skeptikal Techie v0.2.32 release](https://github.com/LeoStehlik/Strata/blob/skeptikal-techie-v0.2.32-gfx1151-r2/docs/SKEPTIKAL_TECHIE.md) packages the two-pass executable at `40a9f8be2`. The baseline remains a source build. The [v0.2.27 guide](TIERCEL_FLASH_NEXT_0.2.27.md) records the previous artifacts and adapter checksums.
 
 ## Eight upstream changes
 

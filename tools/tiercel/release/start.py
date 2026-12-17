@@ -74,6 +74,10 @@ def cli(meta):
         p.add_argument("--mtp", type=Path, required=True, help="native Qwen4 MTP directory")
         p.add_argument("--hc-inject", choices=("exact", "library", "verify"),
                        help="Qwen4 HC projection: guarded fast path (default), library, or compare every eligible call")
+    p.add_argument("--no-tool-args-as-written", action="store_true",
+                   help="HTTP: render tool calls with the original library serialization")
+    p.add_argument("--no-thinking-recovery", action="store_true",
+                   help="HTTP: disable the one-token recovery and fallback close after early stops")
     p.add_argument("--port", type=int, default=8083)
     p.add_argument("--state-dir", type=Path, default=Path.home() / ".local/state/skeptikal-strata" / meta["upstream"])
     p.add_argument("--exe", type=Path, help="explicit local rebuild instead of the release binary")
@@ -84,6 +88,14 @@ def cli(meta):
     if not 1 <= a.port <= 65535:
         p.error("port must be in 1..65535")
     return a
+
+
+def agent_settings(cfg, a):
+    """Apply HTTP overrides before importing the frontend, which reads its environment once."""
+    if a.no_tool_args_as_written:
+        cfg["env"]["STRATA_TOOL_ARGS_AS_WRITTEN"] = "0"
+    if a.no_thinking_recovery:
+        cfg["think_eos_ban"] = cfg["reasoning_close_retry"] = False
 
 
 def main():
@@ -131,6 +143,7 @@ def main():
                 "7e9e4e81b2306cab0906936e1e836fdf7f2f4e0805d17ab7596ea398a0946ac9")
         write_private(state / "expert-profile.bin", ranks())
     cfg = resolve(meta["launch"], paths)
+    agent_settings(cfg, a)
     if not flash and a.hc_inject:
         cfg["env"]["STRATA_HALO_Q4_INJECT_EXACT"] = {"library": "0", "exact": "1", "verify": "2"}[a.hc_inject]
     cfg.update(exe=str(exe), args_written=cfg["args"].copy(), host="127.0.0.1", port=a.port,
@@ -147,12 +160,11 @@ def main():
         probe = subprocess.run([exe, option], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         if probe.returncode or expected not in probe.stdout.split():
             raise SystemExit(f"Expected {expected} for {option}. Check runtime, glibc and build.\n{probe.stdout}")
-    # Both gfx1151 releases report the same version and geometry. An explicit
-    # --exe can be the first release, which silently ignores the new switch.
+    # A local rebuild can report the same version and geometry yet lack the kernel.
     if not flash and a.exe and cfg["env"].get("STRATA_HALO_Q4_INJECT_EXACT", "0") != "0":
         with exe.open("rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as binary:
             if binary.find(b"STRATA_HALO_Q4_INJECT_EXACT") == -1:
-                raise SystemExit("This --exe lacks exact HC injection. Use the R2 engine or --hc-inject library.")
+                raise SystemExit("This --exe lacks exact HC injection. Use the packaged engine or --hc-inject library.")
     sys.path.insert(0, str(control))
     from serve import server
     args = server.engine_args(cfg, str(exe), announce=False)
@@ -167,11 +179,13 @@ def main():
             raise SystemExit(f"Control resolved {name} to {flag(args, name)}, expected {value}. Check model files and hardware.")
     if a.check:
         print("Checked", meta["build"], meta["engine_source"], file=sys.stderr)
+        print("HTTP settings", json.dumps({k: cfg[k] for k in ("think_eos_ban", "reasoning_close_retry")}),
+              file=sys.stderr)
         print(shlex.join([str(exe), "--serve", *args]))
         print(json.dumps(cfg["env"], sort_keys=True))
         return
     if a.stdio:
-        os.execv(exe, [str(exe), "--serve", *cfg["args"]] if not flash else [str(exe), "--serve", *args])
+        os.execv(exe, [str(exe), "--serve", *args])
     cfg["api_key"] = key
     path = state / "profile.json"
     write_private(path, (json.dumps(cfg, indent=2) + "\n").encode())

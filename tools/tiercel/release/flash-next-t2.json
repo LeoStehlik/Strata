@@ -1,10 +1,10 @@
 {
   "build": "flash-next-t2",
   "geometry": "flash_next",
-  "engine_source": "40a9f8be265d981a401612bdcd221af81f364f68",
-  "binary_sha256": "2ffe754bfd8a579d8ad20239a245b96c8b063a7590a7cc8c68700cffdb673ac0",
-  "engine_version": "0.1.81",
-  "upstream": "v0.2.32",
+  "engine_source": "b4bd0fcae4d0f794a1887889ebec1cac7da0a0e9",
+  "binary_sha256": "a884c855dfe332de29404c9c6b13e707ae842b4f2d2ad38534f63813fa40c694",
+  "engine_version": "0.1.83",
+  "upstream": "v0.2.33",
   "target": "gfx1151",
   "launch": {
     "model_name": "qwen3.8-flash-next-unsloth-ud-q4_k_xl",
@@ -65,7 +65,7 @@
       "STRATA_VERIFY_EARLY_PLE_FLAG": "1",
       "STRATA_PF_F16": "1",
       "STRATA_CACHE_MESSAGE_BOUNDARY": "1",
-      "STRATA_GDN_CHUNKED": "1"
+      "STRATA_TOOL_ARGS_AS_WRITTEN": "1"
     },
     "draft_model": "{draft}",
     "user_args": [
@@ -79,6 +79,9 @@
       "8",
       "--draft-conf",
       "0.35"
-    ]
-  }
+    ],
+    "think_eos_ban": true,
+    "reasoning_close_retry": true
+  },
+  "control_source": "0226ef00085f01da7c6fcedd4830aeced7681c6e"
 }

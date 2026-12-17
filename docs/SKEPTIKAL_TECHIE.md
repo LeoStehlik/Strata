@@ -1,17 +1,29 @@
-# Skeptikal Techie Strata v0.2.32 R2 · Linux HIP on AMD Strix Halo
+# Skeptikal Techie Strata v0.2.33 · Linux HIP on AMD Strix Halo
 
-[Release and SHA256SUMS](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.32-gfx1151-r2) · [Source and credits](https://github.com/LeoStehlik/Strata/tree/skeptikal-techie-v0.2.32-gfx1151-r2) · [Measurements](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/qwen4-exact-injection-2026-12-16)
+[Release and SHA256SUMS](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.33-gfx1151) · [Source and credits](https://github.com/LeoStehlik/Strata/tree/skeptikal-techie-v0.2.33-gfx1151) · [v0.2.33 measurements](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/strata-v0.2.33-2026-12-17) · [Earlier R2 kernel study](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/qwen4-exact-injection-2026-12-16)
 
-**Upgrading Qwen4 from the [first release](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.32-gfx1151)?** Extract `skeptikal-strata-v0.2.32-gfx1151-r2-qwen4-q8-bf16.tar.gz` in a new directory. You can reuse the runtime, split weights, PLE table and MTP pack. Point the new `start.py` at them, run [the checks](#check-the-r2-kernel) and stop the old server before starting the new one. Use a fresh `--state-dir` to compare releases. Flash-Next keeps the original filename, SHA-256, launcher and manual.
+**Upgrading from [v0.2.32 R2](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.32-gfx1151-r2)?** Extract a fresh archive for each model you run. Point it at your existing weights, adapter and HIP libraries. Use the new launcher, Control and executable together. Keep the old directory and state until you finish the checks below.
 
 I maintain two executables for the same Linux machine. Each archive contains one tested `bin/strata`, its pinned subset of Strata Control, `BUILD.json` with source revision and flags, the `start.py` launcher, notices and checksums. The examples below assume Bash in the extracted archive. Start with one profile. On a shared-memory APU a second loaded model competes with the first for memory.
 
 | Package suffix | `--geometry` | Model and draft | Engine revision |
 | --- | --- | --- | --- |
-| `qwen4-q8-bf16` | `q4_lite` | Qwen4-35B-A3B Q8_0, BF16 engram, native Q8 MTP depth 3, one pass | [7a3dfa8fd](https://github.com/LeoStehlik/Strata/tree/7a3dfa8fd1de783b85afa3d22f2a1f1391f9cd49) |
-| `flash-next-t2` | `flash_next` | Qwen3.8 Flash-Next UD-Q4_K_XL, Fateev two-pass adapter, tuned DFlash2 Q4_0 selector | [40a9f8be2](https://github.com/LeoStehlik/Strata/tree/40a9f8be265d981a401612bdcd221af81f364f68) |
+| `qwen4-q8-bf16` | `q4_lite` | Qwen4-35B-A3B Q8_0, BF16 engram, native Q8 MTP depth 3, one pass | [b4bd0fcae](https://github.com/LeoStehlik/Strata/tree/b4bd0fcae4d0f794a1887889ebec1cac7da0a0e9) |
+| `flash-next-t2` | `flash_next` | Qwen3.8 Flash-Next UD-Q4_K_XL, Fateev two-pass adapter, tuned DFlash2 Q4_0 selector | [b4bd0fcae](https://github.com/LeoStehlik/Strata/tree/b4bd0fcae4d0f794a1887889ebec1cac7da0a0e9) |
 
-The two engines share the Strata v0.2.32 base and print `strata 0.1.81`. Use the geometry **and** the SHA-256 to identify a binary. The packaging commit tracks distribution files separately. R2 updates Qwen4 only. The archives contain no model weights, user configuration, credentials or conversation cache.
+Both executables report `strata 0.1.83`. Both include [upstream v0.2.33](https://github.com/Niko1221/Strata/tree/4f07a6b1821ddb9f367ed113d68341d7761b1ceb) and use [this Control revision](https://github.com/LeoStehlik/Strata/tree/0226ef00085f01da7c6fcedd4830aeced7681c6e). Check `--geometry` and the SHA-256 in `BUILD.json` to identify the binary. The packaging commit tracks distribution files separately. Bring your own weights and runtime.
+
+## Agent turns
+
+Both HTTP profiles have these changes enabled. The flags below belong to `start.py`. Inherited `STRATA_*` tuning variables are cleared before the selected profile is applied. Use `--check` to inspect the resolved settings.
+
+| Change in this fork | What happens | How to compare |
+| --- | --- | --- |
+| [#9857](https://github.com/Niko1221/Strata/pull/9857) · `774444b88` | The server keeps the written form and order of tool arguments for up to 4,096 calls in memory. An unchanged call ID, function and arguments can then reproduce the original prefix. Changed calls, unknown IDs and calls lost on restart fall back to ordinary rendering. | `--no-tool-args-as-written` |
+| [#10013](https://github.com/Niko1221/Strata/pull/10013) · `096d1db11` | On a premature stop inside thinking, a supported engine with budget left masks stop tokens for one step, then resumes ordinary generation. At most 16 such steps are attempted per answer. | `--no-thinking-recovery` |
+| [#9998](https://github.com/Niko1221/Strata/pull/9998) · `caaf06007` | When the fallback closes thinking, an unmatched backtick can no longer make the parser treat the server’s own closing marker as quoted text. | The same switch disables the fallback retry. The parser fix remains in the code. |
+
+Tool history is process-local. Clients need to return the original call ID. The normal cache limits, eviction and differences elsewhere in a prompt still matter. The two recovery options are `think_eos_ban` and `reasoning_close_retry`. The raw engine protocol bypasses the HTTP layer. [Read the measurements and limitations](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/strata-v0.2.33-2026-12-17).
 
 ## Runtime
 
@@ -66,9 +78,9 @@ The package carries [#9012](https://github.com/Niko1221/Strata/pull/9012) and [#
 
 The earlier fast profile can change greedy answers compared with the conservative preset. Repeats matched all 1,045 token IDs, but the first token changed on four of four open-ended prompts versus the patched reference. For a numerical reference run or if you need to score a change, see [the profile comparison](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/strata-gfx1151-2026-12-16).
 
-## Check the R2 kernel
+## Check the Qwen4 kernel
 
-R2 ships the [Qwen4 HC injection kernel](https://github.com/LeoStehlik/Strata/blob/7a3dfa8fd1de783b85afa3d22f2a1f1391f9cd49/engine/src/prefill/halo_inject.inc) and enables it in `BUILD.json`. It computes four values per token in the same order as the reference reduction. The implementation is limited to the supported Halo path, tested BF16 shapes and rocBLAS `5.5.0.cd957402`. Unsupported cases continue through the existing library path.
+The Qwen4 package retains the [Qwen4 HC injection kernel](https://github.com/LeoStehlik/Strata/blob/7a3dfa8fd1de783b85afa3d22f2a1f1391f9cd49/engine/src/prefill/halo_inject.inc) and enables it in `BUILD.json`. It computes four values per token in the same order as the reference reduction. The implementation is limited to the supported Halo path, tested BF16 shapes and rocBLAS `5.5.0.cd957402`. Unsupported cases continue through the existing library path.
 
 The launcher clears inherited `STRATA_*` tuning variables. Use its Qwen4 flag to change the calculation. These options work with `--check`, `--stdio` and the HTTP server.
 
@@ -90,6 +102,8 @@ The default check should print `STRATA_HALO_Q4_INJECT_EXACT` with value `1`. The
 Leave `STRATA_PF_FUSE_INJECT` unset. That [earlier fusion](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/qwen4-fused-injection-2026-12-16) changed some answers. The [R2 comparison](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/qwen4-exact-injection-2026-12-16) measured 8.7–9.2% faster cold prefill at 4K, 16K and 64K. It checked 40,654,080 intermediate FP32 values in diagnostic mode and matched 3,925 generated token IDs in normal fast mode. This covers the tested inputs. It does not guarantee every possible completion.
 
 ## Flash-Next T2
+
+**One correction from v0.2.32.** The previous download set `STRATA_GDN_CHUNKED=1`. Tiercel’s service cleared it. The launcher now leaves it unset in both places. That option changes the order of the recurrence calculation. Our [earlier measurements](https://github.com/LeoStehlik/qwen-strix-halo/blob/main/docs/STRATA-PERFORMANCE-2026-11-07.md) found no clear prompt speed gain on this machine.
 
 Use the [four pinned GGUF shards](https://huggingface.co/unsloth/Qwen3.8-Flash-Next-GGUF/tree/38bb39ee97821de2c9009abb7e93950eec396e66/UD-Q4_K_XL), [Fateev’s adapter and JSON](https://huggingface.co/alesha-pro/Looped-Qwen3.8-Flash-Next/tree/6dd1db3e9e66ae80e29cfc816f604cc0960e0cec) and the tuned DFlash2 selector. Existing installations can reuse those files and their `iq_pack` output. The GGUF shards total about 111 GB. Allow additional room for the pack and SSD cache.
 
@@ -118,7 +132,7 @@ python start.py --check "${args[@]}"
 
 `ensure_tuned` uses Strata’s feed. If the feed changes, supply a local copy with SHA-256 `4df2e5ab2b47c064afbe662e16e4f06569877125c2d0e2123a4ac755266c664c`. The launcher checks both adapter files and the drafter against the recorded hashes. The shard hashes are in `UNSLOTH_SHARDS` in `terminal/setup.py`.
 
-This profile repeats core layers 16–31, uses 16,384-token prefill chunks, INT8 KV, a 700 MiB reserve, a separate spill directory and DFlash2 with an eight-token window. The packaged draft vocabulary replaces the copy in the original MTP directory. DFlash2 runs alone. The released profile is text-only. Tiercel’s optional image sidecar is separate. Control can size the RAM conversation cache at startup from available memory. Learn about the [eight upstream changes and verification](https://github.com/LeoStehlik/Strata/blob/skeptikal-techie-v0.2.32-gfx1151-r2/docs/TIERCEL_FLASH_NEXT.md).
+This profile repeats core layers 16–31, uses 16,384-token prefill chunks, INT8 KV, a 700 MiB reserve, a separate spill directory and DFlash2 with an eight-token window. The packaged draft vocabulary replaces the copy in the original MTP directory. DFlash2 runs alone. The released profile is text-only. Tiercel’s optional image sidecar is separate. Control can size the RAM conversation cache at startup from available memory. Learn about the [eight upstream changes and verification](https://github.com/LeoStehlik/Strata/blob/skeptikal-techie-v0.2.33-gfx1151/docs/TIERCEL_FLASH_NEXT.md).
 
 ## Start the API
 
@@ -153,16 +167,16 @@ print(result["choices"][0]["message"]["content"])
 PY
 ```
 
-Expect 1,141. Stop the foreground server with Ctrl+C before changing builds. Control stores a local profile containing the API key with mode 0600, logs and any spill data under `~/.local/state/skeptikal-strata/v0.2.32/<build>/`. Keep this directory private. To change it use `--state-dir DIR`. The launcher appends the build name. When changing weight sets, start with a fresh state root. To roll back, start the prior archive and its matching configuration. Leave the old state intact until you have verified the new one.
+Expect 1,141. Stop the foreground server with Ctrl+C before changing builds. Control stores a local profile containing the API key with mode 0600, logs and any spill data under `~/.local/state/skeptikal-strata/v0.2.33/<build>/`. Keep this directory private. To change it use `--state-dir DIR`. The launcher appends the build name. When changing weight sets, start with a fresh state root. To roll back, start the prior archive and its matching configuration. Leave the old state intact until you have verified the new one.
 
-`--stdio` bypasses HTTP and uses the local line protocol. For Qwen4 it sends the engine flags in `BUILD.json` exactly as in the cold benchmark. The HTTP server may add cache policy flags. Never expose the line protocol as a network listener.
+`--stdio` bypasses HTTP and uses the local line protocol with the same resolved argument list printed by `--check`. Never expose the line protocol as a network listener.
 
 ## Build from source
 
-Use a normal Git clone with both pinned source commits. The helper extracts the requested revision into a new directory and invokes the corresponding HIP build. The release tag also contains the launcher and both JSON profiles. You need a gfx1151-capable ROCm SDK (tested with 7.14.1), GCC with C++20, CMake, Ninja, Python 3, OpenSSL and liburing development headers and libraries. Set `ROCM_PATH` to the SDK root. Flash-Next also runs its focused HIP tests, so build it on an idle GPU.
+Use a normal Git clone with the full history of the tag. The helper extracts the requested revision into a new directory and invokes the corresponding HIP build. The release tag also contains the launcher and both JSON profiles. You need a gfx1151-capable ROCm SDK (tested with 7.14.1), GCC with C++20, CMake, Ninja, Python 3, OpenSSL and liburing development headers and libraries. Set `ROCM_PATH` to the SDK root. Flash-Next also runs its focused HIP tests, so build it on an idle GPU.
 
 ```bash
-git clone --branch skeptikal-techie-v0.2.32-gfx1151-r2 https://github.com/LeoStehlik/Strata.git strata-halo
+git clone --branch skeptikal-techie-v0.2.33-gfx1151 https://github.com/LeoStehlik/Strata.git strata-halo
 cd strata-halo
 export ROCM_PATH=/opt/rocm
 export PATH="$ROCM_PATH/bin:$PATH"
@@ -172,7 +186,7 @@ tools/tiercel/build-pinned.sh qwen4-q8-bf16 build-qwen4
 tools/tiercel/build-pinned.sh flash-next-t2 build-flash
 ```
 
-For Qwen4, confirm `build-qwen4/engine-source.txt` contains `7a3dfa8fd1de783b85afa3d22f2a1f1391f9cd49`. You can run the numerical test on an idle gfx1151 host with the same ROCm runtime and tuning data used by the server.
+For Qwen4, confirm `build-qwen4/engine-source.txt` contains `b4bd0fcae4d0f794a1887889ebec1cac7da0a0e9`. You can run the numerical test on an idle gfx1151 host with the same ROCm runtime and tuning data used by the server.
 
 ```bash
 # Set RUNTIME to the absolute path of the extracted halo directory.
@@ -191,7 +205,7 @@ The engine warns about combining adaptive tiering with I/O prefetch under memory
 
 ## Verification scope
 
-- Both executables identify as Strata 0.1.81. The adapter matched the earlier two-pass and three-pass hooks on fixed inputs. The refreshed Flash-Next two-pass deployment loaded its 210 hooks and answered a request. The earlier coding scores belong to their original versions.
-- The focused Flash-Next HIP suites passed 24 loop tests and 23 baseline tests. CPU passed 220 and skipped three. The full cross-platform check was not green. Four Python Terminal failures also reproduced on stock v0.2.32. A tools test expects `ls` and `cat` to have different machine code, while the two programs on this host are identical.
-- Before R2, the tuned Qwen4 profile answered all four fixed checks on each repeat. A separate tool-call test reused 2,902 of 2,926 input tokens after the tool result. On a later live OpenClaw tool turn, the engine and client counters agreed on 144,034 tokens reused out of 144,437. These examples test an immediate follow-up. They leave multi-session eviction, coding quality, full 262K operation and long-term swap behaviour open.
-- The binaries are the ones tested on Tiercel. R2 adds guarded HC injection to the Qwen4 fast profile. All Flash-Next checks above refer to its original, unchanged archive. Their SHA-256 digests and complete engine source IDs are in `BUILD.json`. The runtime is pinned separately. Please keep different host results separate and report model, engine hash, preset, prompt length, reused tokens, wall time and completed work.
+- The Qwen4 GPU test compared 403,584 FP32 results across 114 trials with zero differences on the tested runtime. Both adjacent GPU tests passed.
+- All 24 focused Flash-Next tests passed. The two-pass and three-pass adapter probes matched the saved reference. The package uses two passes.
+- All four groups of HTTP tests passed with 2,892 tests passing and 27 skipped. This includes rendering the same streamed tool history with both model templates.
+- [Full measurements and caveats](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/strata-v0.2.33-2026-12-17) · [Prior R2 evidence](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/qwen4-exact-injection-2026-12-16)
