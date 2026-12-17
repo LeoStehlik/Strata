@@ -404,6 +404,23 @@ public:
         });
     }
 
+    // Avoid rewriting a large SSD image for a short new tail. A root or a different branch is not a live copy.
+    static constexpr size_t min_extension = 1024;
+    bool has_recent_live(const SavedConversation& image) const {
+#ifdef STRATA_WITH_LOOP
+        const uint64_t loop = image.loop_key;
+#else
+        const uint64_t loop = 0;
+#endif
+        std::lock_guard<std::mutex> lk(mu_);
+        return std::any_of(entries_.begin(), entries_.end(), [&](const Entry& e) {
+            const size_t n = e.live.ids.size();
+            return !e.discard && !e.root && e.cvec == image.cvec && loop_of(e) == loop &&
+                   image.live.ids.size() >= n && image.live.ids.size() - n < min_extension &&
+                   conversation_covers(image.live, e.live.ids, e.live.imgs);
+        });
+    }
+
 public:
 
     /// The entry and the prefix it gives `prompt`, by the RAM cache's rule (ConversationCache::best): its live state or a

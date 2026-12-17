@@ -86,6 +86,26 @@ int main() {
             check(!s.put_if_room(img({42, 43}, 6), A, e, nullptr, {}) && e == "no spare room in the SSD tier" &&
                   s.size() == 3 && s.bytes() == used && s.best(std::vector<int32_t>{1, 2, 3, 4, 0}, {}, true).tokens == 4,
                   "shutdown: an older parked image never evicts the committed live one");
+            auto recent = img({1, 2, 3, 4}, 7);
+            check(s.has_recent_live(recent), "shutdown: exact live image exists");
+            recent.live.ids.resize(4 + 1023, 99);
+            check(s.has_recent_live(recent), "shutdown: reuse a short extension");
+            recent.live.ids.push_back(99);
+            check(!s.has_recent_live(recent), "shutdown: save a 1024-token extension");
+            recent.live.ids.resize(5);
+            recent.live.ids[2] = 88;
+            check(!s.has_recent_live(recent), "shutdown: a changed prefix needs a save");
+            recent.live.ids[2] = 3;
+            recent.cvec = false;
+            check(!s.has_recent_live(recent), "shutdown: respect the control vector");
+            recent.cvec = true;
+#ifdef STRATA_WITH_LOOP
+            recent.loop_key = 1;
+            check(!s.has_recent_live(recent), "shutdown: respect the loop mode");
+            recent.loop_key = 0;
+#endif
+            recent.live.imgs.emplace_back();
+            check(!s.has_recent_live(recent), "shutdown: a different image invalidates reuse");
             ConversationSpill other;   // a second live engine of the same model: falls back to its own per-process folder
             check(other.open(proot, cap, e, nullptr, &A, &adopted) && !other.persistent() && adopted == 0 && other.dir() != s.dir(), "persist: a second engine of the model gets its own folder");
             other.close();

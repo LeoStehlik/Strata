@@ -17260,7 +17260,7 @@ int main(int argc, char** argv) {
         std::function<bool()> quiet_interrupted;
         // Describe the live snapshot separately: writing a shared root does not save the whole conversation.
         auto spill_source = [&](const ParkSource& src, const char* reason, bool shallow = false,
-                                bool quiet = false) -> const char* {
+                                bool quiet = false, bool compact = false) -> const char* {
             using namespace strata::core;
             const auto cancelled = [&] {
                 return cancel_spill.load() || (quiet && quiet_interrupted && quiet_interrupted());
@@ -17328,14 +17328,23 @@ int main(int argc, char** argv) {
                 };
                 // The serve loop holds the source generation through these synchronous writes.
                 static const std::vector<ConvCheckpoint> no_checks;
-                const auto root_end = src.ids.size() > 1 ? std::find(src.ids.begin() + 1, src.ids.end(), o.turn_token) : src.ids.end();
-                const size_t root_n = root_end == src.ids.end() ? 0 : (size_t) (root_end - src.ids.begin());
-                for (const auto& c : src.checks) {
-                    if ((!c.pinned && (root_n == 0 || c.ids.size() != root_n)) ||
-                        c.ids.size() < (size_t) std::max<int64_t>(o.prompt_cache_root, 1) ||
-                        !conversation_prefix(c, src.ids, src.imgs)) continue;
-                    write_boundary(c.ids, c.imgs, no_checks, &c);
-                    break;
+                uint64_t checkpoints_bytes = 0;
+                for (const auto& c : src.checks) checkpoints_bytes += c.bytes();
+                const bool all_fit = !shallow && conversation_memory_admit(
+                    memory ? std::optional<uint64_t>(memory->available) : std::nullopt,
+                    live_bytes + staging + checkpoints_bytes, floor);
+                // A full image already indexes its checkpoints. Keep the separately pinned root for ordinary
+                // idle writes and shallow saves, but avoid duplicating its K/V during a bounded shutdown drain.
+                if (!compact || !all_fit) {
+                    const auto root_end = src.ids.size() > 1 ? std::find(src.ids.begin() + 1, src.ids.end(), o.turn_token) : src.ids.end();
+                    const size_t root_n = root_end == src.ids.end() ? 0 : (size_t) (root_end - src.ids.begin());
+                    for (const auto& c : src.checks) {
+                        if ((!c.pinned && (root_n == 0 || c.ids.size() != root_n)) ||
+                            c.ids.size() < (size_t) std::max<int64_t>(o.prompt_cache_root, 1) ||
+                            !conversation_prefix(c, src.ids, src.imgs)) continue;
+                        write_boundary(c.ids, c.imgs, no_checks, &c);
+                        break;
+                    }
                 }
                 if (spill.contains(src.ids, src.imgs, src.cvec, loop, false)) return "already present";
                 const auto previous = spill.best(src.ids, src.imgs, src.cvec
@@ -17343,15 +17352,10 @@ int main(int argc, char** argv) {
                     , loop
 #endif
                 );
-                if (previous.tokens > 0 && src.ids.size() - (size_t) previous.tokens < 1024) {
+                if (previous.tokens > 0 && src.ids.size() - (size_t) previous.tokens < ConversationSpill::min_extension) {
                     const auto prior = spill.find(previous.serial);
                     if (prior && !prior->root) return "not saved: only a short extension of an existing prefix";
                 }
-                uint64_t checkpoints_bytes = 0;
-                for (const auto& c : src.checks) checkpoints_bytes += c.bytes();
-                const bool all_fit = !shallow && conversation_memory_admit(
-                    memory ? std::optional<uint64_t>(memory->available) : std::nullopt,
-                    live_bytes + staging + checkpoints_bytes, floor);
                 return write_boundary(src.ids, src.imgs, all_fit ? src.checks : no_checks, nullptr);
             } catch (const std::bad_alloc&) {
                 std::fprintf(stderr, "strata serve: conversation cache: not enough RAM for a streamed spill (%s)\n", reason);
@@ -23185,7 +23189,7 @@ int main(int argc, char** argv) {
                 ParkSource src{live, live_imgs, checks, cvec_cached, ss, {},
 #endif
                                use_mtp ? &mtp.kv_state() : nullptr, nullptr, true, ""};
-                spill_source(src, defer_idle_save ? "shutdown session" : "quiet session", false, true);
+                spill_source(src, defer_idle_save ? "shutdown session" : "quiet session", false, true, defer_idle_save);
             }
             for (size_t b = 0; b < bs.size() && !cancel_spill.load(); ++b) {
                 {
@@ -30973,12 +30977,7 @@ int main(int argc, char** argv) {
             // in spare space only. Never let a secondary image evict the live snapshot or extend the QUIT budget.
             while (defer_idle_save && conversations.size() && !cancel_spill.load() && Clock::now() < deadline) {
                 auto img = conversations.take(conversations.size() - 1);
-#ifdef STRATA_WITH_LOOP
-                const uint64_t loop = img.loop_key;
-#else
-                const uint64_t loop = 0;
-#endif
-                if (!spill.contains(img.live.ids, img.live.imgs, img.cvec, loop, false) && spill_ready(img, "shutdown park"))
+                if (!spill.has_recent_live(img) && spill_ready(img, "shutdown park"))
                     spill_write(img, "shutdown park", true);
             }
             {
