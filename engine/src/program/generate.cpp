@@ -17013,13 +17013,14 @@ int main(int argc, char** argv) {
         // Writes one parked conversation to the SSD tier (on either thread, once spill_ready said yes); its SSD serial, 0 when it
         // could not be written.  Never throws.
         std::atomic<bool> cancel_spill{false};
-        auto spill_write = [&](const strata::core::SavedConversation& img, const char* why) -> uint64_t {
+        auto spill_write = [&](const strata::core::SavedConversation& img, const char* why, bool spare_only = false) -> uint64_t {
             try {
                 std::string e;
                 uint64_t serial = 0;
                 const auto t0 = Clock::now();
-                const bool ok = spill_id && spill.put(img, *spill_id, e, &serial,
-                    [&] { return cancel_spill.load(); });
+                const auto cancelled = [&] { return cancel_spill.load(); };
+                const bool ok = spill_id && (spare_only ? spill.put_if_room(img, *spill_id, e, &serial, cancelled)
+                                                       : spill.put(img, *spill_id, e, &serial, cancelled));
                 const double ms = std::chrono::duration<double, std::milli>(Clock::now() - t0).count();
                 if (ok) {
                     if (const auto en = spill.find(serial)) {
@@ -19419,6 +19420,18 @@ int main(int argc, char** argv) {
             st->eof = true;
             st->cv.notify_one();
         }).detach();
+        // Long agent conversations can write GiBs after every tool pause. On a single Halo slot, optionally
+        // defer idle snapshots to the bounded QUIT drain. The usual RAM pressure and eviction policies still apply.
+        bool defer_idle_save = false;
+#if defined(STRATA_HALO_Q4_BUILD) && defined(STRATA_Q4_OPT) && defined(STRATA_SESSION_SHA256)
+        if (strata::core::halo_q4_env("STRATA_HALO_Q4_DEFER_IDLE_SAVE")) {
+            defer_idle_save = spill.persistent() && spill_id && spill_id->manifest != strata::core::SessionDigest{} &&
+                              o.batch == 0 && stages.empty() && !multi_gpu && o.peer_device < 0 && strata::core::halo_q4_active();
+            std::fputs(defer_idle_save ? "strata serve: conversation cache: idle saves deferred to shutdown, RAM evictions unchanged\n"
+                                      : "strata serve: conversation cache: deferred saves need a persistent single-slot Halo profile\n",
+                       stderr);
+        }
+#endif
         std::function<void()> quiet_spill;
         quiet_interrupted = [&] {
             std::lock_guard<std::mutex> lk(in_mu);
@@ -19427,7 +19440,7 @@ int main(int argc, char** argv) {
         auto next_line = [&](std::string& out) -> bool {
             std::unique_lock<std::mutex> lk(in_mu);
             const auto ready = [&] { return !in_lines.empty() || in_eof; };
-            if (quiet_spill && !in_cv.wait_for(lk, std::chrono::milliseconds(750), ready)) {
+            if (quiet_spill && !defer_idle_save && !in_cv.wait_for(lk, std::chrono::milliseconds(750), ready)) {
                 lk.unlock();
                 quiet_spill();
                 lk.lock();
@@ -23172,7 +23185,7 @@ int main(int argc, char** argv) {
                 ParkSource src{live, live_imgs, checks, cvec_cached, ss, {},
 #endif
                                use_mtp ? &mtp.kv_state() : nullptr, nullptr, true, ""};
-                spill_source(src, "quiet session", false, true);
+                spill_source(src, defer_idle_save ? "shutdown session" : "quiet session", false, true);
             }
             for (size_t b = 0; b < bs.size() && !cancel_spill.load(); ++b) {
                 {
@@ -30942,11 +30955,31 @@ int main(int argc, char** argv) {
                     std::_Exit(0);
                 }
             });
-            if (!batch_on()) quiet_spill();
+            if (defer_idle_save) {
+                strata::core::conversation_checkpoint_join(nullptr);
+                strata::core::conversation_park_join();
+                if (!ver.wait_commit(err)) {
+                    std::fputs("strata serve: conversation cache: skipping shutdown snapshot after failed commit\n", stderr);
+                    cancel_spill.store(true);
+                }
+            }
+            if (!batch_on() && !cancel_spill.load()) quiet_spill();
             if (spill_writer && !spill_writer->wait_idle_until(deadline)) {
                 cancel_spill.store(true);
                 spill_writer->take_queued();
                 spill_writer->wait_idle();
+            }
+            // The engine is exiting. Preserve the active session first, then the most recently parked threads
+            // in spare space only. Never let a secondary image evict the live snapshot or extend the QUIT budget.
+            while (defer_idle_save && conversations.size() && !cancel_spill.load() && Clock::now() < deadline) {
+                auto img = conversations.take(conversations.size() - 1);
+#ifdef STRATA_WITH_LOOP
+                const uint64_t loop = img.loop_key;
+#else
+                const uint64_t loop = 0;
+#endif
+                if (!spill.contains(img.live.ids, img.live.imgs, img.cvec, loop, false) && spill_ready(img, "shutdown park"))
+                    spill_write(img, "shutdown park", true);
             }
             {
                 std::lock_guard<std::mutex> lk(drain_mu);

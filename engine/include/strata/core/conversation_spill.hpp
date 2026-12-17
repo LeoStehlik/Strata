@@ -378,6 +378,11 @@ public:
              const std::function<bool()>& cancelled = {}) {
         return put_impl(image, nullptr, id, error, serial_out, false, {}, cancelled);
     }
+    /// Optional shutdown copies have lower priority than anything already committed, especially the active session.
+    bool put_if_room(const SavedConversation& image, const SessionFileIdentity& id, std::string& error, uint64_t* serial_out,
+                     const std::function<bool()>& cancelled) {
+        return put_impl(image, nullptr, id, error, serial_out, false, {}, cancelled, /*allow_eviction=*/false);
+    }
     bool put_stream(const SavedConversation& meta, const std::vector<SessionKvSource>& sources,
                     const SessionFileIdentity& id, std::string& error, bool root = false,
                     const std::function<int(const char*)>& fault = {}, const std::function<bool()>& cancelled = {}) {
@@ -793,7 +798,8 @@ private:
     }
     bool put_impl(const SavedConversation& image, const std::vector<SessionKvSource>* sources,
                   const SessionFileIdentity& id, std::string& error, uint64_t* serial_out, bool root,
-                  const std::function<int(const char*)>& fault, const std::function<bool()>& cancelled) {
+                  const std::function<int(const char*)>& fault, const std::function<bool()>& cancelled,
+                  bool allow_eviction = true) {
         Entry e;
         e.root = root;
         e.cvec = image.cvec;
@@ -836,6 +842,7 @@ private:
                 const bool fits = budget_.used + budget_.reserved <= budget_.cap - need;
                 const bool root_fits = !root || roots_.used + roots_.reserved <= roots_.cap - need;
                 if (fits && disk_ok && root_fits) break;
+                if (!allow_eviction) { error = "no spare room in the SSD tier"; return false; }
                 // A root reclaims its own space first. Only borrow room from ordinary
                 // sessions when the total budget is tight and the disk floor is satisfied.
                 size_t victim = lru_locked(root, preserve);

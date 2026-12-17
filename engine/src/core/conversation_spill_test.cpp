@@ -80,7 +80,12 @@ int main() {
             ConversationSpill s;
             check(s.open(proot, cap, e, &cleaned, &A, &adopted) && s.persistent() && adopted == 0 && cleaned == 1, "persist: model A's start removes B's folder");
             check(!fs::exists(proot / spill_detail::persist_name(B.model)) && s.dir().filename() == spill_detail::persist_name(A.model), "persist: B's folder gone, A's is fp-<hex>");
-            check(s.put(img({1, 2, 3, 4}, 7), A, e) && s.put(img({10, 11}, 8), A, e) && s.put(img({20, 21}, 9), A, e) && s.size() == 3, "persist: three entries written");
+            check(s.put(img({1, 2, 3, 4}, 7), A, e) && s.put(img({10, 11}, 8), A, e) &&
+                  s.put_if_room(img({20, 21}, 9), A, e, nullptr, {}) && s.size() == 3, "persist: three entries written");
+            const auto used = s.bytes();
+            check(!s.put_if_room(img({42, 43}, 6), A, e, nullptr, {}) && e == "no spare room in the SSD tier" &&
+                  s.size() == 3 && s.bytes() == used && s.best(std::vector<int32_t>{1, 2, 3, 4, 0}, {}, true).tokens == 4,
+                  "shutdown: an older parked image never evicts the committed live one");
             ConversationSpill other;   // a second live engine of the same model: falls back to its own per-process folder
             check(other.open(proot, cap, e, nullptr, &A, &adopted) && !other.persistent() && adopted == 0 && other.dir() != s.dir(), "persist: a second engine of the model gets its own folder");
             other.close();
