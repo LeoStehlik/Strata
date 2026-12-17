@@ -16895,6 +16895,14 @@ int main(int argc, char** argv) {
                 const char* value = std::getenv(name);
                 config.deployment.emplace_back(name, value ? value : "");
             }
+#if defined(STRATA_HALO_Q4_BUILD) && defined(STRATA_Q4_OPT)
+            // Deployment-specific HIP options can change the state produced by prompt processing or decode.
+            for (const char* name : {"STRATA_HALO_Q4", "STRATA_HALO_Q4_EXACT", "STRATA_HALO_Q4_ROUTE_PLAN",
+                                     "STRATA_HALO_Q4_INJECT_EXACT", "STRATA_HC_Q8", "STRATA_Q4_OPT"}) {
+                const char* value = std::getenv(name);
+                config.deployment.emplace_back(name, value ? value : "");
+            }
+#endif
 #ifdef STRATA_WITH_LOOP
             if (!o.loop_adapter.empty()) {
                 add("loop adapter", o.loop_adapter);
