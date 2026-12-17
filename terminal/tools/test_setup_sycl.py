@@ -109,7 +109,9 @@ class CMakeOption(unittest.TestCase):
 
 class SyclVersion(unittest.TestCase):
     def setUp(self):
-        from sycl import setup_intel
+        # A sharded run may not have imported any other engine tests.
+        with mock.patch.object(sys, "path", [str(ROOT.parent / "engine"), *sys.path]):
+            from sycl import setup_intel
         self.mod = setup_intel
 
     def test_version_matches_the_source_and_satisfies_native_models(self):

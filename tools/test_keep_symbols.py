@@ -48,9 +48,16 @@ class ParserTests(unittest.TestCase):
     def test_check_detects_different_code(self):
         with tempfile.TemporaryDirectory() as d:
             exe = first_existing("/bin/ls", "/usr/bin/ls", "/bin/sh")
-            other = first_existing("/bin/cat", "/usr/bin/cat", "/bin/echo")
-            if exe is None or other is None or ks.elf_sections(exe) is None or ks.elf_sections(other) is None:
-                self.skipTest("no two ELF files here")
+            if exe is None or ks.elf_sections(exe) is None:
+                self.skipTest("no 64-bit ELF here")
+            # ls and cat may be hard links to the same multicall executable.
+            # Change one byte of .text in a private, non-executable copy so the
+            # code check has to catch a difference even at identical file sizes.
+            off = next(off for name, off, size, _ in ks.elf_sections(exe) if name == ".text" and size)
+            data = bytearray(exe.read_bytes())
+            data[off] ^= 1
+            other = Path(d) / "changed.elf"
+            other.write_bytes(data)
             args = type("A", (), {"a": str(exe), "b": str(other)})()
             self.assertEqual(ks.do_check(args), 1)
 
