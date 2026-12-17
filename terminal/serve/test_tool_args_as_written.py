@@ -82,6 +82,21 @@ class AsWritten(unittest.TestCase):
             messages, tools, _ = openai_to_messages(self.openai_history(call, arguments))
             self.assertEqual(self.rendered_call(messages, tools), body(WRITTEN))
 
+    def test_both_halo_templates_preserve_the_written_call_after_a_streamed_turn(self):
+        templates = {"qwen4": self.qwen4, "flash-next": ChatTemplate(TERMINAL / "serve" / "chat_template.jinja")}
+        # Most clients send the arguments as a JSON string. In a streamed call the
+        # string argument may reach them first, ahead of the numeric argument.
+        examples = ({"pin": "True"}, {"refresh": '{"a":1,"b":true}'},
+                    {"height": "32", "html": "hello"}, {"pin": "true"})
+        for values in examples:
+            call = self.model_call(values)
+            args = dict(reversed(list(call.arguments.items())))
+            messages, tools, _ = openai_to_messages(self.openai_history(call, json.dumps(args)))
+            for model, template in templates.items():
+                with self.subTest(model=model, values=values):
+                    rendered = template.render(messages, tools=tools, add_generation_prompt=True)
+                    self.assertIn("<tool_call>\n" + body(values) + "\n</tool_call>", rendered)
+
     def test_anthropic_history_renders_the_call_as_written(self):
         call = self.model_call()
         req = {"tools": [{"name": TOOL["name"], "input_schema": TOOL["parameters"]}], "messages": [
