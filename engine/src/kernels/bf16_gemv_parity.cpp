@@ -228,6 +228,10 @@ int main(int argc, char** argv) {
 
 #if !defined(__HIPCC__) && (STRATA_VERIFY_MAX_T >= 16)
     {
+        cudaStream_t st1 = nullptr;
+        check(cudaStreamCreate(&st1), "parity stream");
+#if !defined(STRATA_USE_HIP)
+        // The DSM kernel requires CUDA. HIP reports a device major too, but it does not denote a CUDA SM.
         auto set_env_var = [](const char* k, const char* v) {
 #if defined(_WIN32)
             _putenv_s(k, v ? v : "");
@@ -254,8 +258,7 @@ int main(int argc, char** argv) {
         check(cudaGetDevice(&dsm_dev), "dsm dev");
         check(cudaDeviceGetAttribute(&dsm_cc_maj, cudaDevAttrComputeCapabilityMajor, dsm_dev), "dsm cc");
         dsm_cc_maj = strata::cc_major_of(dsm_cc_maj);
-        cudaStream_t st1 = nullptr, st2 = nullptr;
-        check(cudaStreamCreate(&st1), "dsm st1");
+        cudaStream_t st2 = nullptr;
         check(cudaStreamCreate(&st2), "dsm st2");
         if (dsm_cc_maj < 9) {
             std::printf("  %-34s SKIP (requires sm_90+, got sm_%d0)\n", "wide64 bf16_tc_dsm_ks+graph", dsm_cc_maj);
@@ -402,11 +405,13 @@ int main(int argc, char** argv) {
         if (dsm_bad) ++bad;
         }
 
+#endif  // CUDA-only DSM
+
 #ifdef STRATA_Q4_OPT
-        // (B) Wide-64 route_and_plan_256x8 LPT exact parity vs native_router_topk_logits + resident_plan
+        // (B) Validate each dispatch at narrow windows as well as the wide LPT schedule.
         if (strata::kernels::route_and_plan_256x8_supported()) {
             int rp_bad = 0;
-            const int rts[] = {9, 15, 16, 17, 24, 32, 33, 48, 63, 64};
+            const int rts[] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 24, 32, 33, 48, 63, 64};
             constexpr int NE = 256, K = 8;
             constexpr long long capx = 64LL * K;
             const long long ptr_off = ((4 + (capx + 1) + 2 * capx) + 1) & ~1ll;
@@ -448,7 +453,10 @@ int main(int argc, char** argv) {
                     check(cudaMemset(dperr, 0, 4), "rp ze");
 
                     strata::kernels::native_router_topk_logits(dlog, di_ref, dw_ref, nt, st1);
-                    strata::kernels::resident_plan(di_ref, nt * K, K, dres, NE, fake_base, nullptr, fake_blob, dp_ref, capx, nullptr, 0, st1, dperr);
+                    const bool window_fits = nt <= strata::kernels::kWindowMaxT;
+                    if (window_fits)
+                        strata::kernels::resident_plan(di_ref, nt * K, K, dres, NE, fake_base, nullptr, fake_blob,
+                                                       dp_ref, capx, nullptr, 0, st1, dperr);
                     strata::kernels::route_and_plan_256x8(dlog, di_got, dw_got, nt, dres, fake_base, nullptr, fake_blob, dp_got, capx, st1, dperr);
                     check(cudaStreamSynchronize(st1), "rp sync");
 
@@ -492,8 +500,17 @@ int main(int argc, char** argv) {
                         ++rp_bad;
                     } else {
                         const int n_ent = nt * K;
-                        const int ng_r = hpr[0], ng_g = hpg[0];
-                        if (ng_r != ng_g || hpg[1] != n_ent || hpg[2] != 0 || hpg[4 + ng_g] != n_ent || hpg[ptr_off + 4 * capx] != n_ent) {
+                        // The fused wide kernel can handle 64 rows even when the ordinary resident plan
+                        // is compiled for 16. Use a host oracle for every width and cross-check both plans
+                        // inside the configured window. Expected assignments are naturally sorted by destination.
+                        std::map<unsigned long long, std::vector<std::pair<int, int>>> expected;
+                        for (int j = 0; j < n_ent; ++j) {
+                            if (hir[j] < 0 || hir[j] >= NE) { ++rp_bad; continue; }
+                            const auto address = reinterpret_cast<uintptr_t>(fake_base) + hres[hir[j]] * fake_blob;
+                            expected[address].emplace_back(j, j / K);
+                        }
+                        const int ng_r = static_cast<int>(expected.size()), ng_g = hpg[0];
+                        if (ng_r != ng_g || (window_fits && hpr[0] != ng_r) || hpg[1] != n_ent || hpg[2] != 0 || hpg[4 + ng_g] != n_ent || hpg[ptr_off + 4 * capx] != n_ent) {
                             std::fprintf(stderr, "RP FAIL hdr T=%d mode=%d: ng=%d/%d ent=%d/%d\n", nt, mode, ng_r, ng_g, hpg[1], n_ent);
                             ++rp_bad;
                         } else {
@@ -508,7 +525,8 @@ int main(int argc, char** argv) {
                                 for (int g = 0; g < ng; ++g) {
                                     const int e0 = st[g], e1 = st[g + 1];
                                     const int cnt = e1 - e0;
-                                    if (cnt <= 0 || (check_lpt && cnt > prev_cnt)) ++rp_bad;
+                                    if (e0 < 0 || e1 <= e0 || e1 > n_ent) { ++rp_bad; continue; }
+                                    if (check_lpt && cnt > prev_cnt) ++rp_bad;
                                     prev_cnt = cnt;
                                     auto& vec = m[ptr[g]];
                                     for (int e = e0; e < e1; ++e) vec.push_back({dst[e], tok[e]});
@@ -516,9 +534,9 @@ int main(int argc, char** argv) {
                                 }
                                 return m;
                             };
-                            const auto mr = extract(hpr, false);
-                            const auto mg = extract(hpg, true);
-                            if (mr != mg) {
+                            // The 1-, 4- and 8-row kernels group by expert. The wide kernel also sorts by count.
+                            const auto mg = extract(hpg, nt > strata::kernels::kVerifyNarrowT);
+                            if (mg != expected || (window_fits && extract(hpr, false) != expected)) {
                                 std::fprintf(stderr, "RP FAIL multiset T=%d mode=%d\n", nt, mode);
                                 ++rp_bad;
                             }
@@ -555,6 +573,7 @@ int main(int argc, char** argv) {
         }
 #endif
 
+#if !defined(STRATA_USE_HIP)
         // (C) Optional --bench: 40L router 2048->256 & 10L q_idx 2048->512 across KS={0,4,8}
         if (bench) {
             std::printf("\n=== Wide-64 BF16 TC DSM Split-K Microbench (40L router 2048->256) ===\n");
@@ -593,10 +612,11 @@ int main(int argc, char** argv) {
             cudaFree(dx); cudaFree(dy); cudaFree(dw);
         }
 
-        cudaStreamDestroy(st1);
         cudaStreamDestroy(st2);
         if (had_ks) set_env_var("STRATA_BF16_TC_KS", orig_ks.c_str());
         else set_env_var("STRATA_BF16_TC_KS", nullptr);
+#endif  // CUDA-only microbenchmark
+        cudaStreamDestroy(st1);
     }
 #endif
 
