@@ -18,7 +18,15 @@
 namespace {
 
 constexpr int kLanes = 32;
-constexpr int kIntegerResults = 10;
+constexpr int kIntegerResults = 14;
+
+// A full routing wave with duplicate expert IDs and inactive lanes. The second
+// set deliberately aliases in the low nine bits to force the wide ballot path.
+__host__ __device__ int vote_input(int lane, bool wide) {
+    if (wide) return ((lane % 4) - 2) * 512 + (lane & 1);
+    if (lane >= 24) return -2 - lane;
+    return lane % 3 == 0 ? -256 : (lane % 3 == 1 ? 255 : 0);
+}
 
 __global__ void intrinsic_probe(int* integer_results, float* float_shuffle, double* double_shuffle,
                                 unsigned* ballot, const uint32_t* dot_inputs) {
@@ -50,6 +58,12 @@ __global__ void intrinsic_probe(int* integer_results, float* float_shuffle, doub
     const int input_b = static_cast<int>(dot_inputs[lane * 2 + 1]);
     integer_results[lane * kIntegerResults + 8] = __dp4a(input_a, input_b, input_a);
     integer_results[lane * kIntegerResults + 9] = __dp4a(input_a, input_b, input_b);
+
+    integer_results[lane * kIntegerResults + 10] = __any_sync(mask, lane == 31) != 0;
+    integer_results[lane * kIntegerResults + 11] = __any_sync(mask, lane == kLanes) != 0;
+    for (int wide = 0; wide < 2; ++wide)
+        integer_results[lane * kIntegerResults + 12 + wide] =
+            static_cast<int>(__match_any_sync(mask, vote_input(lane, wide != 0)));
 
     float_shuffle[lane * 4 + 0] = __shfl_xor_sync(mask, static_cast<float>(lane), 1);
     float_shuffle[lane * 4 + 1] = static_cast<float>(__shfl_down_sync(mask, lane, 4, 8));
@@ -188,6 +202,14 @@ int main() {
             ok = ok && static_cast<uint32_t>(integers[lane * kIntegerResults + 8 + alias]) ==
                 static_cast<uint32_t>(dp4a_reference(dot_inputs[lane * 2], dot_inputs[lane * 2 + 1],
                     static_cast<int>(dot_inputs[lane * 2 + alias])));
+        ok = ok && integers[lane * kIntegerResults + 10] == 1 && integers[lane * kIntegerResults + 11] == 0;
+        for (int wide = 0; wide < 2; ++wide) {
+            uint32_t peers = 0;
+            for (int j = 0; j < kLanes; ++j) {
+                if (vote_input(j, wide != 0) == vote_input(lane, wide != 0)) peers |= 1u << j;
+            }
+            ok = ok && static_cast<uint32_t>(integers[lane * kIntegerResults + 12 + wide]) == peers;
+        }
         ok = ok && float_shuffle[lane * 4 + 0] == static_cast<float>(lane ^ 1);
         const int down = lane % 8 < 4 ? lane + 4 : lane;
         ok = ok && float_shuffle[lane * 4 + 1] == static_cast<float>(down);

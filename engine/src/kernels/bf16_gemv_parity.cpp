@@ -485,7 +485,8 @@ int main(int argc, char** argv) {
                     check(cudaMemcpy(hwg.data(), dw_got, hwg.size() * 4, cudaMemcpyDeviceToHost), "rp rwg");
                     check(cudaMemcpy(hwg_u.data(), dw_got, hwg_u.size() * 4, cudaMemcpyDeviceToHost), "rp rwgu");
                     check(cudaMemcpy(hwt1_u.data(), dw_t1, hwt1_u.size() * 4, cudaMemcpyDeviceToHost), "rp rwt1u");
-                    check(cudaMemcpy(hpr.data(), dp_ref, plan_i32 * 4, cudaMemcpyDeviceToHost), "rp rpr");
+                    if (window_fits)
+                        check(cudaMemcpy(hpr.data(), dp_ref, plan_i32 * 4, cudaMemcpyDeviceToHost), "rp rpr");
                     check(cudaMemcpy(hpg.data(), dp_got, plan_i32 * 4, cudaMemcpyDeviceToHost), "rp rpg");
                     check(cudaMemcpy(&perr, dperr, 4, cudaMemcpyDeviceToHost), "rp rpe");
                     cudaFree(di_t1); cudaFree(dw_t1); cudaFree(dp_t1);
@@ -520,7 +521,6 @@ int main(int argc, char** argv) {
                                 const int32_t* st = pl.data() + 4;
                                 const int32_t* dst = st + capx + 1;
                                 const int32_t* tok = dst + capx;
-                                const unsigned long long* ptr = reinterpret_cast<const unsigned long long*>(pl.data() + ptr_off);
                                 int prev_cnt = 1000000;
                                 for (int g = 0; g < ng; ++g) {
                                     const int e0 = st[g], e1 = st[g + 1];
@@ -528,7 +528,9 @@ int main(int argc, char** argv) {
                                     if (e0 < 0 || e1 <= e0 || e1 > n_ent) { ++rp_bad; continue; }
                                     if (check_lpt && cnt > prev_cnt) ++rp_bad;
                                     prev_cnt = cnt;
-                                    auto& vec = m[ptr[g]];
+                                    unsigned long long address;
+                                    std::memcpy(&address, pl.data() + ptr_off + 2 * g, sizeof(address));
+                                    auto& vec = m[address];
                                     for (int e = e0; e < e1; ++e) vec.push_back({dst[e], tok[e]});
                                     std::sort(vec.begin(), vec.end());
                                 }
