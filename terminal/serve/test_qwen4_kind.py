@@ -26,7 +26,9 @@ STRATA_READY = {k: True for k in F.STRATA_BUILD_FLAG_READY}          # the strat
 # One engine (owner decision 2026-12-14): the standalone strata-q4-lite is AMD's only; the fixtures that test its start name backend hip.
 CFG = {"exe": "component:strata-q4-lite", "arch": "qwen4exp_q4_lite", "model_name": "qwen4-35b-a3b-compact", "drafting": "off",
        "args": ["--native", "C:/m/Qwen4-35B-A3B-Compact.strata", "--ple-gguf", "C:/m/Qwen4-35B-A3B-PLE-Q4.gguf", "--vision", "C:/m/Qwen4-35B-A3B-Vision.strata", "--ctx", "32768"]}
-HIP_CFG = dict(CFG, backend="hip")          # the same tier on AMD: the only backend that still runs it on strata-q4-lite
+# The component alone now selects the main program on supported HIP cards.
+# The backward-compatibility tests below describe an existing standalone install.
+HIP_CFG = dict(CFG, backend="hip", exe="component:strata-q4-lite/strata-q4-lite")
 
 
 GGUF = {"exe": "component:strata-q4-lite", "arch": "qwen4exp_q4_lite", "model_name": "qwen4-35b-a3b-ud-q4_k_xl", "drafting": "off",
@@ -322,6 +324,19 @@ class LoopComing(unittest.TestCase):
                     args = K.extra_args(cfg, cfg["args"], None, announce=False)
                     for flag in F.ENGINE_LOOP_FLAGS:
                         self.assertNotIn(flag, args)
+
+
+class HipRouteSelection(unittest.TestCase):
+    def test_halo_and_saved_standalone_keep_distinct_programs(self):
+        current = dict(CFG, backend="hip")
+        with mock.patch.object(F, "_hip_archs_detected", return_value=["gfx1151"]), \
+                mock.patch.dict(F.STRATA_BUILD_FLAG_READY, {"serve": False, "vision": False}):
+            self.assertIsNone(K.serve_blocked(current))
+            self.assertEqual(K.serve_blocked(HIP_CFG), F.STRATA_SERVE_NOTE)
+            main = K.extra_args(current, current["args"], None, announce=False)
+            legacy = K.extra_args(HIP_CFG, HIP_CFG["args"], None, announce=False)
+            self.assertIn("--vision", main)
+            self.assertNotIn("--vision", legacy)
 
 
 class StrataFlagsComing(unittest.TestCase):
