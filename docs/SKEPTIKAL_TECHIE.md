@@ -94,10 +94,10 @@ Run these commands from the Qwen4 archive with the arguments prepared above.
 
 ```bash
 python start.py --check "${args[@]}"
-sha256sum bin/strata
+python3 -c 'import json; print(json.load(open("BUILD.json"))["binary_sha256"], " bin/strata")' | sha256sum --check -
 ```
 
-The default check should print `STRATA_HALO_Q4_INJECT_EXACT` with value `1`. The packaged binary SHA-256 is `48a1e176ff91ef76456ffba8a67c53a63e200a69a88c127201fc780e1c76b008`. For a live check, [start the API](#start-the-api) and send a fresh text prompt of several thousand tokens. In the server log under the state directory, look for `strata halo_inject_check` with `mode=1` and `differing_values=0/…`. A short chat follow-up can bypass batched prefill entirely. A successful `--check` confirms the requested settings. Only an eligible model call exercises the GPU guard.
+The default check should print `STRATA_HALO_Q4_INJECT_EXACT` with value `1`. The second command reads this archive’s binary digest from `BUILD.json` and should print `bin/strata: OK`. Verify the outer archive against the published `SHA256SUMS` first. For a live check, [start the API](#start-the-api) and send a fresh text prompt of several thousand tokens. In the server log under the state directory, look for `strata halo_inject_check` with `mode=1` and `differing_values=0/…`. A short chat follow-up can bypass batched prefill entirely. A successful `--check` confirms the requested settings. Only an eligible model call exercises the GPU guard.
 
 Leave `STRATA_PF_FUSE_INJECT` unset. That [earlier fusion](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/qwen4-fused-injection-2026-12-16) changed some answers. The [R2 comparison](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/qwen4-exact-injection-2026-12-16) measured 8.7–9.2% faster cold prefill at 4K, 16K and 64K. It checked 40,654,080 intermediate FP32 values in diagnostic mode and matched 3,925 generated token IDs in normal fast mode. This covers the tested inputs. It does not guarantee every possible completion.
 

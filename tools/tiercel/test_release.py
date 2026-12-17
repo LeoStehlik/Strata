@@ -21,6 +21,17 @@ class Profiles(unittest.TestCase):
         self.qwen, self.flash = [json.loads((HERE / f"{name}.json").read_text())
                                  for name in ("qwen4-q8-bf16", "flash-next-t2")]
 
+    def test_install_guide_tracks_both_profiles(self):
+        guide = (HERE.parents[2] / "docs" / "SKEPTIKAL_TECHIE.md").read_text()
+        # Verify the executable against the selected archive, never against a
+        # hand-copied digest that still belongs to the previous release.
+        self.assertIn('json.load(open("BUILD.json"))["binary_sha256"]', guide)
+        for meta in (self.qwen, self.flash):
+            self.assertIn(meta["engine_source"], guide)
+            self.assertIn(meta["control_source"], guide)
+            self.assertIn(meta["upstream"], guide)
+            self.assertIn(meta["engine_version"], guide)
+
     def test_isolation_and_inputs(self):
         self.assertEqual(self.qwen["engine_source"], self.flash["engine_source"])
         self.assertEqual(self.qwen["control_source"], self.flash["control_source"])
