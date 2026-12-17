@@ -139,6 +139,17 @@ class AmdOneEngineRoute(unittest.TestCase):
         with mock.patch.object(F, "_hip_archs_detected", return_value=list(archs)):
             return F.uses_main_converter(build, "hip", env=env if env is not None else {}, parallel=parallel)
 
+    def test_an_explicit_halo_still_selects_main_through_kfd_or_pci(self):
+        from strata_control import engine_component as ec
+
+        # The PCI fallback is Linux-only. An explicit KFD result takes precedence.
+        for kfd, pci, main in (([], [], False), (["gfx1151"], [], True),
+                               ([], ["gfx1151"], F.os.name != "nt"), (["gfx1103"], ["gfx1151"], False)):
+            with (self.subTest(kfd=kfd, pci=pci),
+                  mock.patch.object(ec, "hip_archs_present", return_value=kfd),
+                  mock.patch.object(ec, "hip_archs_from_pci", return_value=pci)):
+                self.assertEqual(F.uses_main_converter("Ultra", "hip", env={}, parallel=1), main)
+
     def test_every_gated_class_moves_and_nothing_else(self):
         for cls, members in F.QWEN4_HIP_MAIN_CLASSES.items():
             for a in members:

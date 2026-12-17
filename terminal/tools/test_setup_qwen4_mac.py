@@ -63,7 +63,13 @@ def tok_files(root: Path) -> dict:
     return out
 
 
+# These comparisons name AMD's standalone program as the non-Mac case.
+# On actual Halo hardware the single-request default is now the main engine.
+standalone_amd = {F.QWEN4_ON_MAIN_ENV: "0"}
+
+
 class Programs(unittest.TestCase):
+    @mock.patch.dict(os.environ, standalone_amd)
     def test_the_program_table_by_source_and_backend(self):
         for b in F.BUILDS:
             self.assertEqual(F.program_for(b, "cuda"), "strata")                           # one engine (owner 2026-12-14): every tier runs on the main strata on NVIDIA and Intel
@@ -82,6 +88,7 @@ class Programs(unittest.TestCase):
         self.assertFalse(F.uses_metal_converter(F.GGUF_BUILD, "metal"))
         self.assertFalse(F.uses_standalone_host("Ultra", "metal"))
 
+    @mock.patch.dict(os.environ, standalone_amd)
     def test_the_draft_layer_is_ready_on_every_backend(self):
         self.assertTrue(F.mtp_ready("Compact", "metal"))
         self.assertTrue(F.mtp_ready("Compact", "cuda"))                                   # the standalone host takes `--mtp <MTP.strata> --spec 2` too (Q4-CORE #53/#56)
@@ -554,6 +561,7 @@ class Serve(unittest.TestCase):
            "args": ["--pack", "/d/pack", "--native", "/d/Compact.gguf", "--native-dense-gguf", "/d/Compact.gguf", "--ple-gguf", "/m/PLE.gguf", "--expert-profile", "/d/profile.bin",
                     "--expert-cache", "64", "--mmap-experts", "--prefill", "auto", "--spec", "2", "--max-context", "65536"]}
 
+    @mock.patch.dict(os.environ, standalone_amd)
     def test_a_mac_tier_is_not_the_standalone_host(self):
         self.assertFalse(K.is_strata_build(self.CFG))
         self.assertTrue(K.is_strata_build({**self.CFG, "backend": "hip"}))          # only AMD still has the standalone host (owner 2026-12-14)
@@ -628,6 +636,7 @@ class Adopt(unittest.TestCase):
 
 
 class Catalog(unittest.TestCase):
+    @mock.patch.dict(os.environ, standalone_amd)
     def test_a_mac_tier_needs_no_second_program(self):
         self.assertEqual(M.Strata.qwen4_program_row("Compact", "metal"), {})
         self.assertEqual(M.Strata.qwen4_program_row(F.GGUF_BUILD, "cuda"), {})
@@ -638,6 +647,7 @@ class Catalog(unittest.TestCase):
             with mock.patch.object(M.sys, "platform", "darwin"):                       # no fit row on a Mac (backend unknown): still no second program needed
                 self.assertEqual(M.Strata.qwen4_program_row("Compact", None), {})
 
+    @mock.patch.dict(os.environ, standalone_amd)
     def test_the_launch_says_nothing_about_a_second_program_on_a_mac(self):
         """A q4_lite package with only `strata` (and `strata-vision`): the Terminal's Engine step warns "needs a newer engine" for a .strata build on cuda, never on metal."""
         from strata_cli.launch import runner as R

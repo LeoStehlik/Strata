@@ -22,6 +22,21 @@ def _no_card_unless_a_test_names_one(request):
     if request.module.__name__.rsplit(".", 1)[-1].startswith("test_drafting"):
         yield                                    # these name their card themselves (setUpModule / per test)
         return
-    from strata_control import qwen4_family
-    with mock.patch.object(drafting, "detect_hardware", return_value=("cpu", [])),             mock.patch.object(qwen4_family, "route_vram_gib", return_value=None):          # the Qwen4 route default reads this PC's card: a test that is about the route names the card (vram_gib=, or its own patch)
+    from strata_control import engine_component as ec, qwen4_family
+
+    # Since v0.2.33 the HIP route also reads the host GPU through KFD or PCI.
+    # Preserve explicit fixture directories, the Windows adapter code path,
+    # and per-test patches. Only default probes see an empty machine.
+    kfd, pci = ec.hip_archs_present, ec.hip_archs_from_pci
+
+    def detect(kfd_root=None):
+        return kfd(kfd_root) if kfd_root is not None or ec.os.name == "nt" else []
+
+    def fallback(*args, **kwargs):
+        return pci(*args, **kwargs) if args or kwargs else []
+
+    with (mock.patch.object(drafting, "detect_hardware", return_value=("cpu", [])),
+          mock.patch.object(qwen4_family, "route_vram_gib", return_value=None),
+          mock.patch.object(ec, "hip_archs_present", detect),
+          mock.patch.object(ec, "hip_archs_from_pci", fallback)):
         yield
