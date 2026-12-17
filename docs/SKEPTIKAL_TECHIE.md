@@ -51,6 +51,8 @@ Keep the ROCm libraries, rocBLAS data, hipBLASLt data and tuning files together.
 
 ## Qwen4 Q8 with BF16
 
+[Follow-up measurements on Tiercel](QWEN4_TIERCEL_CACHE.md) cover switching long conversations, SSD restores, expert routing and MTP thresholds. The measurements include local changes made after the v0.2.33 archives were built.
+
 The input pair is [Unsloth Q8_0 shard 1](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/3260a77d6f04ad2a5b227b1915b6a1d148140fad/Q8_0) and the [BF16 per-layer embedding table](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/3260a77d6f04ad2a5b227b1915b6a1d148140fad/engram). This path needs the 38.23 GB first shard with the MTP layer. The separate 40.96 GB BF16 table supplies the PLE data usually read from shard 2. Allow about 120 GB for the originals, split trunk and packs. The PLE table stays memory mapped.
 
 ```bash

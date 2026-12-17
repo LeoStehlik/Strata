@@ -136,7 +136,7 @@ Off unless you set them. The last column says where each one is described.
 | `STRATA_GR_SPLIT` | on / off | AMD | [AMD_HIP.md](AMD_HIP.md) |
 | `STRATA_GR_V70` | number | NVIDIA and AMD | [NVIDIA_V100.md](NVIDIA_V100.md) |
 | `STRATA_HALO_Q4` | on / off | NVIDIA and AMD | [QWEN4_35B.md](QWEN4_35B.md) |
-| `STRATA_HALO_Q4_DEFER_IDLE_SAVE` | on / off | AMD | - |
+| `STRATA_HALO_Q4_DEFER_IDLE_SAVE` | on / off | AMD | [QWEN4_TIERCEL_CACHE.md](QWEN4_TIERCEL_CACHE.md) |
 | `STRATA_HALO_Q4_EXACT` | text | NVIDIA and AMD | [QWEN4_35B.md](QWEN4_35B.md) |
 | `STRATA_HALO_Q4_INJECT_EXACT` | number | AMD | [SKEPTIKAL_TECHIE.md](SKEPTIKAL_TECHIE.md) |
 | `STRATA_HALO_Q4_MTP_VOCAB` | on / off | NVIDIA and AMD | - |
@@ -146,7 +146,7 @@ Off unless you set them. The last column says where each one is described.
 | `STRATA_HALO_Q4_PLD` | text | NVIDIA and AMD | - |
 | `STRATA_HALO_Q4_PLE_SEED` | on / off | NVIDIA and AMD | - |
 | `STRATA_HALO_Q4_RADIX_MAX_MP` | on / off | NVIDIA and AMD | - |
-| `STRATA_HALO_Q4_ROUTE_PLAN` | number | AMD | - |
+| `STRATA_HALO_Q4_ROUTE_PLAN` | number | AMD | [QWEN4_TIERCEL_CACHE.md](QWEN4_TIERCEL_CACHE.md) |
 | `STRATA_HALO_Q4_SCORES_MIN` | number | AMD | - |
 | `STRATA_HALO_Q4_SCREEN` | on / off | NVIDIA and AMD | - |
 | `STRATA_HALO_Q4_SCREEN_ROWS` | on / off | NVIDIA and AMD | - |

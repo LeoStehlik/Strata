@@ -16712,7 +16712,7 @@
    "reads": [
     {
      "file": "engine/src/program/generate.cpp",
-     "line": 19427,
+     "line": 19431,
      "backend": "hip",
      "fn": "halo_q4_env"
     }
@@ -16725,7 +16725,10 @@
    "launch_files": [],
    "launch_sets": [],
    "launch_reads": [],
-   "doc_mentions": [],
+   "doc_mentions": [
+    "docs/QWEN4_TIERCEL_CACHE.md:75",
+    "docs/QWEN4_TIERCEL_CACHE.md:121"
+   ],
    "status": "opt-in",
    "owner": "gpu-strixhalo-q4",
    "note": "On a single-slot Strix Halo Qwen4 deployment with a persistent SHA-256 namespace, defer quiet saves until the bounded shutdown drain. Save the active thread first and use spare room for parked threads. RAM pressure and eviction writes still run. Off by default. A crash loses new work since the last durable save.",
@@ -17584,7 +17587,9 @@
    "launch_files": [],
    "launch_sets": [],
    "launch_reads": [],
-   "doc_mentions": [],
+   "doc_mentions": [
+    "docs/QWEN4_TIERCEL_CACHE.md:121"
+   ],
    "status": "opt-in",
    "owner": "gpu-strixhalo-q4",
    "note": "Set exactly 1 to combine the Qwen4 top-eight router and resident expert plan on the wave32 Strix Halo. Requires the Halo build, STRATA_HALO_Q4=1, fast mode and all experts resident. Unset or 0 keeps separate launches. Does not enable experimental prefill fusion.",
