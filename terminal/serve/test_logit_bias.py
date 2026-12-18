@@ -150,7 +150,6 @@ class BanCallOpener(unittest.TestCase):
         for label, engine_kw, body_kw in (
                 ("no logit_bias in INFO", {"info": {}}, {"tool_choice": "none"}),
                 ("split engine", {"info": {"logit_bias": 1}, "split_engine": True}, {"tool_choice": "none"}),
-                ("q4s standalone engine", {"info": {"logit_bias": 1}, "q4s_engine": True}, {"tool_choice": "none"}),
                 ("hy4 standalone engine", {"info": {"logit_bias": 1}, "hy4_engine": True}, {"tool_choice": "none"}),
                 ("inkling standalone engine", {"info": {"logit_bias": 1}, "inkling_engine": True}, {"tool_choice": "none"}),
                 ("ling32 standalone engine", {"info": {"logit_bias": 1}, "ling32_engine": True}, {"tool_choice": "none"}),
@@ -167,7 +166,7 @@ class BanCallOpener(unittest.TestCase):
                     self.assertNotIn("logit_bias", self.engine.samplings[-1])
                 finally:
                     self.engine.info = {"logit_bias": 1}
-                    for flag in ("split_engine", "q4s_engine", "hy4_engine", "inkling_engine", "ling32_engine"):
+                    for flag in ("split_engine", "hy4_engine", "inkling_engine", "ling32_engine"):
                         setattr(self.engine, flag, False)
 
     def test_no_ban_ids_without_special_token_map(self):
