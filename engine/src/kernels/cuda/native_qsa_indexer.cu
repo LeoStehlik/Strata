@@ -940,6 +940,7 @@ void native_qsa_indexer_append_groups(const float* raw, const int32_t* pos, int 
     const RopeKernelArgs k = scaling.kernel_args(ROT);
     const RopeTab rt = rope_table_for(scaling);
     const cudaStream_t st = static_cast<cudaStream_t>(stream);
+#if !defined(__HIPCC__)
     bool any_e12 = false;
     E12GroupShadows gsh{};
     if (!any_paged && e12_decode::e12_decode_enabled()) {
@@ -976,7 +977,13 @@ void native_qsa_indexer_append_groups(const float* raw, const int32_t* pos, int 
                 append_groups_e12<false, e12_decode::kE12ModeInt8><<<(unsigned) groups.ng, (unsigned) THREADS, 0, st>>>(raw, pos, pos_stride, gamma, epsilon, groups, gsh, theta_scale,
                     k.freq_scale, k.corr_low, k.corr_high, k.ext_factor, k.attn_factor, mrope_table(), rt);
         }
-    } else if (rt.cos != nullptr)
+    } else
+#else
+    // The HIP arena never provides page-indexed buffers. Refuse an inconsistent
+    // caller instead of writing dense rows over a smaller physical page pool.
+    if (any_paged) throw std::invalid_argument("native QSA indexer (groups): paged index unavailable on HIP");
+#endif
+    if (rt.cos != nullptr)
         append_groups<true><<<(unsigned) groups.ng, (unsigned) THREADS, 0, st>>>(raw, pos, pos_stride, gamma, epsilon, groups, theta_scale,
             k.freq_scale, k.corr_low, k.corr_high, k.ext_factor, k.attn_factor, mrope_table(), rt);
     else
