@@ -4882,7 +4882,8 @@ class Service:
 
     def _think_ban_ids(self) -> tuple[int, ...]:
         """#5839/#9245: end-token ids banned during thinking passes when think_eos_ban is on, or () if unsupported."""
-        if not self.think_eos_ban or self.hy4 or self.inkling or self.q4s:
+        # The unified v0.2.34 host has no q4s attribute. Keep the opt-out on older wrappers.
+        if not self.think_eos_ban or self.hy4 or self.inkling or getattr(self, "q4s", False):
             return ()
         info = getattr(self.engine, "info", None)
         if not isinstance(info, dict) or info.get("logit_bias") != 1:
