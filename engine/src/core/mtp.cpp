@@ -813,7 +813,7 @@ bool MtpDrafter::load(const std::string& rt_dir, const ModelGeometry& g, Session
         std::string aerr;
         auto a = shared_kv_create_arena(g, 1, 0, shared_kv_cells_,
                                         qsa_kv_format_configured(), qsa_kv_rot_configured(), device_, aerr,
-                                        /*enable_idx_pool=*/!slim);
+                                        /*enable_idx_pool=*/false);   // The draft layer only uses dense attention.
         if (a) {
             kv_arena_ = std::move(a);
             vram_ += kv_arena_->device_bytes;
@@ -852,7 +852,7 @@ bool MtpDrafter::load(const std::string& rt_dir, const ModelGeometry& g, Session
             // allocate only ring_cells physical KV pages and map all full_pages modulo st_.n_slots.
             const int64_t ring_cells = ((window + 4 * 4 + 63) / 64) * 64;
             const int64_t full_pages = (max_cells + s.page_size - 1) / s.page_size;
-            const uint64_t base_sb = qsa_state_bytes(g, ring_cells, false, -1);
+            const uint64_t base_sb = qsa_state_bytes(g, ring_cells, false, -1, false, true, false, QsaIndexer::Omit);
             const uint64_t pt_off = (base_sb + 15ull) & ~15ull;
             sb = pt_off + (uint64_t) full_pages * sizeof(int32_t) + 64ull;
             if (cudaMalloc(&state_arena_, sb) != cudaSuccess) {
@@ -861,7 +861,7 @@ bool MtpDrafter::load(const std::string& rt_dir, const ModelGeometry& g, Session
                 err = "mtp: the ring K/V state does not fit";
                 return false;
             }
-            if (qsa_state_init(g, ring_cells, state_arena_, st_, &ss.qsa_states[ss.qsa_primary()], -1) == 0) {
+            if (qsa_state_init(g, ring_cells, state_arena_, st_, &ss.qsa_states[ss.qsa_primary()], -1, nullptr, nullptr, -1, QsaIndexer::Omit) == 0) {
                 cudaFree(state_arena_);
                 state_arena_ = nullptr;
                 qsa_set_kv_int8(kv_int8_was);
@@ -876,9 +876,10 @@ bool MtpDrafter::load(const std::string& rt_dir, const ModelGeometry& g, Session
             st_.map.n_blocks = full_pages;
             strata::kernels::kv_ring_table(st_.page_table, full_pages, st_.n_slots, nullptr);
         } else if (kv_arena_ != nullptr) {
-            ring = strata::core::mtp_slim_ring_fallback_arg(slim);   // force kv_mode=0 (2 dummy idx_pooled rows when slim)
+            ring = strata::core::mtp_slim_ring_fallback_arg(slim);   // force kv_mode=0 with two dummy index rows
             sb = qsa_state_bytes(g, max_cells, false, ring, /*external_kv_pool=*/true,
-                                 /*with_page_table=*/true, /*external_idx_pool=*/kv_arena_->idx_pooled_enabled);
+                                 /*with_page_table=*/true, /*external_idx_pool=*/kv_arena_->idx_pooled_enabled,
+                                 QsaIndexer::Omit);
             if (cudaMalloc(&state_arena_, sb) != cudaSuccess) {
                 qsa_set_kv_int8(kv_int8_was);
                 qsa_set_kv_hybrid(kv_hybrid_was);
@@ -887,21 +888,21 @@ bool MtpDrafter::load(const std::string& rt_dir, const ModelGeometry& g, Session
             }
             std::shared_ptr<SharedKvBinding> mtp_bind;
             if (qsa_state_init(g, max_cells, state_arena_, st_, &ss.qsa_states[ss.qsa_primary()], ring,
-                               kv_arena_, &mtp_bind, 0) == 0) {
+                               kv_arena_, &mtp_bind, 0, QsaIndexer::Omit) == 0) {
                 qsa_set_kv_int8(kv_int8_was);
                 qsa_set_kv_hybrid(kv_hybrid_was);
                 err = "mtp: shared K/V state init failed";
                 return false;
             }
         } else {
-            sb = qsa_state_bytes(g, max_cells, false, ring);
+            sb = qsa_state_bytes(g, max_cells, false, ring, false, true, false, QsaIndexer::Omit);
             if (cudaMalloc(&state_arena_, sb) != cudaSuccess) {
                 qsa_set_kv_int8(kv_int8_was);
                 qsa_set_kv_hybrid(kv_hybrid_was);
                 err = "mtp: the K/V state does not fit";
                 return false;
             }
-            if (qsa_state_init(g, max_cells, state_arena_, st_, &ss.qsa_states[ss.qsa_primary()], ring) == 0) {
+            if (qsa_state_init(g, max_cells, state_arena_, st_, &ss.qsa_states[ss.qsa_primary()], ring, nullptr, nullptr, -1, QsaIndexer::Omit) == 0) {
                 if (st_.kv_mode == 0) {
                     qsa_set_kv_int8(kv_int8_was);
                     qsa_set_kv_hybrid(kv_hybrid_was);
@@ -914,14 +915,14 @@ bool MtpDrafter::load(const std::string& rt_dir, const ModelGeometry& g, Session
                 state_arena_ = nullptr;
                 st_ = QsaState{};
                 ring = strata::core::mtp_slim_ring_fallback_arg(slim);   // fully resident (still no indexer when slim)
-                sb = qsa_state_bytes(g, max_cells, false, ring);
+                sb = qsa_state_bytes(g, max_cells, false, ring, false, true, false, QsaIndexer::Omit);
                 if (cudaMalloc(&state_arena_, sb) != cudaSuccess) {
                     qsa_set_kv_int8(kv_int8_was);
                     qsa_set_kv_hybrid(kv_hybrid_was);
                     err = "mtp: the K/V state does not fit";
                     return false;
                 }
-                if (qsa_state_init(g, max_cells, state_arena_, st_, &ss.qsa_states[ss.qsa_primary()], ring) == 0) {
+                if (qsa_state_init(g, max_cells, state_arena_, st_, &ss.qsa_states[ss.qsa_primary()], ring, nullptr, nullptr, -1, QsaIndexer::Omit) == 0) {
                     qsa_set_kv_int8(kv_int8_was);
                     qsa_set_kv_hybrid(kv_hybrid_was);
                     err = "mtp: state init failed";
