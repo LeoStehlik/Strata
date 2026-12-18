@@ -2,11 +2,13 @@
 
 These measurements come from one Ryzen AI Max+ 395 with 128 GB of unified memory and Radeon 8060S graphics. The model was Qwen4-35B-A3B Q8_0 with BF16 per-layer embeddings. The engine used one serving slot, a 262,144-token context, int8 K/V, 4,096-token prefill chunks, six prompt checkpoints and the three-token MTP draft setting. All 10,240 experts were resident. ACE Music stayed loaded. The tests used synthetic conversations. No Discord messages were replayed.
 
-This is follow-up work on the [v0.2.33 build](SKEPTIKAL_TECHIE.md). The published v0.2.33 archives still have the original profile.
+[Download v0.2.33 R2](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.33-gfx1151-r2) · [Setup and controls](https://github.com/LeoStehlik/Strata/blob/skeptikal-techie-v0.2.33-gfx1151-r2/docs/SKEPTIKAL_TECHIE.md#switching-conversations) · [Raw measurements and offline verifier](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/qwen4-conversation-cache-2026-12-18)
+
+The R2 archive includes the tested Qwen4 executable. It enables 8 GiB of RAM cache and the fused expert router. Tiercel also uses SSD persistence. That requires an explicit `--persist-conversations` in the archive. “Release” in the comparisons below refers to the [first v0.2.33 build](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.33-gfx1151). “Candidate” refers to the engine in R2.
 
 ## Coming back to a long conversation
 
-A conversation can be active on the GPU or parked in RAM. Strata needs room for the snapshot it is saving and the one it has picked to restore. The previous 2 GiB budget could not store even the first 2,659 MiB snapshot. Raising the ceiling to 8 GiB allowed it to save the state in 300 ms. The RAM check keeps a margin of 16 GiB at admission time. Other workloads can use that memory later.
+A conversation can be active on the GPU or parked in RAM. Strata needs room for the snapshot it is saving and the one it has picked to restore. The previous 2 GiB budget could not store even the first 2,659 MiB snapshot. The 8 GiB run saved 180,034 positions in 300.3 ms. Both profiles had four places for parked conversations. The second profile also raised the minimum RAM to leave free at admission from the engine default of 2,560 MiB to 16,384 MiB. The first snapshot exceeded the entire old budget even before that check. Other workloads can use the free memory later.
 
 I used the same released executable for both runs. I sent two conversations in alternating order over the authenticated streaming API. Each one asked for a different reference at the start of a synthetic manifest. I appended the answer and another question on the next visit. The six request bodies and six returned answers matched byte for byte between the two runs.
 
@@ -25,9 +27,9 @@ Changing the reference at the start of the short conversation forced a fresh rea
 
 ## Expert routing
 
-The local port of [kk1987’s router](https://github.com/Niko1221/Strata/pull/8346) combines expert selection and planning on a 32-lane wave. It runs only with the Qwen4 fast profile on supported Strix Halo hardware and an explicit switch. It leaves the existing R9700 dispatch alone. The code checks the device and wave width before enabling the path.
+The local port of [kk1987’s router](https://github.com/Niko1221/Strata/pull/8346) combines expert selection and planning on a 32-lane wave. It runs with the Qwen4 fast profile on supported Strix Halo hardware when the switch is set. The R2 launcher sets it by default. It leaves the existing R9700 dispatch alone. The code checks the device and wave width before enabling the path.
 
-I ran a 13-request sequence with the switch off and on. I reversed the order on a five-request subset and repeated the full 13 in reverse order on the final executable. Each pair used the same binary on both sides. All 6,099 generated token IDs matched the released reference on both paths. Both arms read exactly 102,686 fresh positions. The number of draft proposals differed on two requests. All 21 replies of at least 64 tokens generated slightly faster with a median rate change of +0.34%. Repeats of the same fixtures are not independent samples.
+I ran a 13-request sequence with the switch off and on. I reversed the order on a five-request subset and repeated the full 13 in reverse order on the final executable. Each pair used the same binary on both sides. The first 18 pairs and the MTP threshold sweep used an earlier build of the router. The last 13 used the final engine. All 6,099 generated token IDs matched the released reference on both paths. Both arms read exactly 102,686 fresh positions. The number of draft proposals differed on two requests. All 21 replies of at least 64 tokens generated slightly faster with a median rate change of +0.34%. Repeats of the same fixtures are not independent samples.
 
 | Time inside the 31 calls | Off | On |
 | --- | ---: | ---: |
@@ -39,7 +41,7 @@ Generation improved from 67.14 to 67.40 tok/s (+0.39%). The 0.156 s difference a
 
 ## Tuning the draft threshold
 
-I held MTP depth at three and swept `--spec-min-p`. This is the confidence needed to add another draft guess to the verification window. Each row covers three ledger lengths, four tasks and two passes, with a rotating first threshold and reversed order on the second pass. I capped each response at 192 generated tokens and excluded three warm-up requests. The tasks covered Python, operational analysis, a SQL review and structured JSON. The rates below divide total tokens by total native generation seconds. The acceptance counts are the engine’s totals, including suffix drafts.
+I held MTP depth at three and swept `--spec-min-p`. This is the confidence needed to add another draft guess to the verification window. Each row covers three ledger lengths, four tasks and two repetitions, with a rotating first threshold and reversed order on the second run. Qwen4 itself always ran single-pass. I capped each response at 192 generated tokens and excluded three warm-up requests. The tasks covered Python, operational analysis, a SQL review and structured JSON. The rates below divide total tokens by total native generation seconds. The acceptance counts are the engine’s totals, including suffix drafts.
 
 | Draft threshold | 4K | 65K | 180K | All | Drafts accepted / proposed | Same token sequence as 0.5 |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -103,7 +105,9 @@ python3 tools/tiercel/test_replay_cache.py
 python3 tools/tiercel/replay_cache.py /path/to/profile.json > before.jsonl
 ```
 
-For the matched RAM comparison, start with an empty engine and an empty SSD cache on each arm. The first arm has a 2,048 MiB RAM budget. Use the following arguments for the second arm.
+**With the R2 archive**, use `--no-fused-router --conversation-cache-mib 2048` for one launch and `--no-fused-router --conversation-cache-mib 8192` for another. Use a separate, empty `--state-dir` for each arm. Pass the file `qwen4-q8-bf16/profile.json` under that directory to the client above. The published RAM A/B used the original v0.2.33 executable on both arms. Repeating this on R2 isolates the RAM budget on the newer executable, with the 16 GiB free-memory floor on both arms. For the restart sequence, use `--persist-conversations` with the same private state directory on every start.
+
+**With a custom Control profile**, start with an empty engine and an empty SSD cache on each arm. The first arm has a 2,048 MiB RAM budget. Use the following arguments for the second arm.
 
 ```text
 --conversation-cache-mib 8192 --conversation-cache-slots 4
@@ -118,7 +122,7 @@ For the optional shutdown test use a new dedicated directory owned by the servic
 --session-min-free-mib 65536
 ```
 
-Set `STRATA_HALO_Q4_DEFER_IDLE_SAVE=1`, `STRATA_SESSION_READ=async` and a private, stable `STRATA_SESSION_SCOPE` in the actual engine environment. This machine uses a build with SHA-256 support and liburing. For the router trial use `STRATA_HALO_Q4_ROUTE_PLAN=1`. Its default is off. Start each comparison from a fresh engine. The v0.2.33 archive launcher strips inherited `STRATA_*` overrides. Use a matching build with a dedicated Control profile and check the engine log after startup.
+Set `STRATA_HALO_Q4_DEFER_IDLE_SAVE=1`, `STRATA_SESSION_READ=async` and a private, stable `STRATA_SESSION_SCOPE` in the actual engine environment. This machine uses a build with SHA-256 support and liburing. For the router trial use `STRATA_HALO_Q4_ROUTE_PLAN=1`. Raw engine builds default to off. Start each comparison from a fresh engine. The packaged launchers clear inherited `STRATA_*` overrides. Use launcher flags or a dedicated Control profile and check the engine log after startup.
 
 ```sh
 python3 tools/tiercel/replay_cache.py /path/to/profile.json --visits 0 1 --max-fresh-on-return 100

@@ -1,8 +1,8 @@
 {
   "build": "qwen4-q8-bf16",
   "geometry": "q4_lite",
-  "engine_source": "b4bd0fcae4d0f794a1887889ebec1cac7da0a0e9",
-  "binary_sha256": "c059dedb42cc1a276a965f3e4acef66aa29629e2444ce08ed408884892011cea",
+  "engine_source": "9885c971832080a3eb90472626c9a11f2acd1258",
+  "binary_sha256": "1befa0851cfc4537c09a23c3db8ceaf260c45fa4b26b528cd2c88a4bc54ecf76",
   "engine_version": "0.1.83",
   "upstream": "v0.2.33",
   "target": "gfx1151",
@@ -47,7 +47,13 @@
       "--prompt-cache",
       "6",
       "--conversation-cache-mib",
-      "2048",
+      "8192",
+      "--conversation-cache-slots",
+      "4",
+      "--conversation-cache-min-free-mib",
+      "16384",
+      "--conversation-spill-mib",
+      "0",
       "--vram-reserve-mib",
       "1536",
       "--tail-role-token",
@@ -60,11 +66,13 @@
       "STRATA_HIPBLASLT_TUNING": "{runtime}/tuning/gfx1151-hipblaslt-100401.txt",
       "STRATA_CACHE_MESSAGE_BOUNDARY": "1",
       "STRATA_HALO_Q4_INJECT_EXACT": "1",
-      "STRATA_TOOL_ARGS_AS_WRITTEN": "1"
+      "STRATA_TOOL_ARGS_AS_WRITTEN": "1",
+      "STRATA_HALO_Q4_ROUTE_PLAN": "1"
     },
     "user_args": [],
     "think_eos_ban": true,
     "reasoning_close_retry": true
   },
-  "control_source": "0226ef00085f01da7c6fcedd4830aeced7681c6e"
+  "control_source": "278d932cd1838c814566002f4a4049bbd91af5e0",
+  "revision": "r2"
 }

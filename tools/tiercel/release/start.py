@@ -62,7 +62,7 @@ def flag(args, name):
 
 def cli(meta):
     flash = meta["geometry"] == "flash_next"
-    p = argparse.ArgumentParser(description=meta["build"] + " • one slot, text, 127.0.0.1")
+    p = argparse.ArgumentParser(allow_abbrev=False, description=meta["build"] + " • one slot, text, 127.0.0.1")
     p.add_argument("--runtime", type=Path, required=True, help="directory with the Halo ROCm libraries")
     p.add_argument("--pack", type=Path, required=True, help="iq_pack output directory")
     p.add_argument("--native", type=Path, required=True, help="Flash-Next shard 1" if flash else "split 40-layer GGUF")
@@ -74,12 +74,19 @@ def cli(meta):
         p.add_argument("--mtp", type=Path, required=True, help="native Qwen4 MTP directory")
         p.add_argument("--hc-inject", choices=("exact", "library", "verify"),
                        help="Qwen4 HC projection: guarded fast path (default), library, or compare every eligible call")
+        p.add_argument("--no-fused-router", action="store_true",
+                       help="use the original Qwen4 expert router")
+        p.add_argument("--conversation-cache-mib", type=int, metavar="MIB",
+                       help="RAM budget for parked conversations (default 8192, try 2048 to compare)")
+        p.add_argument("--persist-conversations", action="store_true",
+                       help="opt in to unencrypted SSD snapshots in the private state directory (16 GiB limit)")
     p.add_argument("--no-tool-args-as-written", action="store_true",
                    help="HTTP: render tool calls with the original library serialization")
     p.add_argument("--no-thinking-recovery", action="store_true",
                    help="HTTP: disable the one-token recovery and fallback close after early stops")
     p.add_argument("--port", type=int, default=8083)
-    p.add_argument("--state-dir", type=Path, default=Path.home() / ".local/state/skeptikal-strata" / meta["upstream"])
+    version = meta["upstream"] + ("-" + meta["revision"] if meta.get("revision") else "")
+    p.add_argument("--state-dir", type=Path, default=Path.home() / ".local/state/skeptikal-strata" / version)
     p.add_argument("--exe", type=Path, help="explicit local rebuild instead of the release binary")
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true", help="resolve and verify the command without loading weights or serving")
@@ -87,6 +94,11 @@ def cli(meta):
     a = p.parse_args()
     if not 1 <= a.port <= 65535:
         p.error("port must be in 1..65535")
+    if not flash and a.conversation_cache_mib is not None:
+        if not 0 <= a.conversation_cache_mib <= 2147483647:
+            p.error("--conversation-cache-mib must be a non-negative 32-bit integer")
+        if a.conversation_cache_mib == 0 and a.persist_conversations:
+            p.error("--persist-conversations needs a nonzero RAM cache")
     return a
 
 
@@ -98,15 +110,55 @@ def agent_settings(cfg, a):
         cfg["think_eos_ban"] = cfg["reasoning_close_retry"] = False
 
 
+def private_directory(path):
+    path.mkdir(parents=True, exist_ok=True, mode=0o700)
+    info = path.lstat()
+    if path.is_symlink() or info.st_uid != os.getuid() or info.st_mode & 0o077:
+        raise SystemExit(f"Choose an owner-only directory (0700): {path}")
+
+
+def qwen4_settings(cfg, a, state):
+    args, env = cfg["args"], cfg["env"]
+    if a.hc_inject:
+        env["STRATA_HALO_Q4_INJECT_EXACT"] = {"library": "0", "exact": "1", "verify": "2"}[a.hc_inject]
+    if a.no_fused_router:
+        env["STRATA_HALO_Q4_ROUTE_PLAN"] = "0"
+    if a.conversation_cache_mib is not None:
+        args[args.index("--conversation-cache-mib") + 1] = str(a.conversation_cache_mib)
+    # Force RAM-only even when the weights live under a conventional packs/ path.
+    if not a.persist_conversations:
+        return
+    root = state / "conversations"
+    private_directory(root)
+    args[args.index("--conversation-spill-mib") + 1] = "16384"
+    args.extend(["--conversation-spill-dir", str(root), "--conversation-spill-persist",
+                 "--session-min-free-mib", "65536"])
+    # Stable deployment identifier, independent of the API credential. The engine
+    # additionally fingerprints the model files, router and arithmetic switches.
+    scope = hashlib.sha256(os.fsencode(f"{os.getuid()}:{root}")).hexdigest()
+    env.update(STRATA_HALO_Q4_DEFER_IDLE_SAVE="1", STRATA_SESSION_READ="async", STRATA_SESSION_SCOPE=scope)
+
+
+def check_qwen4_binary(exe, env):
+    """The version and geometry alone cannot identify a compatible local rebuild."""
+    checks = [
+        ("STRATA_HALO_Q4_INJECT_EXACT", b"STRATA_HALO_Q4_INJECT_EXACT", "exact HC injection", "--hc-inject library"),
+        ("STRATA_HALO_Q4_ROUTE_PLAN", b"gfx1151 wave32 fused 256x8 router enabled", "fused routing", "--no-fused-router"),
+        ("STRATA_HALO_Q4_DEFER_IDLE_SAVE", b"idle saves deferred to shutdown", "deferred saves", "omit --persist-conversations"),
+    ]
+    with exe.open("rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as binary:
+        for name, marker, feature, workaround in checks:
+            if env.get(name, "0") != "0" and binary.find(marker) == -1:
+                raise SystemExit(f"This --exe lacks {feature}. Use the packaged engine or {workaround}.")
+
+
 def main():
     os.umask(0o077)
     meta = json.loads((ROOT / "BUILD.json").read_text())
     a = cli(meta)
     flash = meta["geometry"] == "flash_next"
     state = a.state_dir.expanduser().resolve() / meta["build"]
-    state.mkdir(parents=True, exist_ok=True, mode=0o700)
-    if state.is_symlink() or state.stat().st_uid != os.getuid() or state.stat().st_mode & 0o077:
-        raise SystemExit(f"Choose an owner-only state directory (0700): {state}")
+    private_directory(state)
     key = os.environ.pop("STRATA_API_KEY", "").strip()
     if not (a.check or a.stdio or key):
         raise SystemExit("Set STRATA_API_KEY for the local HTTP server.")
@@ -144,8 +196,8 @@ def main():
         write_private(state / "expert-profile.bin", ranks())
     cfg = resolve(meta["launch"], paths)
     agent_settings(cfg, a)
-    if not flash and a.hc_inject:
-        cfg["env"]["STRATA_HALO_Q4_INJECT_EXACT"] = {"library": "0", "exact": "1", "verify": "2"}[a.hc_inject]
+    if not flash:
+        qwen4_settings(cfg, a, state)
     cfg.update(exe=str(exe), args_written=cfg["args"].copy(), host="127.0.0.1", port=a.port,
                cwd=str(control), lib_dirs=[str(runtime)], tokenizer=str(paths["pack"] / "tokenizer"),
                log=str(state / "strata.log"))
@@ -160,11 +212,8 @@ def main():
         probe = subprocess.run([exe, option], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         if probe.returncode or expected not in probe.stdout.split():
             raise SystemExit(f"Expected {expected} for {option}. Check runtime, glibc and build.\n{probe.stdout}")
-    # A local rebuild can report the same version and geometry yet lack the kernel.
-    if not flash and a.exe and cfg["env"].get("STRATA_HALO_Q4_INJECT_EXACT", "0") != "0":
-        with exe.open("rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as binary:
-            if binary.find(b"STRATA_HALO_Q4_INJECT_EXACT") == -1:
-                raise SystemExit("This --exe lacks exact HC injection. Use the packaged engine or --hc-inject library.")
+    if not flash and a.exe:
+        check_qwen4_binary(exe, cfg["env"])
     sys.path.insert(0, str(control))
     from serve import server
     args = server.engine_args(cfg, str(exe), announce=False)
@@ -174,8 +223,16 @@ def main():
                      "--draft-model": str(paths["draft"])})
     else:
         pins.update({"--mtp": str(paths["mtp"]), "--ple-gguf": str(paths["ple"]), "--loop-passes": None})
+        pins.update({"--spec-min-p": "0.5", "--prompt-cache": "6",
+                     "--conversation-cache-mib": flag(cfg["args"], "--conversation-cache-mib"),
+                     "--conversation-cache-slots": "4", "--conversation-cache-min-free-mib": "16384",
+                     "--conversation-spill-mib": "16384" if a.persist_conversations else "0",
+                     "--conversation-spill-dir": str(state / "conversations") if a.persist_conversations else None,
+                     "--session-min-free-mib": "65536" if a.persist_conversations else None})
+        if args.count("--conversation-spill-persist") != int(a.persist_conversations):
+            raise SystemExit("Control changed the requested SSD persistence policy.")
     for name, value in pins.items():
-        if flag(args, name) != value:
+        if args.count(name) != int(value is not None) or flag(args, name) != value:
             raise SystemExit(f"Control resolved {name} to {flag(args, name)}, expected {value}. Check model files and hardware.")
     if a.check:
         print("Checked", meta["build"], meta["engine_source"], file=sys.stderr)

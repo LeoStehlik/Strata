@@ -1,15 +1,17 @@
 # Skeptikal Techie Strata for AMD Strix Halo
 
-**v0.2.33 for Linux · Radeon 8060S (gfx1151)**
+**v0.2.33 R2 for Linux · Radeon 8060S (gfx1151)**
 
-I run these two models on Tiercel, a Ryzen AI Max+ 395 with 128 GB of unified memory. Qwen4 handles the day-to-day conversations. Flash-Next runs two passes for coding. This update keeps both profiles and changes how the server handles tool calls and interrupted answers.
+I run these two models on Tiercel, a Ryzen AI Max+ 395 with 128 GB of unified memory. Qwen4 handles the day-to-day conversations. Flash-Next runs two passes for coding. R2 changes how Qwen4 keeps a long chat ready while I work in another one.
 
-[**Download v0.2.33 and checksums**](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.33-gfx1151) · [Install, prepare weights and serve](docs/SKEPTIKAL_TECHIE.md) · [Build from source](docs/SKEPTIKAL_TECHIE.md#build-from-source) · [Research by model](https://github.com/LeoStehlik/qwen-strix-halo)
+**From 119.478 s to 0.447 s on return.** I alternated a 180K thread with a 44K thread. The 180K snapshot needed 2,659 MiB. It simply didn’t fit in the old 2 GiB cache. With 8 GiB, the two returns read just 21 and 22 new tokens. Those times are the means to first visible content on the same executable. A new 180K prompt still took about two minutes. [Six requests, both settings](docs/QWEN4_TIERCEL_CACHE.md#coming-back-to-a-long-conversation) · [Data and offline checks](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/qwen4-conversation-cache-2026-12-18)
+
+[**Download v0.2.33 R2 and checksums**](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.33-gfx1151-r2) · [Install, prepare weights and serve](docs/SKEPTIKAL_TECHIE.md) · [Build from source](docs/SKEPTIKAL_TECHIE.md#build-from-source) · [Research by model](https://github.com/LeoStehlik/qwen-strix-halo)
 
 | Pick one archive | What it runs | What to expect |
 | --- | --- | --- |
-| [Qwen4 Q8 + BF16](https://github.com/LeoStehlik/Strata/releases/download/skeptikal-techie-v0.2.33-gfx1151/skeptikal-strata-v0.2.33-gfx1151-qwen4-q8-bf16.tar.gz) | Qwen4-35B-A3B, Q8_0 trunk, BF16 per-layer embeddings, one pass | [Guarded HC injection](docs/SKEPTIKAL_TECHIE.md#check-the-qwen4-kernel) from R2. Native MTP at depth three. |
-| [Flash-Next T2](https://github.com/LeoStehlik/Strata/releases/download/skeptikal-techie-v0.2.33-gfx1151/skeptikal-strata-v0.2.33-gfx1151-flash-next-t2.tar.gz) | Qwen3.8 Flash-Next UD-Q4_K_XL with Alexey Fateev’s loop adapter on HIP | [Two passes](docs/TIERCEL_FLASH_NEXT.md), DFlash2 at window eight. Rebuilt on the same source as Qwen4. |
+| [Qwen4 Q8 + BF16](https://github.com/LeoStehlik/Strata/releases/download/skeptikal-techie-v0.2.33-gfx1151-r2/skeptikal-strata-v0.2.33-gfx1151-r2-qwen4-q8-bf16.tar.gz) | Qwen4-35B-A3B, Q8_0 trunk, BF16 per-layer embeddings, one pass | [8 GiB RAM cache and wave32 router](docs/SKEPTIKAL_TECHIE.md#switching-conversations). MTP depth 3. SSD snapshots are opt-in. |
+| [Flash-Next T2](https://github.com/LeoStehlik/Strata/releases/download/skeptikal-techie-v0.2.33-gfx1151-r2/skeptikal-strata-v0.2.33-gfx1151-flash-next-t2.tar.gz) | Qwen3.8 Flash-Next UD-Q4_K_XL with Alexey Fateev’s loop adapter on HIP | [Two passes](docs/TIERCEL_FLASH_NEXT.md), DFlash2 at window eight. Same archive as v0.2.33. No need to download it again. |
 
 ## Quick start
 
@@ -17,8 +19,8 @@ Use a fresh download directory. Each archive includes an executable, matching Co
 
 ```bash
 set -eo pipefail
-release=https://github.com/LeoStehlik/Strata/releases/download/skeptikal-techie-v0.2.33-gfx1151
-pkg=skeptikal-strata-v0.2.33-gfx1151-qwen4-q8-bf16
+release=https://github.com/LeoStehlik/Strata/releases/download/skeptikal-techie-v0.2.33-gfx1151-r2
+pkg=skeptikal-strata-v0.2.33-gfx1151-r2-qwen4-q8-bf16
 # For Flash-Next, use the following line instead.
 # pkg=skeptikal-strata-v0.2.33-gfx1151-flash-next-t2
 curl -fLO "$release/$pkg.tar.gz"
@@ -34,15 +36,21 @@ Follow [the Qwen4 recipe](docs/SKEPTIKAL_TECHIE.md#qwen4-q8-with-bf16) or [the F
 
 ## What changed on Tiercel
 
+**Qwen4 v0.2.33 R2.** The RAM budget covers up to four parked conversations if they fit. The engine checks for 16 GiB free when saving one. On an opt-in SSD test after a clean restart, the first visible content came back in **0.889 s** on the 180K thread, plus about 17 seconds to restart the service. Disk images can reveal conversation contents. [Enable persistence in a private directory](docs/SKEPTIKAL_TECHIE.md#switching-conversations).
+
+The [wave32 expert router](https://github.com/Niko1221/Strata/pull/8346) improved aggregate generation rate by **0.39%** in 31 matched calls. All 6,099 generated IDs matched. I kept the MTP threshold at 0.5. Trying 0.3 gave about 1.2% more throughput but only 11 of 24 answers matched. [Router, threshold sweep and restart checks](docs/QWEN4_TIERCEL_CACHE.md).
+
+### Original v0.2.33
+
 **Both models.** If the model writes `True` in a tool call and the client sends `true` back, that one spelling change can cost a full prompt read. [#9857](https://github.com/Niko1221/Strata/pull/9857) remembers how a matching call was written. [#10013](https://github.com/Niko1221/Strata/pull/10013) gives the model one step past an early stop during thinking. [#9998](https://github.com/Niko1221/Strata/pull/9998) fixes the fallback when the reply contains an unmatched backtick. [Settings and limits](docs/SKEPTIKAL_TECHIE.md#agent-turns) · [Measurements and replay](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/strata-v0.2.33-2026-12-17)
 
-**What we actually measured.** On a 5,863-token Qwen4 follow-up after a streamed tool call, preserving the arguments increased cache reuse from 182 to 5,821 tokens. The reply took **0.383 s instead of 3.779 s** on average. Two runs each way, same answer. That saving applies when the original tool call would have broken the prefix. The eight-request engine test took 34.606 s on R2 and 34.600 s on the new build.
+**What we actually measured.** On a 5,863-token Qwen4 follow-up after a streamed tool call, preserving the arguments increased cache reuse from 182 to 5,821 tokens. The reply took **0.383 s instead of 3.779 s** on average. Two runs each way, same answer. That saving applies when the original tool call would have broken the prefix. The eight-request engine test took 34.606 s on v0.2.32 R2 and 34.600 s on the original v0.2.33 build.
 
-**Why MTP depth three?** All 3,795 generated IDs matched R2 across 31 matched Qwen4 requests. DFlash2 at window five finished the short suite about 4% sooner, but changed all four 256-token answers. We haven't established which answers are better. Flash-Next keeps its own DFlash2 window of eight.
+**Why MTP depth three?** All 3,795 generated IDs matched v0.2.32 R2 across 31 matched Qwen4 requests. DFlash2 at window five finished the short suite about 4% sooner, but changed all four 256-token answers. We haven't established which answers are better. Flash-Next keeps its own DFlash2 window of eight.
 
 ### Earlier results
 
-**Qwen4 R2.** A narrow HIP kernel computes four hyper-connection values per token in the same summation order as the tested rocBLAS library. Cold 16K prefill went from 1,533 to **1,675 tok/s** with the same 256-token answer. The guard checks the first eligible call and each change of chunk length or stride. A mismatch falls back to the library. [Tests and limitations](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/qwen4-exact-injection-2026-12-16) · [Kernel](engine/src/prefill/halo_inject.inc) · [GPU parity test](engine/tests/hip/halo_inject_parity.cpp)
+**Qwen4 v0.2.32 R2.** A narrow HIP kernel computes four hyper-connection values per token in the same summation order as the tested rocBLAS library. Cold 16K prefill went from 1,533 to **1,675 tok/s** with the same 256-token answer. The guard checks the first eligible call and each change of chunk length or stride. A mismatch falls back to the library. [Tests and limitations](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/qwen4-exact-injection-2026-12-16) · [Kernel](engine/src/prefill/halo_inject.inc) · [GPU parity test](engine/tests/hip/halo_inject_parity.cpp)
 
 **What matched.** We compared 40,654,080 FP32 projection values in diagnostic mode. In normal fast mode all 3,925 generated token IDs matched across 44 requests. This compares the new calculation against the old one in the same fast profile. Earlier tuning of the whole profile did change some answers relative to the conservative preset.
 
@@ -50,11 +58,13 @@ Follow [the Qwen4 recipe](docs/SKEPTIKAL_TECHIE.md#qwen4-q8-with-bf16) or [the F
 
 **Flash-Next.** The [change log and test results](docs/TIERCEL_FLASH_NEXT.md) cover the eight earlier changes carried forward, the HIP loop port, prefix reuse across tool turns, cache pressure and SSD spill. The [four-preset picker](docs/LOOPED_ADAPTER.md#select-a-pass-count-by-api-model-id-on-tiercel) stays optional. Alternating pass counts forced [four reloads of 101–144 seconds](https://github.com/LeoStehlik/qwen-strix-halo/blob/main/experiments/strata-flash-next-loop/interleaved-clients-2026-12-02.md). This package holds two passes steady.
 
-**Before R2.** On the same cold 16,384-token input plus 256 generated tokens, the two tuned Qwen4 runs averaged **14.73 s** versus **17.71 s** for the earlier patched llama.cpp Vulkan repeat. Vulkan generated faster at 68.3 tokens/s. The engines used different KV precision, drafts and transports. Both tuned runs agreed on all 1,045 generated token IDs, yet all four free-text openings differed from the Strata reference. [Reproduce the measurement and see the limits](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/strata-gfx1151-2026-12-16). We have no new coding score for the tuned build.
+**Before v0.2.32 R2.** On the same cold 16,384-token input plus 256 generated tokens, the two tuned Qwen4 runs averaged **14.73 s** versus **17.71 s** for the earlier patched llama.cpp Vulkan repeat. Vulkan generated faster at 68.3 tokens/s. The engines used different KV precision, drafts and transports. Both tuned runs agreed on all 1,045 generated token IDs, yet all four free-text openings differed from the Strata reference. [Reproduce the measurement and see the limits](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/strata-gfx1151-2026-12-16). We have no new coding score for the tuned build.
 
-**On a live OpenClaw tool turn before R2**, the first call read 143,066 tokens in 102.19 s. The next reused 144,034 of 144,437 tokens. Processing the 403 new tokens took 0.522 s. The second call still took 25.11 s to generate its answer. [Client and engine counters](https://github.com/LeoStehlik/openclaw-local-inference-research/blob/main/docs/findings/2026-12-16-strata-qwen4.md)
+**On a live OpenClaw tool turn before v0.2.32 R2**, the first call read 143,066 tokens in 102.19 s. The next reused 144,034 of 144,437 tokens. Processing the 403 new tokens took 0.522 s. The second call still took 25.11 s to generate its answer. [Client and engine counters](https://github.com/LeoStehlik/openclaw-local-inference-research/blob/main/docs/findings/2026-12-16-strata-qwen4.md)
 
 ## Earlier work
+
+- [Original v0.2.33](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.33-gfx1151) and [its setup guide](https://github.com/LeoStehlik/Strata/blob/skeptikal-techie-v0.2.33-gfx1151/docs/SKEPTIKAL_TECHIE.md) keep the previous 2 GiB Qwen4 profile available for comparison.
 
 - [v0.2.32 R2](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.32-gfx1151-r2) and its [matching setup guide](https://github.com/LeoStehlik/Strata/blob/skeptikal-techie-v0.2.32-gfx1151-r2/docs/SKEPTIKAL_TECHIE.md) remain available for rollback.
 

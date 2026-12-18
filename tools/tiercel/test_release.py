@@ -33,8 +33,12 @@ class Profiles(unittest.TestCase):
             self.assertIn(meta["engine_version"], guide)
 
     def test_isolation_and_inputs(self):
-        self.assertEqual(self.qwen["engine_source"], self.flash["engine_source"])
-        self.assertEqual(self.qwen["control_source"], self.flash["control_source"])
+        # Only Qwen4 changed in R2. The packaging script verifies the entire Flash-Next archive.
+        self.assertEqual(self.qwen["revision"], "r2")
+        self.assertNotEqual(self.qwen["engine_source"], self.flash["engine_source"])
+        self.assertNotEqual(self.qwen["control_source"], self.flash["control_source"])
+        self.assertEqual(self.flash["engine_source"], "b4bd0fcae4d0f794a1887889ebec1cac7da0a0e9")
+        self.assertEqual(self.flash["control_source"], "0226ef00085f01da7c6fcedd4830aeced7681c6e")
         self.assertNotEqual(self.qwen["geometry"], self.flash["geometry"])
         self.assertNotEqual(self.qwen["binary_sha256"], self.flash["binary_sha256"])
         for meta in (self.qwen, self.flash):
@@ -93,6 +97,91 @@ class Profiles(unittest.TestCase):
                 with self.assertRaises(SystemExit) as exc, contextlib.redirect_stderr(io.StringIO()):
                     START.cli(meta)
                 self.assertEqual(exc.exception.code, 2)
+
+    def cache_config(self, state, *options):
+        with mock.patch.object(sys, "argv", ["start.py", "--check", "--runtime", "rt",
+                               "--pack", "packs/qwen", "--native", "model", "--ple", "ple", "--mtp", "mtp",
+                               *options]):
+            args = START.cli(self.qwen)
+        self.assertEqual(args.state_dir.name, "v0.2.33-r2")
+        cfg = START.resolve(self.qwen["launch"], dict.fromkeys(
+            ("pack", "native", "ple", "state", "mtp", "runtime"), "test"))
+        START.qwen4_settings(cfg, args, state)
+        return cfg["args"], cfg["env"]
+
+    def test_conversations_default_to_ram(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            args, env = self.cache_config(state)
+            for name, value in (("--conversation-cache-mib", "8192"), ("--conversation-cache-slots", "4"),
+                                ("--conversation-cache-min-free-mib", "16384"), ("--spec-min-p", "0.5"),
+                                ("--conversation-spill-mib", "0")):
+                self.assertEqual(args.count(name), 1)
+                self.assertEqual(START.flag(args, name), value)
+            self.assertNotIn("--conversation-spill-dir", args)
+            self.assertNotIn("--conversation-spill-persist", args)
+            self.assertEqual(env["STRATA_HALO_Q4_ROUTE_PLAN"], "1")
+            self.assertNotIn("STRATA_HALO_Q4_ROUTE_PLAN", self.flash["launch"]["env"])
+            for name in ("STRATA_HALO_Q4_DEFER_IDLE_SAVE", "STRATA_SESSION_READ", "STRATA_SESSION_SCOPE"):
+                self.assertNotIn(name, env)
+            self.assertFalse(any(state.iterdir()))
+            args, env = self.cache_config(state, "--no-fused-router", "--conversation-cache-mib", "2048")
+            self.assertEqual(START.flag(args, "--conversation-cache-mib"), "2048")
+            self.assertEqual(env["STRATA_HALO_Q4_ROUTE_PLAN"], "0")
+
+    def test_persistence_requires_explicit_opt_in(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            for options in (("--conversation-cache-mib", "-1"), ("--persist",),
+                            ("--conversation-cache-mib", "0", "--persist-conversations")):
+                with self.subTest(options=options), contextlib.redirect_stderr(io.StringIO()):
+                    with self.assertRaises(SystemExit) as exc:
+                        self.cache_config(state, *options)
+                    self.assertEqual(exc.exception.code, 2)
+            args, env = self.cache_config(state, "--persist-conversations")
+            root = state / "conversations"
+            self.assertEqual(START.flag(args, "--conversation-spill-dir"), str(root))
+            self.assertEqual(root.stat().st_mode & 0o777, 0o700)
+            self.assertEqual(args.count("--conversation-spill-persist"), 1)
+            self.assertEqual(START.flag(args, "--conversation-spill-mib"), "16384")
+            self.assertEqual(START.flag(args, "--session-min-free-mib"), "65536")
+            self.assertEqual(env["STRATA_SESSION_READ"], "async")
+            self.assertEqual(env["STRATA_HALO_Q4_DEFER_IDLE_SAVE"], "1")
+            scope = env["STRATA_SESSION_SCOPE"]
+            self.assertTrue(scope)
+            self.assertEqual(self.cache_config(state, "--persist-conversations")[1]["STRATA_SESSION_SCOPE"], scope)
+            other = self.cache_config(state / "other", "--persist-conversations")
+            self.assertNotEqual(other[1]["STRATA_SESSION_SCOPE"], scope)
+            # A subsequent default launch leaves the old files alone.
+            marker = root / "marker"
+            marker.write_text("test data")
+            self.assertNotIn("--conversation-spill-persist", self.cache_config(state)[0])
+            self.assertEqual(marker.read_text(), "test data")
+
+    def test_unsafe_spill_directory_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "conversations"
+            root.mkdir()
+            root.chmod(0o755)
+            with self.assertRaises(SystemExit):
+                self.cache_config(Path(tmp), "--persist-conversations")
+            root.rmdir()
+            root.symlink_to(tmp, target_is_directory=True)
+            with self.assertRaises(SystemExit):
+                self.cache_config(Path(tmp), "--persist-conversations")
+
+    def test_same_version_rebuild_requires_enabled_features(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "engine"
+            env = self.cache_config(Path(tmp), "--persist-conversations")[1]
+            path.write_bytes(b"STRATA_HALO_Q4_INJECT_EXACT STRATA_HALO_Q4_ROUTE_PLAN")
+            with self.assertRaisesRegex(SystemExit, "fused routing"):
+                START.check_qwen4_binary(path, env)
+            path.write_bytes(path.read_bytes() + b" gfx1151 wave32 fused 256x8 router enabled")
+            with self.assertRaisesRegex(SystemExit, "deferred saves"):
+                START.check_qwen4_binary(path, env)
+            path.write_bytes(path.read_bytes() + b" idle saves deferred to shutdown")
+            START.check_qwen4_binary(path, env)
 
     def test_flash_keeps_the_service_recurrence(self):
         # The host clears this inherited switch. Do not select a different
