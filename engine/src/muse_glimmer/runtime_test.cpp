@@ -1,0 +1,149 @@
+#include "decode.hpp"
+#include "pictures.hpp"
+#include "tests/check.hpp"
+#include "tests/tiny_model.hpp"
+#include <gufo/ext/json.hpp>
+#include <gufo/ext/safetensors.hpp>
+#include <sstream>
+
+using namespace strata::muse;
+
+template<class Fn> void must_reject(Fn fn) {
+    try { fn(); } catch (const std::exception &) { return; }
+    CHECK(false);
+}
+
+static void test_input() {
+    for (auto line : {"GEN 1 -1", "GEN 1 32", "GEN 1 1,", "GEN 1 1,2 more",
+                      "GEN -1 1", "GEN 1 temperature=nan 1", "GEN 1 bad=1 1",
+                      "GEN 9 2,1", "GEN 0 1", "GEN 1 prefill=1 1", "GEN 1 5\nQUIT"})
+        must_reject([&] { (void)Request::parse(line, 10, 32); });
+    CHECK(Request::parse("GEN 2 seed=0 4,5", 10, 32).has_seed);
+    const auto probe = Request::parse("GEN 2 ckpt=0 1,2", 10, 32);
+    CHECK(probe.cache && !probe.checkpoint);
+    CHECK(!Request::parse("GEN 2 cache_prompt=0 1,2", 10, 32).cache);
+    CHECK(Request::parse("GEN 0 prefill=1 9", 10, 32).prefill);
+    must_reject([] { gufo::json::parse(R"({"a":1,"a":2})"); });
+    for (std::string header : {
+        R"({"t":{"dtype":"U8","shape":[2],"data_offsets":[0,1]}})",
+        R"({"t":{"dtype":"U8","shape":[18446744073709551615,2],"data_offsets":[0,1]}})",
+        R"({"t":{"dtype":"U8","shape":[1],"data_offsets":[1,2]}})",
+        R"({"t":{"dtype":"I8","shape":[1],"data_offsets":[0,1]},"y":{"dtype":"U8","shape":[1],"data_offsets":[0,1]}})"
+    }) {
+        std::uint64_t size = header.size();
+        std::string file = std::string(reinterpret_cast<const char *>(&size), sizeof(size)) + header + 'x';
+        must_reject([&] { gufo::safetensors::Parse(std::as_bytes(std::span(file))); });
+    }
+    Request r;
+    r.ids = {200080, 200092, 200081};
+    must_reject([&] { Pictures p(r); });
+    r.images = {"1x1:" + std::string(28 * 28 * 6, '0')};
+    Pictures a(r);
+    r.images.front().back() = 'a';
+    Pictures b(r);
+    CHECK(a.keys != b.keys);
+    r.images.front().back() = 'g';
+    must_reject([&] { Pictures p(r); });
+}
+
+static void test_prefix() {
+    mg::test::TinyModel files;
+    mg::test::TinyDraft draft_files;
+    std::string error;
+    auto weights = mg::ModelWeights::Open(files.path, &error);
+    CHECK(weights);
+    auto draft = mg::DraftWeights::Open(draft_files.path, weights->config, &error);
+    CHECK(draft);
+    auto model = mg::rocm::DeviceModel::Upload(*weights, &error);
+    auto assistant = mg::rocm::DraftModel::Upload(*draft, &error);
+    CHECK(model && assistant);
+    mg::Engine engine(std::move(model), std::move(assistant), {640, 40});
+    auto s = engine.NewSession();
+    PrefixCache cache(engine, 4 * MiB, 2, 20, 0);
+    Ids a(230), b(160);
+    for (std::size_t i = 0; i < a.size(); ++i) a[i] = (i * 3 + i / 7) % 16;
+    for (std::size_t i = 0; i < b.size(); ++i) b[i] = (i * 5 + 2) % 16;
+    auto append = [&](const Ids &ids) {
+        while (s->position < ids.size()) {
+            auto batch = std::span(ids).subspan(s->position, std::min<std::size_t>(ids.size() - s->position, 40));
+            CHECK(engine.Prefill(*s, batch, {}));
+        }
+    };
+    CHECK(cache.restore(*s, a, {}) == 0);
+    append(a);
+    const auto expected = s->logits;
+    CHECK(cache.save(*s, a, {}));
+    CHECK(cache.restore(*s, b, {{1, 4}}) == 0);
+    append(b);
+    CHECK(cache.save(*s, b, {{1, 4}}));
+    CHECK(!cache.restore(*s, b, {{1, 5}}));
+    CHECK(cache.restore(*s, b, {{1, 4}}) == b.size());
+    CHECK(!cache.restore(*s, b, {}));
+    Ids branch = a;
+    branch[8] ^= 1;
+    CHECK(!cache.restore(*s, branch, {}));
+    CHECK(cache.restore(*s, a, {}) == a.size());
+    CHECK(expected == s->logits);
+    Ids longer = a;
+    longer.insert(longer.end(), {7, 1, 3, 5});
+    append(longer);
+    const auto suffix_logits = s->logits;
+    CHECK(cache.restore(*s, longer, {}) == a.size());
+    append(longer);
+    CHECK(suffix_logits == s->logits);
+    auto generate = [&](bool use_draft, float temperature) {
+        CHECK(cache.restore(*s, longer, {}) == a.size());
+        append(longer);
+        Request req;
+        req.max_new = 49;
+        req.has_seed = true;
+        req.sampling = {.temperature = temperature, .top_p = 0.94f, .seed = 4255};
+        req.draft = use_draft;
+        Ids history = longer;
+        Decoder decoder;
+        Commands commands;
+        std::ostringstream stream;
+        auto *out = std::cout.rdbuf(stream.rdbuf());
+        const auto result = decoder.run(engine, *s, req, commands, history);
+        std::cout.rdbuf(out);
+        CHECK(result.count == req.max_new);
+        CHECK((result.offered > 0) == use_draft);
+        CHECK(history.size() == s->position);
+        return stream.str();
+    };
+    for (float t : {0.f, 0.8f}) CHECK(generate(true, t) == generate(false, t));
+    CHECK(cache.restore(*s, longer, {}) == a.size());
+    append(longer);
+    CHECK(cache.save(*s, longer, {}));
+    CHECK(cache.count() == 2);
+    CHECK(cache.restore(*s, b, {{1, 4}}) == b.size());
+    // A cold branch protected by a different image key remains isolated.
+    PrefixCache disabled(engine, 0, 1, 0, 0);
+    CHECK(!disabled.save(*s, b, {{1, 4}}));
+    PrefixCache reserve(engine, 4 * MiB, 1, 0, std::size_t{1} << 56);
+    CHECK(!reserve.save(*s, b, {{1, 4}}));
+    CHECK(reserve.bytes() == 0);
+    PrefixCache single(engine, 4 * MiB, 1, 0, 0);
+    CHECK(single.save(*s, b, {{1, 4}}));
+    CHECK(!single.restore(*s, a, {}));
+    append(a);
+    CHECK(single.save(*s, a, {}));
+    CHECK(single.count() == 1 && single.evictions() == 1);
+    CHECK(!single.restore(*s, b, {{1, 4}}));
+    CHECK(single.restore(*s, a, {}) == a.size());
+    CHECK(s->logits == expected);
+    CHECK(cache.restore(*s, b, {{1, 4}}) == b.size());
+    PrefixCache tiny(engine, 256, 1, 0, 0);
+    CHECK(!tiny.save(*s, b, {{1, 4}}));
+    cache.clear();
+    CHECK(cache.bytes() == 0);
+}
+
+int main(int argc, char **) {
+    if (argc == 1) test_input();
+    else {
+        int count = 0;
+        if (hipGetDeviceCount(&count) != hipSuccess || !count) return 77;
+        test_prefix();
+    }
+}
