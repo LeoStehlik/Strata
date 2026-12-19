@@ -8,6 +8,13 @@ out=$(realpath -m "${2:-dist}")
 rev=$(git rev-parse HEAD)
 short=$(git rev-parse --short=12 HEAD)
 name="skeptikal-techie-strata-glimmer-1.5-gfx1151-$short"
+# The stable asset name is reserved for the measured experimental release.
+publish=false
+case "${3:-}" in
+    --release) publish=true; name="skeptikal-strata-v0.2.34-gfx1151-glimmer-1.5-int4" ;;
+    "") ;;
+    *) echo "Use package-glimmer.sh [build-dir] [out-dir] [--release]" >&2; exit 2 ;;
+esac
 mkdir -p "$out"
 if [[ -e "$out/$name.tar.gz" ]]; then
     echo "Archive already exists at $out/$name.tar.gz" >&2
@@ -19,15 +26,25 @@ grep -Fxq "CMAKE_HOME_DIRECTORY:INTERNAL=$root/engine" "$build/CMakeCache.txt"
 grep -Fxq "STRATA_MUSE_GLIMMER:BOOL=ON" "$build/CMakeCache.txt"
 grep -Fxq "BUILD_TESTING:BOOL=ON" "$build/CMakeCache.txt"
 cmake --build "$build" --parallel 4
-ctest --test-dir "$build" --no-tests=error --output-on-failure --timeout 120
 stage=$(mktemp -d)
 trap 'rm -rf -- "$stage"' EXIT
+ctest --test-dir "$build" --no-tests=error --output-on-failure --timeout 120 --output-junit "$stage/tests.xml"
+if $publish; then
+    python3 - "$stage/tests.xml" <<'PY'
+from xml.etree import ElementTree
+import sys
+tests = ElementTree.parse(sys.argv[1]).getroot().findall("testcase")
+if len(tests) < 11 or any(t.get("status") != "run" or t.find("skipped") is not None for t in tests):
+    sys.exit("The release requires all native checks, including the HIP cases.")
+PY
+fi
 pkg="$stage/$name"
 cmake --install "$build" --prefix "$pkg"
 git archive "$rev" LICENSE terminal/strata.py terminal/setup.py terminal/requirements.txt \
     terminal/serve terminal/strata_cli terminal/strata_control terminal/data terminal/tools \
     tools/tiercel/glimmer.py tools/tiercel/glimmer_check.py tools/tiercel/glimmer_http_check.py \
-    tools/tiercel/glimmer_weights.py tools/tiercel/glimmer_weights.json docs/MUSE_GLIMMER.md \
+    tools/tiercel/glimmer_weights.py tools/tiercel/glimmer_weights.json tools/tiercel/glimmer_report.py \
+    docs/MUSE_GLIMMER.md \
     "$proof" 'engine/third_party/*/LICENSE' 'engine/third_party/*/NOTICE.md' | tar --no-same-permissions -xf - -C "$pkg"
 (
     cd "$pkg"
@@ -45,8 +62,12 @@ build = {"source": sys.argv[1], "binary_sha256": hashlib.sha256(exe.read_bytes()
          "checkpoints": "tools/tiercel/glimmer_weights.json"}
 pathlib.Path("BUILD.json").write_text(json.dumps(build, indent=2) + "\n")
 PY
+    if $publish; then
+        python3 tools/tiercel/glimmer_report.py --package
+    fi
     find . -type d -exec chmod 0755 {} +
-    find . -type f -exec chmod a+r,u+w,go-w {} +
+    find . -type f -perm /111 -exec chmod 0755 {} +
+    find . -type f ! -perm /111 -exec chmod 0644 {} +
     find . -type f ! -path ./SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > SHA256SUMS
     chmod 0644 SHA256SUMS
     sha256sum --quiet --check SHA256SUMS
