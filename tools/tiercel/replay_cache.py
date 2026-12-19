@@ -1,12 +1,14 @@
-"""Alternate two synthetic conversations against a running Strata Control profile.
+"""Replay synthetic conversations against a running Strata Control profile.
 
-The large fixture needs a 181K context. The first pair can take several minutes.
+The default fixture needs a 181K context. The short-job burst needs a 40K context. The first pair can take several minutes.
 Run on an idle server. This client never changes the profile or restarts Strata.
 """
 import argparse
 import hashlib
 import ipaddress
 import json
+import random
+import runpy
 from pathlib import Path
 import time
 import urllib.request
@@ -58,6 +60,100 @@ def measure(stream, code, start):
                 answer_sha256=hashlib.sha256(answer.encode()).hexdigest())
 
 
+def manifest(label, rows, code):
+    rng = random.Random(384 + ord(label))
+    lines = "".join(
+        "Lot %04d Zone %02d ETA %02d Capacity %04d.\n" % (i, rng.randrange(90), rng.randrange(50), rng.randrange(8000))
+        for i in range(rows)
+    )
+    return [
+        {"role": "system", "content": f"You track synthetic shipment batch {label}. Answer only with its numeric code."},
+        {"role": "user", "content": f"Batch {label} code {code}.\n{lines}\nReturn just the numeric batch code from the first line."},
+    ]
+
+
+def report(title, response, body, elapsed, **extra):
+    t, usage = response["timings"], response["usage"]
+    cached, read = t["cache_n"], t["prompt_n"]
+    if min(cached, read) < 0 or read + cached != usage["prompt_tokens"]:
+        raise RuntimeError(f"Inconsistent prompt accounting on {title}")
+    row = dict(spec=title, prompt_tokens=usage["prompt_tokens"], cached=cached, fresh=read,
+               seconds=round(elapsed, 5), payload_sha256=hashlib.sha256(body).hexdigest(), **extra)
+    print(json.dumps(row), flush=True)
+    return row
+
+
+def burst(model, post, max_fresh):
+    """Exceed four slots with short jobs, revisit the original, then edit its first line."""
+    def send(title, messages, expected):
+        body = json.dumps(dict(model=model, messages=messages, max_tokens=512, temperature=0, seed=41,
+                               stream=False, reasoning_effort="high"), sort_keys=True).encode()
+        begin = time.perf_counter()
+        response = post(body)
+        elapsed = time.perf_counter() - begin
+        choice = response["choices"][0]
+        message = choice["message"]
+        if choice["finish_reason"] != "stop" or (message.get("content") or "").strip() != expected or message.get("tool_calls"):
+            raise RuntimeError(f"Incorrect or incomplete answer on {title}")
+        row = report(title, response, body, elapsed)
+        if title == "return-A" and max_fresh is not None and row["fresh"] > max_fresh:
+            raise RuntimeError("Return exceeded the fresh-token budget")
+        if title == "edited-A" and row["cached"] >= 1024:
+            raise RuntimeError("Edited reference reused a checkpoint beyond the edit")
+        return message
+
+    chat = manifest("A", 1700, "59318")
+    answer = send("long-A", chat, "59318")
+    for i, key in enumerate("MNOPQ"):
+        code = str(24193 + i * 27)
+        send(f"side-{key}", manifest(key, 110, code), code)
+    follow = chat + [answer, {"role": "user", "content": "What was the same original shipment code? Only the number."}]
+    send("return-A", follow, "59318")
+    send("edited-A", manifest("A", 1700, "70591"), "70591")
+
+
+def short_prompts(model, turn):
+    # Use the same three versions and 18 expected paths as PR #10061.
+    source = Path(__file__).resolve().parents[2] / "terminal/tools/check_short_prefix.py"
+    queries = runpy.run_path(str(source))["queries"]
+    schema = dict(type="object", properties={"path": {"type": "string"}}, required=["path"], additionalProperties=False)
+    tool = dict(type="function", function=dict(name="read", description="Read a file relative to this project.", parameters=schema))
+    last = None
+    for messages, expected in queries():
+        if turn == "previous":
+            # Qwen4's existing tail-role checkpoint already covers a varying final user.
+            target = messages[1]["content"].split("module ")[1].strip(".")
+            messages = [
+                dict(role="system", content="Use the registry in the first user message. Call the read tool exactly once with the path "
+                                            "for the module selected in your previous answer. Do not select any other module."),
+                dict(role="user", content="Here is the registry. Choose a module.\n" + messages[0]["content"].split("\n", 1)[1]),
+                dict(role="assistant", content=f"I selected module {target}."),
+                dict(role="user", content="Please read the source of the module you selected."),
+            ]
+        shared = messages[1 if turn == "previous" else 0]
+        body = dict(model=model, messages=messages, temperature=0, seed=41, reasoning_effort="high", tools=[tool],
+                    max_tokens=1024, stream=False)
+        yield json.dumps(body, sort_keys=True).encode(), expected, shared == last
+        last = shared
+
+
+def tool_branches(model, post, turn, max_fresh):
+    """Check proposed calls only. Never read a requested file."""
+    for i, (body, expected, warm) in enumerate(short_prompts(model, turn)):
+        begin = time.perf_counter()
+        response = post(body)
+        elapsed = time.perf_counter() - begin
+        choice = response["choices"][0]
+        calls = choice["message"].get("tool_calls") or []
+        fn = calls[0]["function"] if len(calls) == 1 else {}
+        if (choice["finish_reason"] != "tool_calls" or fn.get("name") != "read"
+                or json.loads(fn["arguments"]) != {"path": expected}):
+            raise RuntimeError(f"Incorrect proposed tool call on {turn} turn {i}")
+        row = report(f"{turn}-{i}", response, body, elapsed, warm=warm)
+        if warm and max_fresh is not None and row["fresh"] > max_fresh:
+            raise RuntimeError("Tool follow-up exceeded the fresh-token budget")
+
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args):
         return None
@@ -66,7 +162,10 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("profile", type=Path, help="Trusted local Control profile.json")
-    parser.add_argument("--visits", nargs="+", type=int, choices=range(3), default=[0, 1, 2],
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--short-turns", choices=["last", "previous"], help="Vary the final user or previous assistant turn")
+    mode.add_argument("--burst", action="store_true", help="One long thread, five short jobs, return, then edit")
+    mode.add_argument("--visits", nargs="+", type=int, choices=range(3), default=[0, 1, 2],
                         help="0 starts cold with an empty engine. 1 and 2 continue the same two conversations.")
     parser.add_argument("--max-fresh-on-return", type=int, help="Fail when a follow-up reads more tokens than this")
     args = parser.parse_args()
@@ -78,6 +177,16 @@ def main():
     if cfg.get("api_key"):
         headers["Authorization"] = "Bearer " + cfg["api_key"]
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+    if args.burst or args.short_turns:
+        def post(body):
+            request = urllib.request.Request(url, data=body, headers=headers)
+            with opener.open(request, timeout=420) as response:
+                return json.load(response)
+        if args.burst:
+            burst(cfg["model_name"], post, args.max_fresh_on_return)
+        else:
+            tool_branches(cfg["model_name"], post, args.short_turns, args.max_fresh_on_return)
+        return
     for visit in args.visits:
         for code, size in THREADS:
             body = payload(cfg["model_name"], code, size, visit)
