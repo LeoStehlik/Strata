@@ -115,9 +115,7 @@ class NewEngine(unittest.TestCase):
         with on_engine(NEW):
             self.assertTrue(q4.parallel_offered("Compact", "hip"))
             self.assertEqual(q4.parallel_args(4, "Compact", "hip"), ["--parallel", "4"])
-            # The flag belongs to q4-lite. Halo can now default to the main engine.
-            self.assertEqual(q4.ram_reserve_args("Compact", "hip", 4096, env={q4.QWEN4_ON_MAIN_ENV: "0"}), ["--ram-reserve-mib", "4096"])
-            self.assertEqual(q4.ram_reserve_args("Compact", "hip", 4096, env={q4.QWEN4_ON_MAIN_ENV: "1"}), [])
+            self.assertEqual(q4.ram_reserve_args("Compact", "hip", 4096), ["--ram-reserve-mib", "4096"])
             self.assertEqual(qwen4_fit.max_context_for("Compact"), 1048576)
             for quant in q4.METAL_NEW_ENGINE_QUANTS:
                 self.assertIn(quant, q4.offered_builds("metal"))
@@ -134,9 +132,7 @@ class NewEngine(unittest.TestCase):
     def test_a_table_flag_still_turns_a_feature_on_for_a_development_engine(self):
         with on_engine("0.1.74"), mock.patch.dict(q4.STRATA_BUILD_FLAG_READY, {"parallel": True, "ram_reserve": True}):
             self.assertEqual(q4.parallel_args(4, "Compact", "hip"), ["--parallel", "4"])
-            # The flag belongs to q4-lite. Halo can now default to the main engine.
-            self.assertEqual(q4.ram_reserve_args("Compact", "hip", 4096, env={q4.QWEN4_ON_MAIN_ENV: "0"}), ["--ram-reserve-mib", "4096"])
-            self.assertEqual(q4.ram_reserve_args("Compact", "hip", 4096, env={q4.QWEN4_ON_MAIN_ENV: "1"}), [])
+            self.assertEqual(q4.ram_reserve_args("Compact", "hip", 4096), ["--ram-reserve-mib", "4096"])
 
     def test_the_tables_are_off_for_the_released_engines(self):
         self.assertFalse(q4.STRATA_BUILD_FLAG_READY["parallel"])

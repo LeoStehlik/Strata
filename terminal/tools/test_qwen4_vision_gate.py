@@ -51,8 +51,7 @@ class VisionGate(unittest.TestCase):
             with on_engine(version):
                 self.assertFalse(q4.strata_vision_ready(), version)
                 for build in q4.BUILDS:
-                    self.assertFalse(q4.vision_ready(build, "hip", env={q4.QWEN4_ON_MAIN_ENV: "0"}), (version, build))
-                    self.assertTrue(q4.vision_ready(build, "hip", env={q4.QWEN4_ON_MAIN_ENV: "1"}), (version, build))
+                    self.assertFalse(q4.vision_ready(build, "hip"), (version, build))          # AMD: the standalone host (one engine, owner 2026-12-14: the only backend that still has it)
                     self.assertTrue(q4.vision_ready(build, "cuda"), (version, build))          # NVIDIA: the main route reads pictures with strata-vision, whatever the old engine says
                 args = q4.engine_args("/m/Compact.strata", ple="/m/ple.gguf", vision="/m/Vision.strata", ctx=32768, backend="hip")
                 self.assertNotIn("--vision", args, version)
