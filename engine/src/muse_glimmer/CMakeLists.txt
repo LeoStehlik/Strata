@@ -84,6 +84,10 @@ if(BUILD_TESTING)
   add_library(strata_muse_reference STATIC "${m}/reference.cpp" "${m}/vision/reference.cpp")
   target_compile_options(strata_muse_reference PRIVATE -O3 -mavx2 -mfma -mf16c)
   target_link_libraries(strata_muse_reference PUBLIC strata_muse_model OpenMP::OpenMP_CXX)
+  # Full-model numerical comparison against the separate CPU implementation.
+  # Build on demand only, since it requires the real 30B model to run.
+  add_executable(muse_gpu_probe EXCLUDE_FROM_ALL "${m}/tests/gpu_probe.cpp")
+  target_link_libraries(muse_gpu_probe PRIVATE strata_muse_reference)
   foreach(name config draft_policy weights projection attention executor drafter vision_encoder)
     add_executable(muse_${name} "${m}/tests/${name}_test.cpp")
     target_link_libraries(muse_${name} PRIVATE strata_muse_reference)

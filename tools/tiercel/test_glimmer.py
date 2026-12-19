@@ -23,6 +23,25 @@ class WeightTests(unittest.TestCase):
         self.entry = {"bytes": 4, "sha256": hashlib.sha256(b"test").hexdigest()}
         self.spec = {"repo": "a/b", "revision": "123", "files": {"a": self.entry}}
 
+    def test_target_control(self):
+        import glimmer_check as checks
+        runs = [dict(label=f"{name}_t{temp}_plain", reused=0, offered=0, tokens=32,
+                     sha256="output", prompt_sha256=name)
+                for name in checks.PROMPTS for temp in (0, 0.8)]
+        control = dict(info="INFO drafter=none", binary_sha256="same", date_in_template="same",
+                       passed=True, runs=runs)
+        actual = dict(control, info="INFO drafter=dflash2", passed=False)
+        self.assertEqual(checks.compare_target(control, actual), 192)
+        for key in ("sha256", "prompt_sha256", "offered", "reused", "tokens"):
+            rows = [dict(runs[0], **{key: 1}), *runs[1:]]
+            with self.assertRaises(RuntimeError):
+                checks.compare_target(control, dict(actual, runs=rows))
+        for bad in (dict(control, passed=False), dict(control, info="INFO drafter=dflash2"),
+                    dict(control, runs=runs[1:]), dict(control, runs=runs + [runs[0]]),
+                    dict(control, binary_sha256="other")):
+            with self.assertRaises(RuntimeError):
+                checks.compare_target(bad, actual)
+
     def test_hash_manifest(self):
         manifest = json.loads(weights.MANIFEST.read_text())
         self.assertEqual(set(manifest), {"INT4", "INT4-assistant"})

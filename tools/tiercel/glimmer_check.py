@@ -127,7 +127,7 @@ class Worker:
             check(fresh + reused == len(ids) and 0 < len(tokens) <= count, "invalid response length")
         else:
             check(cancelled and fields[5] == "stop" and not tokens, "early STOP failed")
-        entry = dict(label=label, prompt=len(ids), fresh=fresh, reused=reused, tokens=len(tokens),
+        entry = dict(label=label, prompt=len(ids), prompt_sha256=digest(ids), fresh=fresh, reused=reused, tokens=len(tokens),
                      ttft_s=ttft, wall_s=wall, prompt_ms=read, decode_ms=decode, finish=fields[5],
                      accepted=int(fields[6]), offered=int(fields[7]), sha256=digest(tokens),
                      prefill_tps=round(fresh * 1000 / read, 2) if fresh and read else None,
@@ -136,6 +136,27 @@ class Worker:
         print(label, f"fresh={fresh} cached={reused} tokens={len(tokens)} "
                      f"decode={entry['decode_tps']} tok/s first={ttft}s", flush=True)
         return tokens, reused
+
+
+def compare_target(reference, trial):
+    """For each workload, require the same IDs in a separate target-only process."""
+    check(reference["passed"] and "drafter=none" in reference["info"].split(), "invalid target-only control")
+    check(reference["binary_sha256"] == trial["binary_sha256"], "control used a different binary")
+    check(reference["date_in_template"] == trial["date_in_template"], "control used a different template date")
+    count = 0
+    for name in PROMPTS:
+        for temp in (0, 0.8):
+            label = f"{name}_t{temp}_plain"
+            def select(report):
+                matches = [row for row in report["runs"] if row["label"] == label]
+                check(len(matches) == 1, f"missing or duplicate {label} control")
+                row = matches[0]
+                check(row["tokens"] and not row["reused"] and not row["offered"], f"invalid {label} control")
+                return row["prompt_sha256"], row["tokens"], row["sha256"]
+            base, actual = select(reference), select(trial)
+            check(base == actual, f"{label} differs when the assistant is loaded")
+            count += actual[1]
+    return count
 
 
 def exercise(worker, tok, template, args):
@@ -150,20 +171,32 @@ def exercise(worker, tok, template, args):
         return tok.decode([t for t in tokens if t not in g.STOP]).strip().upper()
 
     worker.run("warm_up", direct("Say hello."), 8, "cache_prompt=0")
+    if args.target_only:
+        check("drafter=none" in worker.report["info"].split(), "the target-only worker loaded a drafter")
+        prompt = direct("What is 23 times 17? Answer with only the result in digits.")
+        simple, _ = worker.run("simple", prompt, 16, "cache_prompt=0 temperature=0")
+        check(answer(simple) == "391", "multiplication failed")
     for name, prompt in PROMPTS.items():
         ids = direct(prompt)
         for temp in (0, 0.8):
             pair = {}
             opts = f"cache_prompt=0 seed=42 temperature={temp} top_p=0.95 top_k=64"
-            for draft in (int(temp > 0), int(temp == 0)):
+            for draft in ((0,) if args.target_only else (int(temp > 0), int(temp == 0))):
                 label = f"{name}_t{temp}_{'draft' if draft else 'plain'}"
                 out, reused = worker.run(label, ids, args.tokens, f"{opts} dflash2={draft}")
                 check(not reused, f"{label} unexpectedly warm")
                 check((worker.report["runs"][-1]["offered"] > 0) == bool(draft), "draft switch ignored")
                 pair[draft] = out
+            if args.target_only:
+                continue
             check(pair[0] == pair[1], f"{name} t={temp} first different token ID at " +
                   str(next((i for i, (a, b) in enumerate(zip(pair[0], pair[1])) if a != b),
                            min(len(pair[0]), len(pair[1])))))
+    if args.target_only:
+        return
+    if args.control:
+        reference = json.loads(args.control.read_text(encoding="utf-8"))
+        worker.report["matched_target_tokens"] = compare_target(reference, worker.report)
     # Reuse a prompt substantially longer than the 2,048-token sliding window.
     filler = tok.encode(" Grey stone and a quiet sea.", parse_special=False)
     def document(code):
@@ -199,13 +232,18 @@ def exercise(worker, tok, template, args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", type=Path, required=True)
-    parser.add_argument("--draft", type=Path, required=True)
+    choice = parser.add_mutually_exclusive_group(required=True)
+    choice.add_argument("--draft", type=Path)
+    choice.add_argument("--target-only", action="store_true", help="run a separate control without loading the assistant")
+    parser.add_argument("--control", type=Path, help="compare against a successful --target-only JSON report")
     parser.add_argument("--exe", type=Path, default=DEFAULT_EXE)
     parser.add_argument("--out", type=Path)
     parser.add_argument("--fixtures", type=Path)
     parser.add_argument("--tokens", type=int, default=256)
     parser.add_argument("--prefill", type=int, default=8192)
     args = parser.parse_args()
+    if args.control and (args.target_only or args.out and args.control.resolve() == args.out.resolve()):
+        parser.error("use --control with --draft and a separate output file")
     if not (16 <= args.tokens <= 4096 and 4096 <= args.prefill <= 130000):
         parser.error("select 16..4096 generated tokens and a 4096..130000 token prefill")
     tok = g.tokenizer(args.model)
@@ -215,8 +253,10 @@ def main():
     try:
         if args.fixtures:
             report["fixtures"] = fixtures(args.fixtures, tok, template)
-        with Worker([str(args.exe.resolve()), "--serve", "--model", str(args.model),
-                     "--dflash-model", str(args.draft), "--vision"], report) as worker:
+        command = [str(args.exe.resolve()), "--serve", "--model", str(args.model), "--vision"]
+        if args.draft:
+            command.extend(["--dflash-model", str(args.draft)])
+        with Worker(command, report) as worker:
             exercise(worker, tok, template, args)
         report["passed"] = True
     finally:

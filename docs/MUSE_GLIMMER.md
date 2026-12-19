@@ -92,10 +92,23 @@ The native check starts its own worker, so run it with the Glimmer server stoppe
 
 ```bash
 python tools/tiercel/glimmer_check.py --model "$WEIGHTS/INT4" \
-  --draft "$WEIGHTS/INT4-assistant" --tokens 256 --prefill 8192 --out native.json
+  --target-only --tokens 400 --out target.json
+python tools/tiercel/glimmer_check.py --model "$WEIGHTS/INT4" \
+  --draft "$WEIGHTS/INT4-assistant" --control target.json \
+  --tokens 400 --prefill 8192 --out native.json
 ```
 
-With the server running, use this second check from a shell with the same API key. It checks authentication, chat streaming, named and automatic tool calls, the result turn and Anthropic Messages. If vision is enabled, it sends two equal-size images with different pixels and then revisits the first. Its first-content times include the model’s reasoning.
+The first invocation loads only the target. The second requires matching prompt and output token hashes from that separate process in addition to its own draft-on and draft-off pairs. To check only the second process, omit `--control target.json`.
+
+A source checkout can also compare GPU prefill and single-token decode against the pinned model implementation’s CPU reference. Stop the server first. This diagnostic loads the real weights without the worker’s RAM guard. It prints top-1 agreement and KL divergence for the quantized reference, followed by additional precision controls.
+
+```bash
+cmake --build build-glimmer --target muse_gpu_probe
+printf '%s\n' '200000 200022 1556 200023 11746 5900 290 2182 2543 26 2473 373 220 1504 4332 220 1087 43 10505 517 1809 290 1289 310 19116 26 200008 200022 140680 328 76976 200023' > oracle.tokens
+OMP_NUM_THREADS=6 build-glimmer/src/muse_glimmer/muse_gpu_probe "$WEIGHTS/INT4" oracle.tokens check
+```
+
+With the server running, use the HTTP check from a shell with the same API key. It checks authentication, chat streaming, named and automatic tool calls, the result turn and Anthropic Messages. If vision is enabled, it sends two equal-size images with different pixels and then revisits the first. Its first-content times include the model’s reasoning.
 
 ```bash
 python tools/tiercel/glimmer_http_check.py --port 18261 --out http.json
