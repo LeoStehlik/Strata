@@ -6694,7 +6694,8 @@ class Service:
             parser = self.parser_cls(thinking=thinking, tools=None, stream_tools=True, recover=False,
                                      declared_only=True, deferred=False, parse_tools=False)
         else:
-            parser = self.parser_cls(thinking=thinking, tools=with_history_tools(tools, sampling), stream_tools=True,
+            offered = tools if self.family == muse_glimmer.ARCH else with_history_tools(tools, sampling)
+            parser = self.parser_cls(thinking=thinking, tools=offered, stream_tools=True,
                                      recover=self.tool_call_recovery, declared_only=declared_only,
                                      deferred=deferred or self.undeclared_tool_calls == "call")   # #4622: opt-in, as for a deferred tool
         channel_ids = muse_glimmer.CONTROL if self.family == muse_glimmer.ARCH else None
@@ -6764,7 +6765,8 @@ class Service:
         if emb and img_keys:
             sampling = {**(sampling or {}), "strata_img_keys": img_keys}   # #2228: sent beside the embeddings file
         if self.family == muse_glimmer.ARCH:
-            sampling = {**(sampling or {}), "_muse_images": getattr(self.embeddings, "muse", ())}
+            sampling = {**(sampling or {}), "_muse_images": getattr(self.embeddings, "muse", ()),
+                        "_muse_headers": muse_glimmer.tool_headers(self.tok, tools, parse_tools)}
             self.embeddings.muse = ()
         hy4_images = getattr(self.embeddings, "hy4", None)                 # Hy4-Flash: the picture files of this request (kept until drop_embeddings)
         if hy4_images:

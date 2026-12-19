@@ -83,6 +83,7 @@ struct Request {
     float repeat = 1, frequency = 0, presence = 0;
     std::size_t penalty_window = 64;
     std::vector<std::string> images;
+    std::vector<std::vector<std::int32_t>> headers;
 
     static Request parse(const std::string &line, std::uint32_t context, std::int32_t vocab) {
         Request r;
@@ -90,17 +91,24 @@ struct Request {
         std::string word, length;
         if (!(input >> word >> length) || word != "GEN") throw std::invalid_argument("expected GEN");
         r.max_new = number(length, 0u, context, "max_new");
+        std::size_t header_tokens = 0;
         while (input >> word) {
             auto equal = word.find('=');
-            if (equal == std::string::npos) {
+            if (equal == std::string::npos || word.starts_with("header=")) {
+                const bool header = equal != std::string::npos;
+                auto &ids = header ? r.headers.emplace_back() : r.ids;
                 std::string_view text(word);
+                if (header) text.remove_prefix(equal + 1);
                 for (;;) {
                     auto comma = text.find(',');
-                    r.ids.push_back(number(text.substr(0, comma), 0, vocab - 1, "token id"));
-                    if (r.ids.size() > context) throw std::invalid_argument("prompt exceeds context");
+                    ids.push_back(number(text.substr(0, comma), 0, vocab - 1, "token id"));
+                    if (header && (++header_tokens > 262144 || ids.size() > 4096))
+                        throw std::invalid_argument("tool headers exceed limit");
+                    if (!header && ids.size() > context) throw std::invalid_argument("prompt exceeds context");
                     if (comma == std::string::npos) break;
                     text.remove_prefix(comma + 1);
                 }
+                if (header) continue;
                 if (input >> word) throw std::invalid_argument("trailing GEN fields");
                 break;
             }

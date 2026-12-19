@@ -2,6 +2,7 @@
 
 #include "prefix.hpp"
 #include "protocol.hpp"
+#include "headers.hpp"
 #include "draft_policy.hpp"
 #include <optional>
 #include <unordered_map>
@@ -20,8 +21,8 @@ class Decoder {
     // Target sampling is authoritative for every emitted token. The draft
     // policy can ignore penalties without changing results, only acceptance.
     std::int32_t sample(const Request &r, const Ids &history, const mg::Session &session,
-                        gufo::sampling::SamplerState &sampler) {
-        if (r.repeat == 1 && r.presence == 0 && r.frequency == 0) return sampler.Sample(session.logits);
+                        gufo::sampling::SamplerState &sampler, HeaderChoices &headers) {
+        if (r.repeat == 1 && r.presence == 0 && r.frequency == 0) return headers.sample(session.logits, sampler);
         adjusted_ = session.logits;
         std::unordered_map<std::int32_t, int> counts;
         const auto start = history.size() - std::min(history.size(), r.penalty_window);
@@ -30,7 +31,7 @@ class Decoder {
             float &v = adjusted_.at(id);
             v = (v < 0 ? v * r.repeat : v / r.repeat) - r.presence - count * r.frequency;
         }
-        return sampler.Sample(adjusted_);
+        return headers.sample(adjusted_, sampler);
     }
 
 public:
@@ -41,7 +42,9 @@ public:
         auto &calibration = cfg.temperature > 0 ? sampled_ : greedy_;
         mg::DraftBackoff backoff;
         Decoded stats;
+        HeaderChoices headers(r.headers, history);
         auto emit = [&](std::int32_t token) {
+            headers.advance(token);
             std::cout << "T " << token << '\n' << std::flush;
             ++stats.count;
             if (token == 200001 || token == 200008) {
@@ -53,7 +56,7 @@ public:
         std::optional<std::int32_t> pending;
         while (stats.count < r.max_new) {
             if (commands.cancelled()) { stats.finish = "stop"; break; }
-            const auto anchor = pending ? *pending : sample(r, history, s, sampler);
+            const auto anchor = pending ? *pending : sample(r, history, s, sampler, headers);
             pending.reset();
             if (!emit(anchor)) break;
             const auto room = std::min<std::size_t>(mg::Engine::kMaxDrafts, r.max_new - stats.count);
@@ -81,7 +84,7 @@ public:
             history.push_back(anchor);
             std::size_t kept = 1;
             for (std::size_t i = 1; i < batch.size(); ++i) {
-                const auto token = sample(r, history, s, sampler);
+                const auto token = sample(r, history, s, sampler, headers);
                 const bool ok = token == batch[i];
                 calibration.Observe(chain.confidence[i - 1], ok);
                 if (!ok) { pending = token; break; }

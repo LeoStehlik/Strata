@@ -34,6 +34,31 @@ def parse(text, reason="stop", **kwargs):
 
 
 class GlimmerProtocolTests(unittest.TestCase):
+    def test_header_paths_bind_recipient_and_function(self):
+        class TestTok:
+            def encode(self, text, parse_special):
+                assert parse_special
+                return list(text.encode())
+
+        def paths(tools, parse=True):
+            rows = g.tool_headers(TestTok(), tools, parse)
+            wire = g.sampling_keys({"_muse_images": (), "_muse_headers": rows})
+            self.assertEqual(wire.count(" header="), len(rows))
+            return [bytes(map(int, row.split(","))).decode() for row in rows]
+
+        tools = [{"function": {"name": "read"}}, {"name": "read_file"}, TOOL]
+        actual = paths(tools)
+        self.assertEqual(len(actual), 9)
+        self.assertIn("assistant" + OPEN, actual)
+        self.assertIn("assistant" + OPEN.replace("to=lookup", "to=tool"), actual)
+        self.assertFalse(any("read.read" in path for path in actual))
+        self.assertTrue(all('name="read"' in p for p in actual if p.startswith("assistant to=read<")))
+        self.assertEqual(paths([], True), [])
+        self.assertEqual(len(paths(tools, False)), 3)
+        p, events = parse(OPEN.replace("lookup", "lookup.lookup") + BODY + END)
+        self.assertEqual(p.unread, 1)
+        self.assertFalse(events)
+
     def test_rollover(self):
         msg = (" to=self<|message|>private<|eom|><|start|>assistant to=commentary<|message|>checking"
                "<|eom|><|start|>assistant to=user<|message|>OK")

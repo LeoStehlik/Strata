@@ -140,6 +140,20 @@ def exercise(client):
                             "content": json.dumps({"catalogue_code": code})}]
         text, calls, row = client.send(name + "_result", history, tools=[tool])
         expect(text == code and not calls, "the tool result did not reach the answer")
+    # The model once tried to call read.read in OpenCode. Supply two real
+    # options and exercise both recipient selection and a forced ATEM opener.
+    actions = [{"type": "function", "function": {"name": name, "description": desc,
+                "parameters": {"type": "object", "properties": {"filePath": {"type": "string"}},
+                               "required": ["filePath"], "additionalProperties": False}}}
+               for name, desc in (("read", "Read a file."), ("edit", "Edit a file."))]
+    for mode in ("auto", "required"):
+        _, calls, row = client.send("choose_read_" + mode,
+                                    user("Use the read tool on inventory.py using exactly this relative name. Do not edit."),
+                                    tools=actions, tool_choice=mode)
+        expect(row["finish"] == "tool_calls" and len(calls) == 1, "expected exactly one file tool call")
+        f = calls[0]["function"]
+        expect(f["name"] == "read" and json.loads(f["arguments"]) == {"filePath": "inventory.py"},
+               "wrong file action or arguments")
     text, _, row = client.send("messages", user("Reply with only the word HORIZON."), path="/v1/messages")
     expect(text == "HORIZON" and row["prompt_tokens"] > 1, "Anthropic Messages response differs")
     if meta["images"]:

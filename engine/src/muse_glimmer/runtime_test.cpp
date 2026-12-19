@@ -13,7 +13,43 @@ template<class Fn> void must_reject(Fn fn) {
     CHECK(false);
 }
 
+static void test_headers() {
+    // Abstract tokens for assistant, to=, read, and a competing ".read"
+    // suffix. The XML opener that follows must name the same tool.
+    const auto request = Request::parse(
+        "GEN 3 header=1,2,3,4,5,3 header=1,2,6,4,5,6 header=1,2,7,4 200022,1,2", 64, 202048);
+    HeaderChoices choices(request.headers, request.ids);
+    gufo::sampling::SamplerState greedy({});
+    std::vector<float> logits(9);
+    logits[3] = 4;
+    logits[6] = 3;
+    logits[8] = 10;
+    auto emit = [&](int expected) {
+        CHECK(choices.sample(logits, greedy) == expected);
+        choices.advance(expected);
+    };
+    emit(3);
+    emit(4);  // highest raw logit would append ".read"
+    emit(5);
+    logits[6] = 9;
+    emit(3);  // cannot switch tools between the recipient and the tag
+    CHECK(!choices.active());
+    emit(8);  // argument values are free
+    choices.advance(200022);
+    emit(1); emit(2); emit(6);
+    HeaderChoices partial(request.headers, Ids{200022, 1, 2, 6, 4, 5});
+    CHECK(partial.sample(logits, greedy) == 6);
+    HeaderChoices done(request.headers, Ids{200022, 1, 2, 7, 4});
+    CHECK(!done.active());
+    HeaderChoices no_tools({}, request.ids);
+    CHECK(no_tools.sample(logits, greedy) == 8);
+    must_reject([] { HeaderChoices bad({{1, 2}, {1, 2, 3}}, Ids{}); });
+    must_reject([] { Request::parse("GEN 1 header=9, 1", 10, 32); });
+    must_reject([] { Request::parse("GEN 1 header=33 1", 10, 32); });
+}
+
 static void test_input() {
+    test_headers();
     for (auto line : {"GEN 1 -1", "GEN 1 32", "GEN 1 1,", "GEN 1 1,2 more",
                       "GEN -1 1", "GEN 1 temperature=nan 1", "GEN 1 bad=1 1",
                       "GEN 9 2,1", "GEN 0 1", "GEN 1 prefill=1 1", "GEN 1 5\nQUIT"})

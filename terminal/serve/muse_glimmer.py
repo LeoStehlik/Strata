@@ -267,6 +267,31 @@ def pictures(ids, sources, load, cancel=None):
     return out, tuple(frames)
 
 
+def tool_headers(tok, tools, parse_tools=True):
+    """The native template repeats a tool's name in its recipient and invoke tag.
+
+    Only the declared name or the template's generic 'tool' can introduce
+    a call. A name from a previous turn cannot revive a disabled tool.
+    """
+    if not tools:
+        return ()
+    paths = ["assistant to=" + name + "<|message|>" for name in ("self", "user", "commentary")]
+    names = {t.get("function", t)["name"] for t in tools} if parse_tools else set()
+    for name in sorted(names):
+        if not valid_name(name):
+            raise ValueError("invalid or reserved Glimmer tool name")
+        call = f'<|message|><atem:function_calls>\n<atem:invoke name="{name}">\n'
+        paths.extend(("assistant to=" + name + call, "assistant to=tool" + call))
+    headers, count = [], 0
+    for path in paths:
+        ids = tok.encode(path, parse_special=True)
+        count += len(ids)
+        if count > 262144 or len(ids) > 4096:
+            raise ValueError("Glimmer tool headers exceed the per-request limit")
+        headers.append(",".join(map(str, ids)))
+    return tuple(headers)
+
+
 def sampling_keys(sampling):
     # The server supplies a tuple of encoded frames. HTTP JSON cannot set this flag.
     keys = []
@@ -283,5 +308,6 @@ def sampling_keys(sampling):
             if key == "penalty_last_n" and value <= 0:
                 value = 64
             keys.append(f" {key}={value}")
+    keys.extend(" header=" + row for row in sampling.get("_muse_headers", ()))
     keys.extend(" image=" + frame for frame in sampling["_muse_images"])
     return "".join(keys)

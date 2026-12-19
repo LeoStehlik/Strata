@@ -126,7 +126,9 @@ OMP_NUM_THREADS=6 build-glimmer/src/muse_glimmer/muse_numerics \
   "$WEIGHTS/INT4" "$WEIGHTS/INT4-assistant" python.ids
 ```
 
-With the server running, use the HTTP check from a shell with the same API key. It checks authentication, chat streaming, named and automatic tool calls, the result turn and Anthropic Messages. If vision is enabled, it sends two equal-size images with different pixels and then revisits the first. Its first-content times include the model’s reasoning.
+When a request offers tools, Strata restricts the recipient and the ATEM function name to matching headers built from that turn’s declarations. The generic `tool` recipient can select a declared function. An old call in the history grants no permission on the next turn. Arguments still come from the model. The client must check permissions before executing a call.
+
+With the server running, use the HTTP check from a shell with the same API key. It checks authentication, chat streaming, named and automatic tool calls, the result turn, a choice between two file tools and Anthropic Messages. If vision is enabled, it sends two equal-size images with different pixels and then revisits the first. Its first-content times include the model’s reasoning.
 
 ```bash
 python tools/tiercel/glimmer_http_check.py --port 18261 --out http.json --long-reuse
