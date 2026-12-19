@@ -108,6 +108,24 @@ printf '%s\n' '200000 200022 1556 200023 11746 5900 290 2182 2543 26 2473 373 22
 OMP_NUM_THREADS=6 build-glimmer/src/muse_glimmer/muse_gpu_probe "$WEIGHTS/INT4" oracle.tokens check
 ```
 
+The optional `muse_numerics` target compares **every FP32 output logit** for the same fixed input under nine alternative GPU execution paths. The control is single-token decode without the assistant. It returns an error on the first batch width with a difference. It separately reports the CPU reference’s top-token agreement, KL divergence and perplexity. Small arithmetic differences can change the INT8 activation rounding, so CPU and GPU equality is not assumed. This probe needs 42 GiB available to start.
+
+```bash
+cmake --build build-glimmer --target muse_numerics
+PYTHONPATH=tools/tiercel python - <<'PY'
+from pathlib import Path
+import glimmer_check as check
+import os
+tok = check.g.tokenizer(Path(os.environ["WEIGHTS"]) / "INT4")
+source = Path(check.__file__).read_text(encoding="utf-8")
+ids = tok.encode(source[source.index("def check("):], parse_special=False)[:256]
+print(check.digest(ids))
+Path("python.ids").write_text(" ".join(map(str, ids)) + "\n")
+PY
+OMP_NUM_THREADS=6 build-glimmer/src/muse_glimmer/muse_numerics \
+  "$WEIGHTS/INT4" "$WEIGHTS/INT4-assistant" python.ids
+```
+
 With the server running, use the HTTP check from a shell with the same API key. It checks authentication, chat streaming, named and automatic tool calls, the result turn and Anthropic Messages. If vision is enabled, it sends two equal-size images with different pixels and then revisits the first. Its first-content times include the model’s reasoning.
 
 ```bash
