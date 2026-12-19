@@ -1,8 +1,40 @@
 # Muse Glimmer 1.5 on Skeptikal Techie Strata
 
-**Experimental Linux build for AMD Strix Halo, gfx1151.** This is a separate model family on the fork’s v0.2.34 base. The two published Qwen archives predate this work. Choose this build only for the official packed INT4 Glimmer 1.5 30B checkpoint.
+**Experimental Linux x86-64 build for the Radeon 8060S (gfx1151).** This preview runs Meta’s Muse Glimmer 1.5 30B INT4 on Skeptikal Techie Strata v0.2.34. It uses its own worker, separate from the Qwen downloads. I tested it on a Ryzen AI Max+ 395 with 128 GB of unified memory.
 
-The first hardware report, raw results and two small OpenCode exercises live in `docs/bench-results/2026-12-19-glimmer-gfx1151/` in both the checkout and the packaged archive.
+[Download the preview](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151) · [Hardware results and raw data](https://github.com/LeoStehlik/Strata/tree/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151/docs/bench-results/2026-12-19-glimmer-gfx1151) · [Two small OpenCode exercises](https://github.com/LeoStehlik/Strata/tree/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151/docs/bench-results/2026-12-19-glimmer-gfx1151/opencode)
+
+## Install the Linux binary
+
+The archive contains the HIP worker, Strata server, launcher, benchmark data, checksums and third-party notices. The model weights and ROCm runtime are separate downloads. If you have extracted the archive, start at step 2.
+
+1. In a new directory, fetch and verify the archive. The last line checks the binary against `BUILD.json` and the recorded measurements, then recalculates the prefill and decode rates. This check needs Python only.
+
+```bash
+set -eo pipefail
+release=https://github.com/LeoStehlik/Strata/releases/download/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151
+pkg=skeptikal-strata-v0.2.34-gfx1151-glimmer-1.5-int4
+curl -fLO "$release/$pkg.tar.gz"
+curl -fLO "$release/SHA256SUMS"
+grep -F "  $pkg.tar.gz" SHA256SUMS | sha256sum --check -
+tar -xzf "$pkg.tar.gz"
+cd "$pkg"
+sha256sum --check --quiet SHA256SUMS
+python3 tools/tiercel/glimmer_report.py --package
+```
+
+2. Use a ROCm 7 installation with `libamdhip64.so.7` and permission to access `/dev/kfd` and the render node. The executable references glibc through `GLIBC_2.38`, `GLIBCXX_3.4.32` and OpenSSL 3. Your ROCm libraries can add their own requirements. The system tested was Ubuntu 26.04.1 with ROCm 7.14.1. Set `ROCM_PATH` to your installation.
+
+```bash
+export ROCM_PATH=/opt/rocm
+export LD_LIBRARY_PATH="$ROCM_PATH/lib:$ROCM_PATH/lib/rocm_sysdeps/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+bin/strata-muse-glimmer --version
+python3.12 -m venv .venv-glimmer
+source .venv-glimmer/bin/activate
+python -m pip install -r terminal/requirements.txt
+```
+
+3. Continue at [Get the weights](#get-the-weights), then [Run locally](#run-locally). Plan for **17.8 GB** of weights with the assistant. The basic profile is text-only. Run one large model at a time on a shared-memory machine. A cold start after a model switch also drops any saved conversation prefixes.
 
 ## What runs where
 
@@ -22,9 +54,11 @@ The model and GPU kernels come from [Francesco Moca’s MIT-licensed Glimmer ext
 
 Use a Linux x86-64 machine with Radeon 8060S, a working ROCm 7 development environment, CMake 3.24 or newer, Ninja, a C++20 compiler, OpenSSL development headers, OpenMP, curl and Python 3.12. We use ROCm 7.14.1 on Tiercel. The source build takes the HIP compiler from `ROCM_PATH`. The GPU tests need access to the render node and `/dev/kfd`.
 
-From the fork root, run the following. If you have an extracted Glimmer binary archive, skip the last command and use `bin/strata-muse-glimmer` in place of `build-glimmer/strata-muse-glimmer` below. The helper scripts check both locations.
+For the source route, use this release tag to reproduce the preview. From an existing clean checkout of this fork, check out the same tag and start at `export ROCM_PATH`.
 
 ```bash
+git clone --depth 1 --branch skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151 https://github.com/LeoStehlik/Strata.git strata-glimmer
+cd strata-glimmer
 export ROCM_PATH=/opt/rocm
 export LD_LIBRARY_PATH="$ROCM_PATH/lib:$ROCM_PATH/lib/rocm_sysdeps/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 python3.12 -m venv .venv-glimmer
@@ -37,7 +71,7 @@ The build option `STRATA_MUSE_GLIMMER=ON` selects this worker alone. Normal buil
 
 ## Get the weights
 
-The download helper verifies sizes and SHA-256 digests, resumes partial downloads and refuses to replace a different existing file. Without `--download` it only verifies local files. The archive contains no weights.
+Run these commands from the extracted archive or the fork root. The helper verifies sizes and SHA-256 digests, resumes partial downloads and refuses to replace a different existing file. Without `--download` it only verifies local files. For the target alone, omit `--draft` from the downloader and `--dflash-model "$WEIGHTS/INT4-assistant"` from the inspection command.
 
 | Directory | Source | Exact bytes including metadata |
 | --- | --- | ---: |
@@ -47,7 +81,9 @@ The download helper verifies sizes and SHA-256 digests, resumes partial download
 ```bash
 export WEIGHTS="$HOME/models/muse-glimmer-1.5"
 python tools/tiercel/glimmer_weights.py "$WEIGHTS" --draft --download
-build-glimmer/strata-muse-glimmer --inspect --model "$WEIGHTS/INT4" \
+worker=bin/strata-muse-glimmer
+if [ ! -x "$worker" ]; then worker=build-glimmer/strata-muse-glimmer; fi
+"$worker" --inspect --model "$WEIGHTS/INT4" \
   --dflash-model "$WEIGHTS/INT4-assistant" --vision
 ```
 
@@ -55,15 +91,38 @@ The worker checks the model geometry, index, shapes, payload ranges and draft me
 
 ## Run locally
 
-The launcher uses `127.0.0.1:18261`, requires `STRATA_API_KEY` and runs the HTTP server in offline mode. It leaves all saved serving profiles alone. Use a fresh shell and keep the key local.
+The launcher uses `127.0.0.1:18261`, requires `STRATA_API_KEY` and runs the HTTP server in offline mode. It leaves all saved serving profiles alone. Use a fresh shell. This example keeps the key in a private local file so a second terminal can use it. If you already manage the key, export it in both shells and skip the file creation.
 
 ```bash
-export STRATA_API_KEY="$(python -c 'import secrets; print(secrets.token_hex(24))')"
+umask 077
+keydir="${XDG_RUNTIME_DIR:-$HOME/.local/state}/strata-glimmer"
+mkdir -p "$keydir"
+if [ ! -s "$keydir/api.key" ]; then
+  python -c 'import secrets; print(secrets.token_hex(32))' > "$keydir/api.key"
+fi
+export STRATA_API_KEY="$(cat "$keydir/api.key")"
 python tools/tiercel/glimmer.py --model "$WEIGHTS/INT4" \
-  --draft "$WEIGHTS/INT4-assistant" --vision
+  --draft "$WEIGHTS/INT4-assistant"
 ```
 
-Set the client base URL to `http://127.0.0.1:18261/v1` and choose `muse-glimmer-1.5-30b-int4`. Send the key as a bearer token. Omit `--draft` for the target alone, or `--vision` for text only. Send images as data URLs. This profile serves a single trusted user or team. Keep it on loopback. A bearer token controls access to the server and does not create an isolated model process for each client.
+Set the client base URL to `http://127.0.0.1:18261/v1` and choose `muse-glimmer-1.5-30b-int4`. Use the same key as a bearer token. The launcher stays in the foreground. Stop it with Ctrl+C. Omit `--draft` and its path for the target alone. Add `--vision` to enable still images sent as data URLs. This profile serves a single trusted user or team. Keep it on loopback. All clients share the worker and RAM cache.
+
+After the server reports ready, open a second terminal in the same folder. The first request should list `muse-glimmer-1.5-30b-int4`. The second streams an answer. The server may emit reasoning before visible text.
+
+```bash
+source .venv-glimmer/bin/activate
+keydir="${XDG_RUNTIME_DIR:-$HOME/.local/state}/strata-glimmer"
+export STRATA_API_KEY="$(cat "$keydir/api.key")"
+glimmer_curl() {
+  printf 'Authorization: Bearer %s\n' "$STRATA_API_KEY" | curl -fsS -H @- "$@"
+}
+glimmer_curl http://127.0.0.1:18261/v1/models
+glimmer_curl -N -H "Content-Type: application/json" \
+  -d '{"model":"muse-glimmer-1.5-30b-int4","messages":[{"role":"user","content":"What is 19 times 7? Reply with the number."}],"max_tokens":1024,"stream":true}' \
+  http://127.0.0.1:18261/v1/chat/completions
+```
+
+If a call times out before a visible answer, check prompt length, queue time and reasoning tokens separately. Restoring a saved prompt removes the cost of reading that prefix. The model still has to generate its next answer.
 
 For the regular Strata terminal, save a profile with `--plan`. This writes no key into the JSON.
 
@@ -150,4 +209,6 @@ These are RAM snapshots at completed prompt boundaries. Matching a fraction of a
 
 ## Local packaging
 
-From a clean source revision with a tested build, run `bash tools/tiercel/package-glimmer.sh build-glimmer dist`. The helper reruns the native tests, copies the installed worker, third-party notices and committed Strata files, and writes `BUILD.json` plus internal and external SHA-256 checksums. The archive requires the host ROCm runtime and Python packages. Nothing is published by this command.
+From a clean source revision with a tested build, run `bash tools/tiercel/package-glimmer.sh build-glimmer dist`. The helper reruns the native tests, copies the installed worker, third-party notices and committed Strata files, and writes `BUILD.json` plus internal and external SHA-256 checksums. For a build from this tag, `--release` as the third argument selects the public filename and requires all native checks to run and the binary to match the one in the measurements. Both modes write local files only.
+
+In a source checkout, `python3 tools/tiercel/glimmer_report.py` checks the saved JSON data. In an extracted preview, add `--package` to compare the binary as well. The report checks stored token counts and hashes. To generate your own token sequences, use the native check above.

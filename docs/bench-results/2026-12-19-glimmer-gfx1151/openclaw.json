@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-19",
+  "client": "OpenClaw 2026.12.12-beta.1",
+  "scope": "One synthetic CLI model.run via gateway. No message sent to Discord.",
+  "prompt": "For a routing check multiply 19 by 7. Respond only with the number.",
+  "response": "133",
+  "thinking": "xhigh",
+  "ok": true,
+  "capability": "model.run",
+  "transport": "gateway",
+  "model": "muse-glimmer-1.5-30b-int4",
+  "usage": {
+    "input": 206,
+    "output": 66,
+    "cacheRead": 0,
+    "total": 272
+  }
+}

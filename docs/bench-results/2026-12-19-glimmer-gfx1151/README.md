@@ -4,6 +4,10 @@ On 19 December 2026 we ran Meta’s packed INT4 30B model and its matching assis
 
 **Decision.** Keep this as an experimental third profile alongside the two Qwen builds. On the six direct-answer prompts, drafting preserved every output ID and accelerated generation. The gain varied sharply by prompt. The 19K follow-up exposed a separate cost. Glimmer reused all but 30 input tokens and still spent 43 seconds producing the requested word.
 
+## Check the numbers without a GPU
+
+From the repository root, run `python3 tools/tiercel/glimmer_report.py`. In an extracted preview, add `--package`. The latter also compares the included HIP worker with the digest in `BUILD.json` and the three native reports. The script reads only local files and uses the Python standard library. The recorded prompt and output digests let you check agreement across runs. To run fresh comparisons with your own weights and hardware, follow [the native and HTTP checks](../../MUSE_GLIMMER.md#how-to-check-it).
+
 ## Test conditions
 
 - Linux x86-64, Ubuntu 26.04.1, kernel 7.0.0-48-generic, ROCm 7.14.1, gfx1151. Single serving slot, 131,072-token context allocation, 2,048-token prefill chunks, FP16 KV, four saved prompts, 4,096 MiB cache, GDSF on, 16,384 MiB host reserve.
@@ -90,5 +94,5 @@ The [two exercises](opencode/README.md) include their provider settings, input f
 
 - All 11 Glimmer CTests passed on this machine. The sharded [Strata checks](checks.json) recorded 15,723 passes, zero failures and 297 skips. The 18 Glimmer server tests are part of that total. The eight Glimmer profile and download tests ran separately. The aggregate uses the final server rerun and earlier unchanged suites. We reran terminal-sensitive tests with a non-dumb TERM and a signal test in the foreground. Metal, CUDA and the optional external suite did not run.
 - The tokenizer matched 33 fixtures, the chat template matched 13 and the image grid matched 403. The fixtures come from the pinned model implementation.
-- No long-running soak, simultaneous decoding, video, SSD persistence or live chat routing was tested. The largest HTTP request in this run was 19,120 tokens. The configured context window is an allocation limit.
-- To decide about serving, repeat the longer comparisons with Glimmer alone, check sustained memory use, then run one frozen coding task and grade the patch. This build stays independent of the two published Qwen archives.
+- This benchmark did not cover a long-running soak, simultaneous decoding, video, SSD persistence or live chat routing. The largest HTTP request in this run was 19,120 tokens. The configured context window is an allocation limit.
+- For a sustained performance comparison, repeat the longer measurements with Glimmer alone, track host memory over time and grade a frozen coding task. A separate [local OpenClaw smoke check](openclaw.json) confirmed that an authenticated gateway request reached Glimmer and returned the expected arithmetic answer. It measures routing only. The private Discord router and credentials stay outside the release.

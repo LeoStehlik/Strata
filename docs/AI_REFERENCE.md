@@ -5,6 +5,8 @@ App, Control and engine versions differ; use the release notes and the installed
 holds the technical context behind the short [README](../README.md). Use [AI_SETUP.md](AI_SETUP.md) to install Strata for a user,
 [AGENTS.md](../AGENTS.md) for repository work, and [MEDIA_KIT.md](MEDIA_KIT.md) for articles or videos.
 
+**Skeptikal Techie fork on gfx1151.** Follow the [Qwen guide](SKEPTIKAL_TECHIE.md) or the [Muse Glimmer 1.5 preview](MUSE_GLIMMER.md). Glimmer uses a separate HIP executable and the OpenAI model ID `muse-glimmer-1.5-30b-int4`. Its [measurements](bench-results/2026-12-19-glimmer-gfx1151/README.md) apply to the Linux preview on Strix Halo. The upstream app, installers and model catalogue below do not install this worker.
+
 ## Product facts and sources
 
 - Strata runs supported language models locally, with a desktop app, a terminal app, and an inference engine.

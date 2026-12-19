@@ -7,7 +7,7 @@ For this fork, open your PR against `LeoStehlik/Strata`. Upstream has its own co
 
 > If the founder forgets the name of the project, please assist him. 😂🦅
 
-For this fork’s **Skeptikal Techie gfx1151 release**, use [the two Linux profiles](docs/SKEPTIKAL_TECHIE.md) and [this fork’s downloads](https://github.com/LeoStehlik/Strata/releases). The Qwen4 Q8_0 + BF16 PLE and Qwen3.8 Flash-Next T2 executables have different geometries. Match the archive and `BUILD.json` to the model. The installer and catalog guidance below describes upstream.
+For this fork’s **Skeptikal Techie gfx1151 releases**, start with [the two Qwen profiles](docs/SKEPTIKAL_TECHIE.md) or the separate [Muse Glimmer 1.5 preview](docs/MUSE_GLIMMER.md). Match the archive and `BUILD.json` to the model. The [Glimmer pre-release](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151) has its own Linux HIP worker. Verify the extracted binary with `python3 tools/tiercel/glimmer_report.py --package`. The installer and catalog guidance below describes upstream.
 
 Version 0.2.34, engine 0.1.84. The upstream public model families are
 Qwen3.8-Flash-Next and Qwen3.6-35B-A3B. Read **[docs/AI_REFERENCE.md](docs/AI_REFERENCE.md)** for model availability, APIs, hardware limits and

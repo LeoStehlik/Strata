@@ -2,18 +2,33 @@
 
 **v0.2.34 · Linux x86-64 · Radeon 8060S (gfx1151)**
 
-[**Download both builds and checksums**](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.34-gfx1151) · [Installation](docs/SKEPTIKAL_TECHIE.md#runtime) · [Build from source](docs/SKEPTIKAL_TECHIE.md#build-from-source) · [Measurements and verifier](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/strata-v0.2.34-2026-12-19)
+[**Qwen builds and checksums**](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.34-gfx1151) · [**Muse Glimmer preview and checksums**](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151) · [Qwen setup](docs/SKEPTIKAL_TECHIE.md#runtime) · [Glimmer setup](docs/MUSE_GLIMMER.md#install-the-linux-binary)
 
-I’m Leo, the Skeptikal Techie. I run both builds on Tiercel, a Ryzen AI Max+ 395 with 128 GB of unified memory. I use Qwen4 for day-to-day conversations and Flash-Next for coding. Each model gets its own binary. Pick the one you need.
+I’m Leo, the Skeptikal Techie. These are the builds I run on Tiercel, my Ryzen AI Max+ 395 with 128 GB of unified memory. I use Qwen4 for chat and Flash-Next for coding. I’ve added Meta’s Muse Glimmer 1.5 as a third option for anyone who wants to try it on the same hardware. Each model gets its own Linux binary.
 
 | Linux download | Model | What's enabled |
 | --- | --- | --- |
 | [Qwen4 Q8_0 + BF16](https://github.com/LeoStehlik/Strata/releases/download/skeptikal-techie-v0.2.34-gfx1151/skeptikal-strata-v0.2.34-gfx1151-qwen4-q8-bf16.tar.gz) | Qwen4-35B-A3B, Q8_0 backbone and BF16 per-layer embeddings | One pass, MTP depth 3, 8 GiB for parked conversations, GDSF eviction and short prefix checkpoints |
 | [Flash-Next T2](https://github.com/LeoStehlik/Strata/releases/download/skeptikal-techie-v0.2.34-gfx1151/skeptikal-strata-v0.2.34-gfx1151-flash-next-t2.tar.gz) | Qwen3.8 Flash-Next UD-Q4_K_XL with Alexey Fateev’s loop adapter | Two passes, DFlash2 up to eight tokens. Adaptive windows are opt-in with `--hybridspec`. |
+| [Muse Glimmer 1.5 preview](https://github.com/LeoStehlik/Strata/releases/download/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151/skeptikal-strata-v0.2.34-gfx1151-glimmer-1.5-int4.tar.gz) | Meta Muse Glimmer 1.5 30B INT4, packed safetensors | Native HIP worker, 131,072-token context, xhigh reasoning, optional DFlash-2 and still images |
 
-**Experimental third family** · [Muse Glimmer 1.5 30B on Strix Halo](docs/MUSE_GLIMMER.md) loads Meta’s packed INT4 weights with an optional DFlash-2 assistant and vision. It uses a separate HIP worker and the same Strata API. See [the first hardware run and OpenCode checks](docs/bench-results/2026-12-19-glimmer-gfx1151/README.md). Build it from this branch. The v0.2.34 downloads above contain the Qwen builds only.
+## Muse Glimmer 1.5 on Strix Halo
 
-## What changed in v0.2.34
+I wanted to know how much the little DFlash-2 assistant actually buys you. I ran three short prompts twice, once with drafting off and once with it on. **All 384 output token IDs matched.** The speedup depended on what I asked it to write.
+
+| 128 tokens per prompt | Draft off | Draft on |
+| --- | ---: | ---: |
+| Python | 13.76 tok/s | 40.13 tok/s |
+| Maths | 14.17 tok/s | 69.73 tok/s |
+| Prose | 14.09 tok/s | 22.58 tok/s |
+
+**Cold prefill** measured **531.39 tok/s** on 8,137 input tokens. Qwen4 was resident and idle. These were direct-answer tests on the native worker. In a separate HTTP test, Glimmer reused 19,090 of 19,120 input tokens and still took 43 seconds to show the answer. Reasoning time matters.
+
+The worker uses [Francesco Moca’s Glimmer model and HIP kernels](https://github.com/franzmoca/muse-glimmer-gufo-extension/tree/ba4ba6727473771e0e7956dd0dfa69ec6d1c5caf) inside Strata. The archive includes an offline results checker. Supply the ROCm runtime and weights separately. This preview leaves the two Qwen downloads unchanged.
+
+[Install Glimmer](docs/MUSE_GLIMMER.md#install-the-linux-binary) · [Rebuild it](docs/MUSE_GLIMMER.md#build-from-source) · [Measurements, limits and raw data](docs/bench-results/2026-12-19-glimmer-gfx1151/README.md) · [Try the two OpenCode exercises](docs/bench-results/2026-12-19-glimmer-gfx1151/opencode/README.md)
+
+## What changed in the v0.2.34 Qwen builds
 
 I started a 37,463-token Qwen4 conversation and ran five small jobs. By the time I came back, the prompt had grown to 37,532 tokens. With four parking slots, the oldest-first policy threw out the most expensive conversation to rebuild. GDSF kept it. **The complete return took 0.66 s instead of 23.70 s.** In reverse order it took 0.71 s instead of 23.53 s. The answer matched each time. This was a synthetic, sequential HTTP test with GDSF as the only switch changed.
 
@@ -23,7 +38,9 @@ Short checkpoints solve a different problem. When we edited the preceding assist
 
 Cold throughput was essentially unchanged across the three test lengths. Both engines use [upstream v0.2.34](https://github.com/Niko1221/Strata/tree/eb6613fa60b2cf8ce565bd240950988ff67baf22) and report `0.1.84`. [Five integrated changes](docs/SKEPTIKAL_TECHIE.md#changes-in-this-build) · [Why Flash-Next keeps the standard window controller](docs/SKEPTIKAL_TECHIE.md#flash-next-window-comparison)
 
-## Quick start for v0.2.34
+[Qwen measurements and verifier](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/strata-v0.2.34-2026-12-19) · [Build Qwen from source](docs/SKEPTIKAL_TECHIE.md#build-from-source)
+
+## Qwen quick start for v0.2.34
 
 Use a fresh directory. You'll need **glibc 2.43**, libstdc++ with `GLIBCXX_3.4.32` and OpenSSL 3. Each archive contains the engine, matching Control code, launch profile, instructions and checksums. Supply the [HIP runtime and model files](docs/SKEPTIKAL_TECHIE.md#runtime) separately.
 
