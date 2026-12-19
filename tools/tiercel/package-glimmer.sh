@@ -40,14 +40,22 @@ PY
 fi
 pkg="$stage/$name"
 cmake --install "$build" --prefix "$pkg"
+# Keep Strata's server, CLI and helpers. Other families' draft vocabularies,
+# expert profiles, projected GGUF weights and image fixtures have no role here.
 git archive "$rev" LICENSE terminal/strata.py terminal/setup.py terminal/requirements.txt \
-    terminal/serve terminal/strata_cli terminal/strata_control terminal/data terminal/tools \
+    terminal/serve terminal/strata_cli terminal/strata_control 'terminal/data/*.json' 'terminal/tools/*.py' \
+    ':(exclude,glob)terminal/**/test_*.py' ':(exclude,glob)terminal/**/tests/**' \
+    ':(exclude,glob)terminal/serve/fixtures/**' \
     tools/tiercel/glimmer.py tools/tiercel/glimmer_check.py tools/tiercel/glimmer_http_check.py \
     tools/tiercel/glimmer_weights.py tools/tiercel/glimmer_weights.json tools/tiercel/glimmer_report.py \
     docs/MUSE_GLIMMER.md \
     "$proof" 'engine/third_party/*/LICENSE' 'engine/third_party/*/NOTICE.md' | tar --no-same-permissions -xf - -C "$pkg"
 (
     cd "$pkg"
+    if find . -type f \( -name '*.bin' -o -name '*.gguf' -o -name '*.safetensors' \) -print -quit | grep -q .; then
+        echo "Unexpected model or fixture data in Glimmer archive" >&2
+        exit 1
+    fi
     cp docs/MUSE_GLIMMER.md README.md
     python3 - "$rev" <<'PY'
 import hashlib, json, pathlib, subprocess, sys
