@@ -1,21 +1,33 @@
 # Skeptikal Techie Strata for AMD Strix Halo
 
-**v0.2.33 R2 for Linux · Radeon 8060S (gfx1151)**
+**v0.2.34 source build for Linux · Radeon 8060S (gfx1151)**
+
+[Build and check v0.2.34](docs/SKEPTIKAL_TECHIE.md#build-from-source) · [New cache and DFlash2 options](docs/SKEPTIKAL_TECHIE.md#changes-in-this-build)
+
+Qwen4 keeps the exact HIP injection path and saves 32 MiB on the 256K non-ring MTP allocation. Flash-Next keeps the two-pass loop adapter. The launcher can now switch cache eviction and short prefix checkpoints independently, and Flash-Next can try adaptive DFlash2 windows.
+
+## Qwen4 cache results
+
+A 37K conversation, five short jobs, then back to the original question. With four parking slots, the oldest-first policy evicted that conversation twice. GDSF kept it twice. The return went from **23.70 s to 0.66 s** and from **23.53 s to 0.71 s** in reverse order. Both times the model read just 23 new tokens. It also caught the reference changing at the start of the thread.
+
+These were synthetic, sequential HTTP requests on Tiercel. The times include the complete reply. Cold throughput was essentially unchanged across the three test lengths. [Measurements, settings and replay commands](docs/SKEPTIKAL_TECHIE.md#qwen4-measurements-on-tiercel).
+
+## Published v0.2.33 R2 archives
 
 I run these two models on Tiercel, a Ryzen AI Max+ 395 with 128 GB of unified memory. Qwen4 handles the day-to-day conversations. Flash-Next runs two passes for coding. R2 changes how Qwen4 keeps a long chat ready while I work in another one.
 
 **From 119.478 s to 0.447 s on return.** I alternated a 180K thread with a 44K thread. The 180K snapshot needed 2,659 MiB. It simply didn’t fit in the old 2 GiB cache. With 8 GiB, the two returns read just 21 and 22 new tokens. Those times are the means to first visible content on the same executable. A new 180K prompt still took about two minutes. [Six requests, both settings](docs/QWEN4_TIERCEL_CACHE.md#coming-back-to-a-long-conversation) · [Data and offline checks](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/qwen4-conversation-cache-2026-12-18)
 
-[**Download v0.2.33 R2 and checksums**](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.33-gfx1151-r2) · [Install, prepare weights and serve](docs/SKEPTIKAL_TECHIE.md) · [Build from source](docs/SKEPTIKAL_TECHIE.md#build-from-source) · [Research by model](https://github.com/LeoStehlik/qwen-strix-halo)
+[**Download v0.2.33 R2 and checksums**](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.33-gfx1151-r2) · [Install v0.2.33 R2](https://github.com/LeoStehlik/Strata/blob/skeptikal-techie-v0.2.33-gfx1151-r2/docs/SKEPTIKAL_TECHIE.md) · [Research by model](https://github.com/LeoStehlik/qwen-strix-halo)
 
 | Pick one archive | What it runs | What to expect |
 | --- | --- | --- |
-| [Qwen4 Q8 + BF16](https://github.com/LeoStehlik/Strata/releases/download/skeptikal-techie-v0.2.33-gfx1151-r2/skeptikal-strata-v0.2.33-gfx1151-r2-qwen4-q8-bf16.tar.gz) | Qwen4-35B-A3B, Q8_0 trunk, BF16 per-layer embeddings, one pass | [8 GiB RAM cache and wave32 router](docs/SKEPTIKAL_TECHIE.md#switching-conversations). MTP depth 3. SSD snapshots are opt-in. |
+| [Qwen4 Q8 + BF16](https://github.com/LeoStehlik/Strata/releases/download/skeptikal-techie-v0.2.33-gfx1151-r2/skeptikal-strata-v0.2.33-gfx1151-r2-qwen4-q8-bf16.tar.gz) | Qwen4-35B-A3B, Q8_0 trunk, BF16 per-layer embeddings, one pass | [8 GiB RAM cache and wave32 router](https://github.com/LeoStehlik/Strata/blob/skeptikal-techie-v0.2.33-gfx1151-r2/docs/SKEPTIKAL_TECHIE.md#switching-conversations). MTP depth 3. SSD snapshots are opt-in. |
 | [Flash-Next T2](https://github.com/LeoStehlik/Strata/releases/download/skeptikal-techie-v0.2.33-gfx1151-r2/skeptikal-strata-v0.2.33-gfx1151-flash-next-t2.tar.gz) | Qwen3.8 Flash-Next UD-Q4_K_XL with Alexey Fateev’s loop adapter on HIP | [Two passes](docs/TIERCEL_FLASH_NEXT.md), DFlash2 at window eight. Same archive as v0.2.33. No need to download it again. |
 
-## Quick start
+## Quick start for the published v0.2.33 R2 archives
 
-Use a fresh download directory. Each archive includes an executable, matching Control code, launch profile, instructions and checksums. You supply [the HIP runtime and weights](docs/SKEPTIKAL_TECHIE.md#runtime). The prebuilt binaries require Linux x86-64, **glibc 2.43**, libstdc++ with `GLIBCXX_3.4.32` and OpenSSL 3. Both builds use [upstream v0.2.33](https://github.com/Niko1221/Strata/tree/4f07a6b1821ddb9f367ed113d68341d7761b1ceb) and report engine `0.1.83`. Check `BUILD.json` to identify the exact binary.
+Use a fresh download directory. Each archive includes an executable, matching Control code, launch profile, instructions and checksums. You supply [the HIP runtime and weights](https://github.com/LeoStehlik/Strata/blob/skeptikal-techie-v0.2.33-gfx1151-r2/docs/SKEPTIKAL_TECHIE.md#runtime). The prebuilt binaries require Linux x86-64, **glibc 2.43**, libstdc++ with `GLIBCXX_3.4.32` and OpenSSL 3. Both builds use [upstream v0.2.33](https://github.com/Niko1221/Strata/tree/4f07a6b1821ddb9f367ed113d68341d7761b1ceb) and report engine `0.1.83`. Check `BUILD.json` to identify the exact binary.
 
 ```bash
 set -eo pipefail
@@ -32,11 +44,11 @@ sha256sum --check --quiet SHA256SUMS
 python3 start.py --help
 ```
 
-Follow [the Qwen4 recipe](docs/SKEPTIKAL_TECHIE.md#qwen4-q8-with-bf16) or [the Flash-Next recipe](docs/SKEPTIKAL_TECHIE.md#flash-next-t2). The launcher serves one authenticated text slot on loopback. Keep the two models in separate state directories and run one at a time. The upstream installers further down this page follow the upstream release channel.
+Follow [the Qwen4 recipe](https://github.com/LeoStehlik/Strata/blob/skeptikal-techie-v0.2.33-gfx1151-r2/docs/SKEPTIKAL_TECHIE.md#qwen4-q8-with-bf16) or [the Flash-Next recipe](https://github.com/LeoStehlik/Strata/blob/skeptikal-techie-v0.2.33-gfx1151-r2/docs/SKEPTIKAL_TECHIE.md#flash-next-t2). The launcher serves one authenticated text slot on loopback. Keep the two models in separate state directories and run one at a time. The upstream installers further down this page follow the upstream release channel.
 
 ## What changed on Tiercel
 
-**Qwen4 v0.2.33 R2.** The RAM budget covers up to four parked conversations if they fit. The engine checks for 16 GiB free when saving one. On an opt-in SSD test after a clean restart, the first visible content came back in **0.889 s** on the 180K thread, plus about 17 seconds to restart the service. Disk images can reveal conversation contents. [Enable persistence in a private directory](docs/SKEPTIKAL_TECHIE.md#switching-conversations).
+**Qwen4 v0.2.33 R2.** The RAM budget covers up to four parked conversations if they fit. The engine checks for 16 GiB free when saving one. On an opt-in SSD test after a clean restart, the first visible content came back in **0.889 s** on the 180K thread, plus about 17 seconds to restart the service. Disk images can reveal conversation contents. [Enable persistence in a private directory](https://github.com/LeoStehlik/Strata/blob/skeptikal-techie-v0.2.33-gfx1151-r2/docs/SKEPTIKAL_TECHIE.md#switching-conversations).
 
 The [wave32 expert router](https://github.com/Niko1221/Strata/pull/8346) improved aggregate generation rate by **0.39%** in 31 matched calls. All 6,099 generated IDs matched. I kept the MTP threshold at 0.5. Trying 0.3 gave about 1.2% more throughput but only 11 of 24 answers matched. [Router, threshold sweep and restart checks](docs/QWEN4_TIERCEL_CACHE.md).
 

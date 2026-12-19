@@ -66,7 +66,13 @@ def cli(meta):
     p.add_argument("--runtime", type=Path, required=True, help="directory with the Halo ROCm libraries")
     p.add_argument("--pack", type=Path, required=True, help="iq_pack output directory")
     p.add_argument("--native", type=Path, required=True, help="Flash-Next shard 1" if flash else "split 40-layer GGUF")
+    p.add_argument("--gdsf", action=argparse.BooleanOptionalAction, default=None,
+                   help="rank parked conversations by the work saved on reuse")
+    p.add_argument("--short-prefix", action=argparse.BooleanOptionalAction, default=None,
+                   help="checkpoint short repeated system and tool prefixes in eligible prompts")
     if flash:
+        p.add_argument("--hybridspec", action=argparse.BooleanOptionalAction, default=None,
+                       help="select the DFlash2 verify window from observed cost and acceptance")
         p.add_argument("--draft", type=Path, required=True, help="Strata tuned DFlash2 .pack")
         p.add_argument("--adapter", type=Path, required=True, help="ckpt_final.safetensors beside ckpt_final.json")
     else:
@@ -108,6 +114,23 @@ def agent_settings(cfg, a):
         cfg["env"]["STRATA_TOOL_ARGS_AS_WRITTEN"] = "0"
     if a.no_thinking_recovery:
         cfg["think_eos_ban"] = cfg["reasoning_close_retry"] = False
+
+
+def policy_settings(cfg, a):
+    """The launcher clears inherited engine settings. Apply explicit options to this profile only."""
+    for name, setting in (("gdsf", "STRATA_CONV_CACHE_GDSF"),
+                          ("short_prefix", "STRATA_CACHE_SHORT_PREFIX"),
+                          ("hybridspec", "STRATA_HYBRIDSPEC")):
+        selected = getattr(a, name, None)
+        if selected is not None:
+            cfg["env"][setting] = "1" if selected else "0"
+
+
+def check_policy_binary(exe, env):
+    with exe.open("rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as binary:
+        for name in ("STRATA_CONV_CACHE_GDSF", "STRATA_CACHE_SHORT_PREFIX", "STRATA_HYBRIDSPEC"):
+            if env.get(name) == "1" and binary.find(name.encode()) == -1:
+                raise SystemExit(f"This --exe lacks {name}. Use the packaged engine or disable that option.")
 
 
 def private_directory(path):
@@ -196,6 +219,7 @@ def main():
         write_private(state / "expert-profile.bin", ranks())
     cfg = resolve(meta["launch"], paths)
     agent_settings(cfg, a)
+    policy_settings(cfg, a)
     if not flash:
         qwen4_settings(cfg, a, state)
     cfg.update(exe=str(exe), args_written=cfg["args"].copy(), host="127.0.0.1", port=a.port,
@@ -212,6 +236,8 @@ def main():
         probe = subprocess.run([exe, option], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         if probe.returncode or expected not in probe.stdout.split():
             raise SystemExit(f"Expected {expected} for {option}. Check runtime, glibc and build.\n{probe.stdout}")
+    if a.exe:
+        check_policy_binary(exe, cfg["env"])
     if not flash and a.exe:
         check_qwen4_binary(exe, cfg["env"])
     sys.path.insert(0, str(control))

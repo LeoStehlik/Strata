@@ -1,17 +1,32 @@
-# Skeptikal Techie Strata v0.2.33 R2 · Linux HIP on AMD Strix Halo
+# Skeptikal Techie Strata v0.2.34 · Linux HIP on AMD Strix Halo
 
-[Release and SHA256SUMS](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.33-gfx1151-r2) · [Source and credits](https://github.com/LeoStehlik/Strata/tree/skeptikal-techie-v0.2.33-gfx1151-r2) · [R2 conversation tests](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/qwen4-conversation-cache-2026-12-18) · [v0.2.33 measurements](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/strata-v0.2.33-2026-12-17) · [Earlier R2 kernel study](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/qwen4-exact-injection-2026-12-16)
+These two builds share the same engine and Control sources. They run different model geometries, so each has its own executable and launch profile. Both use [upstream v0.2.34](https://github.com/Niko1221/Strata/tree/eb6613fa60b2cf8ce565bd240950988ff67baf22) and the Skeptikal Techie changes from [v0.2.33 R2](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.33-gfx1151-r2).
 
-**Upgrading from [v0.2.33](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.33-gfx1151)?** Only Qwen4 needs a new download. Extract the R2 archive into a fresh directory. Reuse your weights and HIP libraries. Run the new launcher, Control and executable together. The R2 launcher gives Qwen4 a separate state directory. Keep your old installation for rollback. Flash-Next is byte-identical to the first v0.2.33 archive.
-
-I maintain two executables for the same Linux machine. Each archive contains one tested `bin/strata`, its pinned subset of Strata Control, `BUILD.json` with source revision and flags, the `start.py` launcher, notices and checksums. The examples below assume Bash in the extracted archive. Start with one profile. On a shared-memory APU a second loaded model competes with the first for memory.
-
-| Package suffix | `--geometry` | Model and draft | Engine revision |
+| Archive suffix | Engine geometry | Model | Draft |
 | --- | --- | --- | --- |
-| `qwen4-q8-bf16` | `q4_lite` | Qwen4-35B-A3B Q8_0, BF16 engram, native Q8 MTP depth 3, one pass | [9885c9718](https://github.com/LeoStehlik/Strata/tree/9885c971832080a3eb90472626c9a11f2acd1258) |
-| `flash-next-t2` | `flash_next` | Qwen3.8 Flash-Next UD-Q4_K_XL, Fateev two-pass adapter, tuned DFlash2 Q4_0 selector | [b4bd0fcae](https://github.com/LeoStehlik/Strata/tree/b4bd0fcae4d0f794a1887889ebec1cac7da0a0e9) |
+| `qwen4-q8-bf16` | `q4_lite` | Qwen4-35B-A3B Q8_0 and separate BF16 engram, one pass | Native Q8 MTP, depth 3 |
+| `flash-next-t2` | `flash_next` | Qwen3.8 Flash-Next UD-Q4_K_XL with Fateev’s two-pass adapter | DFlash2 Q4_0 selector, maximum window 8 |
 
-Both executables report `strata 0.1.83`. Both include [upstream v0.2.33](https://github.com/Niko1221/Strata/tree/4f07a6b1821ddb9f367ed113d68341d7761b1ceb). Qwen4 packages [Control at 278d932cd](https://github.com/LeoStehlik/Strata/tree/278d932cd1838c814566002f4a4049bbd91af5e0), including the updated settings register. Flash-Next keeps [its original Control revision](https://github.com/LeoStehlik/Strata/tree/0226ef00085f01da7c6fcedd4830aeced7681c6e). Check `--geometry` and the SHA-256 in `BUILD.json` to identify the binary. The packaging commit tracks distribution files separately. Bring your own weights and runtime.
+Both report `strata 0.1.84`. Check the geometry and binary digest in `BUILD.json` before using a local rebuild.
+
+- Engine source `d89b7618621b832d855e49e545b89e7d32b5d4be`
+- Control source `2b341eb72f3734b8199207f785186db840eeef9c`
+
+Extract each archive into its own directory. Keep the old profiles and state directories for rollback. The examples below use Bash in the extracted folder. Load one model at a time on a 128 GB APU.
+
+## Changes in this build
+
+The Qwen4 branch keeps the exact injection kernel and wave32 expert router. [#10108](https://github.com/Niko1221/Strata/pull/10108) removes index storage that the dense MTP draft layer never reads. The GPU allocation check saved 32 MiB for a 262,144-token non-ring layout. A ring that already used two rows saves nothing. Main attention layers keep their index. The broader [#10198](https://github.com/Niko1221/Strata/pull/10198) changes include CUDA-specific code. Only paths supported on gfx1151 can run here.
+
+The launcher clears inherited `STRATA_*` settings. Use its explicit options for a comparison. Each pair changes just one policy. Run `--check` with the same arguments first to see the resolved settings.
+
+| Option pair | What changes |
+| --- | --- |
+| `--gdsf` / `--no-gdsf` | [#10192](https://github.com/Niko1221/Strata/pull/10192) ranks parked conversations by the work saved on reuse. A full slot list and a full byte budget use different scores. The incoming image counts against the same budget while the outgoing one is parked. |
+| `--short-prefix` / `--no-short-prefix` | [#10061](https://github.com/Niko1221/Strata/pull/10061) adds an evictable checkpoint for eligible short prefixes. A changed prefix still needs validation. Splitting prefill can change rounding, so deterministic mode skips this optimization. |
+| `--hybridspec` / `--no-hybridspec` | [#10246](https://github.com/Niko1221/Strata/pull/10246) lets Flash-Next choose its DFlash2 verification window from observed cost and acceptance. The core still runs twice. Qwen4 uses MTP and rejects these options. |
+
+PR #10198 includes the full commit history of #10192, so GDSF enters this build once. The parser change in #10195 is excluded.
 
 ## Agent turns
 
@@ -29,7 +44,7 @@ Tool history is process-local. Clients need to return the original call ID. The 
 
 Tested on Ubuntu 26.04.1 x86-64, Radeon 8060S, Ryzen AI Max+ 395 (`gfx1151`), 128 GB unified memory. Check `getconf GNU_LIBC_VERSION` first. The supplied executables reference `GLIBC_2.43` and `GLIBCXX_3.4.32` and link to OpenSSL 3. If your system lacks those versions, [rebuild locally](#build-from-source). Keep the distro’s system libc intact. You need a working AMD GPU driver and access to the render and KFD devices.
 
-1. Download one archive and `SHA256SUMS` from the release. In the download directory, run `sha256sum --check --ignore-missing SHA256SUMS` and confirm the filename you want says `OK`. Extract it and enter its folder.
+1. Put one archive and its matching `SHA256SUMS` in a fresh directory. In the download directory, run `sha256sum --check --ignore-missing SHA256SUMS` and confirm the filename you want says `OK`. Extract it and enter its folder.
 2. Run the following in that folder. It checks every shipped file, sets up Python and extracts the upstream **library** package into a separate directory. The runtime archive also contains an older executable. The launcher always picks this release’s `bin/strata` by default.
 
 ```bash
@@ -51,7 +66,7 @@ Keep the ROCm libraries, rocBLAS data, hipBLASLt data and tuning files together.
 
 ## Qwen4 Q8 with BF16
 
-The [Tiercel measurements](QWEN4_TIERCEL_CACHE.md) cover the R2 executable, RAM cache, SSD restores, expert routing and MTP thresholds. The [original v0.2.33 archive](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.33-gfx1151) predates these settings.
+The [Tiercel measurements](QWEN4_TIERCEL_CACHE.md) cover the previous v0.2.33 R2 executable, RAM cache, SSD restores, expert routing and MTP thresholds. The [original v0.2.33 archive](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.33-gfx1151) predates these settings.
 
 The input pair is [Unsloth Q8_0 shard 1](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/3260a77d6f04ad2a5b227b1915b6a1d148140fad/Q8_0) and the [BF16 per-layer embedding table](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/3260a77d6f04ad2a5b227b1915b6a1d148140fad/engram). This path needs the 38.23 GB first shard with the MTP layer. The separate 40.96 GB BF16 table supplies the PLE data usually read from shard 2. Allow about 120 GB for the originals, split trunk and packs. The PLE table stays memory mapped.
 
@@ -82,14 +97,14 @@ The earlier fast profile can change greedy answers compared with the conservativ
 
 ## Switching conversations
 
-Qwen4 R2 keeps up to four conversations in RAM while one slot serves requests. The 8 GiB ceiling lets a 2,659 MiB snapshot fit alongside a returning conversation. Saving a new snapshot also has to leave 16 GiB free. A large conversation can still miss when memory is tight. The number of conversations that fit depends on their sizes.
+Qwen4 keeps up to four conversations in RAM while one slot serves requests. The 8 GiB ceiling lets a 2,659 MiB snapshot fit alongside a returning conversation. Saving a new snapshot also has to leave 16 GiB free. A large conversation can still miss when memory is tight. The number of conversations that fit depends on their sizes.
 
 | Launcher setting | Effect |
 | --- | --- |
-| Default | The expert router uses a fused wave32 path on supported gfx1151 hardware. The RAM cache is on. The engine has `--conversation-spill-mib 0` even if the weights live in a `packs/` directory. |
+| Default | The expert router uses a fused wave32 path on supported gfx1151 hardware. The RAM cache, GDSF and short checkpoints are on. The engine has `--conversation-spill-mib 0` even if the weights live in a `packs/` directory. |
 | `--conversation-cache-mib 2048` | Try the old RAM budget. Use `0` to disable parking. This setting does not change the 16 GiB admission floor. |
 | `--no-fused-router` | Use the original expert router. The hardware guard also leaves unsupported paths on the existing implementation. |
-| `--persist-conversations` | Allow unencrypted session files in the private Qwen4 state directory. A nonzero RAM cache is required. This is the only mode that enables SSD conversation storage in the R2 launcher. |
+| `--persist-conversations` | Allow unencrypted session files in the private Qwen4 state directory. A nonzero RAM cache is required. This is the only mode that enables SSD conversation storage in this launcher. |
 
 **To keep conversations across clean stops**, add the following to the Qwen4 arguments in the same shell before starting the API. Omit these two lines to stay RAM-only.
 
@@ -158,7 +173,7 @@ python start.py --check "${args[@]}"
 
 `ensure_tuned` uses Strata’s feed. If the feed changes, supply a local copy with SHA-256 `4df2e5ab2b47c064afbe662e16e4f06569877125c2d0e2123a4ac755266c664c`. The launcher checks both adapter files and the drafter against the recorded hashes. The shard hashes are in `UNSLOTH_SHARDS` in `terminal/setup.py`.
 
-This profile repeats core layers 16–31, uses 16,384-token prefill chunks, INT8 KV, a 700 MiB reserve, a separate spill directory and DFlash2 with an eight-token window. The packaged draft vocabulary replaces the copy in the original MTP directory. DFlash2 runs alone. The released profile is text-only. Tiercel’s optional image sidecar is separate. Control can size the RAM conversation cache at startup from available memory. Learn about the [eight upstream changes and verification](https://github.com/LeoStehlik/Strata/blob/skeptikal-techie-v0.2.33-gfx1151-r2/docs/TIERCEL_FLASH_NEXT.md).
+This profile repeats core layers 16–31, uses 16,384-token prefill chunks, INT8 KV, a 700 MiB reserve, a separate spill directory and DFlash2 with an eight-token window. The packaged draft vocabulary replaces the copy in the original MTP directory. DFlash2 runs alone. The packaged profile is text-only. Tiercel’s optional image sidecar is separate. Control can size the RAM conversation cache at startup from available memory. Learn about the [eight upstream changes and verification](https://github.com/LeoStehlik/Strata/blob/skeptikal-techie-v0.2.33-gfx1151-r2/docs/TIERCEL_FLASH_NEXT.md).
 
 ## Start the API
 
@@ -193,17 +208,17 @@ print(result["choices"][0]["message"]["content"])
 PY
 ```
 
-Expect 1,141. Stop the foreground server with Ctrl+C before changing builds. Control stores a local profile containing the API key with mode 0600, logs and any spill data under `~/.local/state/skeptikal-strata/v0.2.33-r2/qwen4-q8-bf16/` for Qwen4 or `~/.local/state/skeptikal-strata/v0.2.33/flash-next-t2/` for Flash-Next. Keep this directory private. To change it use `--state-dir DIR`. The launcher appends the build name. When changing weight sets, start with a fresh state root. To roll back, start the prior archive and its matching configuration. Leave the old state intact until you have verified the new one.
+Expect 1,141. Stop the foreground server with Ctrl+C before changing builds. Control stores a local profile containing the API key with mode 0600, logs and any spill data under `~/.local/state/skeptikal-strata/v0.2.34/qwen4-q8-bf16/` for Qwen4 or `~/.local/state/skeptikal-strata/v0.2.34/flash-next-t2/` for Flash-Next. Keep this directory private. To change it use `--state-dir DIR`. The launcher appends the build name. When changing weight sets, start with a fresh state root. To roll back, start the prior archive and its matching configuration. Leave the old state intact until you have verified the new one.
 
 `--stdio` bypasses HTTP and uses the local line protocol with the same resolved argument list printed by `--check`. Never expose the line protocol as a network listener.
 
 ## Build from source
 
-Use a normal Git clone with the full history of the tag. The helper extracts the requested revision into a new directory and invokes the corresponding HIP build. The release tag also contains the launcher and both JSON profiles. You need a gfx1151-capable ROCm SDK (tested with 7.14.1), GCC with C++20, CMake, Ninja, Python 3, OpenSSL and liburing development headers and libraries. Set `ROCM_PATH` to the SDK root. Flash-Next also runs its focused HIP tests, so build it on an idle GPU.
+Use a checkout of this fork with the full history of the pinned commits. The helper extracts the requested revision into a new directory and invokes the corresponding HIP build. The checkout should contain the launcher and both v0.2.34 JSON profiles. You need a gfx1151-capable ROCm SDK (tested with 7.14.1), GCC with C++20, CMake, Ninja, Python 3, OpenSSL and liburing development headers and libraries. Set `ROCM_PATH` to the SDK root. Flash-Next also runs its focused HIP tests, so build it on an idle GPU.
 
 ```bash
-git clone --branch skeptikal-techie-v0.2.33-gfx1151-r2 https://github.com/LeoStehlik/Strata.git strata-halo
-cd strata-halo
+# Run in the source checkout containing these build profiles.
+git rev-parse --show-toplevel
 export ROCM_PATH=/opt/rocm
 export PATH="$ROCM_PATH/bin:$PATH"
 export LD_LIBRARY_PATH="$ROCM_PATH/lib:$ROCM_PATH/lib/rocm_sysdeps/lib"
@@ -212,7 +227,7 @@ tools/tiercel/build-pinned.sh qwen4-q8-bf16 build-qwen4
 tools/tiercel/build-pinned.sh flash-next-t2 build-flash
 ```
 
-For Qwen4, confirm `build-qwen4/engine-source.txt` contains `9885c971832080a3eb90472626c9a11f2acd1258`. You can run the numerical test on an idle gfx1151 host with the same ROCm runtime and tuning data used by the server.
+For Qwen4, confirm `build-qwen4/engine-source.txt` contains `d89b7618621b832d855e49e545b89e7d32b5d4be`. You can run the numerical test on an idle gfx1151 host with the same ROCm runtime and tuning data used by the server.
 
 ```bash
 # Set RUNTIME to the absolute path of the extracted halo directory.
@@ -229,11 +244,89 @@ Each result is `<build-dir>/out/strata`. You can point the corresponding extract
 
 The engine warns about combining adaptive tiering with I/O prefetch under memory pressure. The warning cites resets observed on a Radeon 780M. It also appears at startup on our 8060S. We saw a 188 ms driver pause during a cold 143K request and no reset during that run. Watch the kernel log, available memory and swap writes on sustained traffic. The short benchmarks cannot establish long-term memory behaviour.
 
+## Qwen4 measurements on Tiercel
+
+All tests here ran on one Linux gfx1151 host with Q8_0, BF16 PLE, INT8 KV, native MTP depth 3 and a single serving slot. We used synthetic prompts and checked the answers. None of the numbers below measures Discord queueing.
+
+### Five short jobs between two visits
+
+We started a 37,463-token thread, ran five independent 2,483-token jobs, then asked for the first thread’s reference again. The 8 GiB budget had four parking slots. Slot pressure alone could evict the expensive thread. All figures below measure the complete HTTP response, including the 34 output tokens.
+
+| Eviction policy | First run | Repeat | Tokens reused on return | Fresh tokens |
+| --- | ---: | ---: | ---: | ---: |
+| Oldest first | 23.695 s | 23.533 s | 0 | 37,532 |
+| GDSF | 0.662 s | 0.711 s | 37,509 | 23 |
+
+We reversed the policy order on the repeat. A separate run with both GDSF and short checkpoints enabled also took 0.712 s and read 23 fresh tokens. All five answers matched. Replacing the reference at the beginning of the original request forced a reread from at most 32 shared tokens and returned the new value each time. This test cannot establish how four 150K conversations would fit in 8 GiB.
+
+### Short tool calls
+
+We asked for six file lookups in each of three registries, including one late and one early path change. Each row has 15 opportunities to reuse the prefix. The median covers those 15 complete responses. The client checked all 72 tool names and paths across both rows and both settings. It executed none of the calls.
+
+| What changed between requests | Short checkpoints off | Short checkpoints on |
+| --- | ---: | ---: |
+| Final user message | 15 hits, 0.748 s | 15 hits, 0.746 s |
+| Prior assistant message, same final question | 0 hits, 1.815 s | 15 hits, 0.704 s |
+
+The final user case already benefits from `--tail-role-token`. The second case used GDSF on both runs. One completion changed from 28 to 36 tokens while choosing the same correct path. If your application depends on stable prompt splitting, use `--no-short-prefix`.
+
+### Code check for prompt splitting
+
+We asked Qwen4 to fill in the two assignments in a half-open binary search. We compared Python syntax trees without running the proposed code. Both v0.2.32 R2 and v0.2.34 with short checkpoints off scored **2/4**. All four responses matched by hash, including incorrect updates in both cases where the comparison was reversed. With short checkpoints on, Qwen4 scored **3/4**. The returned text matched the reference in 3 of the four cases. These results test a specific regression risk. They cannot establish general coding quality.
+
+### Reproduce the cache tests
+
+Use a fresh Qwen4 process for each comparison. In another shell, run one of these commands from the Qwen4 archive. Adjust the private profile path if you changed `--state-dir`. The client prints counts, timing and request hashes. Keep the profile itself private.
+
+```bash
+profile="$HOME/.local/state/skeptikal-strata/v0.2.34/qwen4-q8-bf16/profile.json"
+python3 tools/tiercel/replay_cache.py "$profile" --burst
+python3 tools/tiercel/replay_cache.py "$profile" --short-turns last
+python3 tools/tiercel/replay_cache.py "$profile" --short-turns previous
+```
+
+Compare `--gdsf` with `--no-gdsf` while keeping short checkpoints off. For `--short-turns`, compare `--short-prefix` with `--no-short-prefix`. Repeat with `--max-fresh-on-return 64` on the replay client to require a small suffix on every eligible return. If the launcher stops, the private profile may no longer be present.
+
+### Cold prefill and generation
+
+The v0.2.34 base carries our v0.2.33 R2 changes. We compared it with the same build after integrating the five PRs. Each engine saw three prompts with zero reuse and generated 768 greedy tokens per prompt. The 2,304 token IDs matched the v0.2.32 R2 reference at every position. Each cell below shows prefill and generation in tokens per second.
+
+| Input tokens | v0.2.34 base | v0.2.34 with five PRs |
+| ---: | ---: | ---: |
+| 16,384 | 1,593.0 / 65.27 | 1,597.7 / 66.89 |
+| 65,536 | 1,614.3 / 65.30 | 1,626.9 / 65.41 |
+| 143,360 | 1,535.3 / 59.14 | 1,525.4 / 59.08 |
+
+The totals were 180.80 s and 180.79 s. One run per build shows no clear change in cold throughput. The actual draft allocation dropped from 1,188 to 1,156 MiB with all 10,240 expert slots resident. The cold comparison used the engine with the optional cache policies disabled. The HTTP tests above exercise those policies.
+
+Before the rebase, we ran the same three lengths on v0.2.32 R2 in the order lane-cell on, off, off, on. All 4,608 paired token IDs matched. With lane-cell forced on, mean decode rates were 67.21, 65.71 and 59.43 tokens/s. With it off they were 66.99, 65.79 and 59.58. The launcher leaves the override unset.
+
+## Flash-Next window comparison
+
+The Flash-Next profile keeps the two-pass adapter and DFlash2 at a maximum window of eight. HybridSpec is available with `--hybridspec`. We ran default, HybridSpec, HybridSpec and default on four fresh starts. The logs confirmed the controller varied its window. Each start saw the same three prompts about Python and SQLite, film scanner maintenance and JSON records. The cache reused 0, 42 and 42 tokens respectively.
+
+| Mode | First three requests | Repeat | First decode | Repeat decode |
+| --- | ---: | ---: | ---: | ---: |
+| Default | 51.236 s | 54.012 s | 31.89 tok/s | 30.19 tok/s |
+| HybridSpec | 49.379 s | 50.886 s | 33.16 tok/s | 32.13 tok/s |
+
+Over both runs the default took 105.25 s and HybridSpec took 100.27 s. Each sample hit a 512-token limit before delivering visible text. The rates above divide 1,536 generated tokens by total generation time. The elapsed times also include prompt processing and HTTP overhead. We excluded model loading and waited for memory pressure to subside before sending requests.
+
+At temperature zero the full message hashes repeated on all three prompts with the default and one of three with HybridSpec. Separate checks allowed the model to finish. Both modes returned the correct arithmetic and SQLite answers and passed both streamed tool-call round trips. These results cover a small sample. They support keeping the existing default while offering the new controller for local comparisons.
+
+The driver logged 3.908 s and 4.684 s pauses before the two HybridSpec runs. The default repeat logged a 0.253 s pause before timing and pauses of up to 1.908 s and 0.979 s in the first and third timed requests. The measured times include those stalls. This makes the small elapsed-time difference hard to attribute to the window controller. The first attempt to time Flash-Next stopped at our memory-pressure guard. The retry kept that threshold and waited until pressure fell below it. On one repeat the system wrote 1,688 MiB to swap during loading and zero during the measured requests. Swap use fell from 1,990 to 536 MiB after the Flash-Next worker exited. A single restart cannot establish how memory behaves over several days.
+
 ## Verification scope
+
+On gfx1151 the new Qwen4 build passed four native tests. They cover draft allocation, GEMM, prefill and exact injection. Injection matched all 403,584 FP32 values in 114 trials. Flash-Next passed all 24 focused tests and both fixed-input adapter probes matched the saved hashes. The probes cover two and three passes. The profile uses two.
+
+The Linux validation run recorded 15,705 passes, 0 failures and 297 skips. The CUDA and Metal builds and the optional DFlash2 reference check requiring files from a separate Windows lab did not run. Both launchers passed offline checks. The two profiles also served authenticated streamed tool calls on Tiercel.
+
+## Previous v0.2.33 and R2 measurements
 
 - [Conversation tests and raw data](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/qwen4-conversation-cache-2026-12-18) include two matched 180K returns per RAM budget, two clean service restarts, invalidation and corruption tests. The near-instant returns apply to matching prefixes after the engine is ready.
 - On gfx1151, eleven selected HIP tests passed with the router disabled and enabled. In the 31 matched requests all 6,099 generated token IDs agreed. The depth comparison at MTP 3 and threshold 0.5 matched 4,644 IDs including warm-ups.
-- The previous v0.2.33 checks below cover the retained kernel, HTTP implementation and unchanged Flash-Next build.
+- The following checks cover the original v0.2.33 build.
 
 - The Qwen4 GPU test compared 403,584 FP32 results across 114 trials with zero differences on the tested runtime. Both adjacent GPU tests passed.
 - All 24 focused Flash-Next tests passed. The two-pass and three-pass adapter probes matched the saved reference. The package uses two passes.

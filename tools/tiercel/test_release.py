@@ -33,12 +33,15 @@ class Profiles(unittest.TestCase):
             self.assertIn(meta["engine_version"], guide)
 
     def test_isolation_and_inputs(self):
-        # Only Qwen4 changed in R2. The packaging script verifies the entire Flash-Next archive.
-        self.assertEqual(self.qwen["revision"], "r2")
-        self.assertNotEqual(self.qwen["engine_source"], self.flash["engine_source"])
-        self.assertNotEqual(self.qwen["control_source"], self.flash["control_source"])
-        self.assertEqual(self.flash["engine_source"], "b4bd0fcae4d0f794a1887889ebec1cac7da0a0e9")
-        self.assertEqual(self.flash["control_source"], "0226ef00085f01da7c6fcedd4830aeced7681c6e")
+        for meta in (self.qwen, self.flash):
+            self.assertEqual(meta["upstream"], "v0.2.34")
+            self.assertEqual(meta["engine_version"], "0.1.84")
+            self.assertNotIn("revision", meta)
+            for pin in ("engine_source", "control_source"):
+                self.assertRegex(meta[pin], "^[0-9a-f]{40}$")
+            self.assertRegex(meta["binary_sha256"], "^[0-9a-f]{64}$")
+        self.assertEqual(self.qwen["engine_source"], self.flash["engine_source"])
+        self.assertEqual(self.qwen["control_source"], self.flash["control_source"])
         self.assertNotEqual(self.qwen["geometry"], self.flash["geometry"])
         self.assertNotEqual(self.qwen["binary_sha256"], self.flash["binary_sha256"])
         for meta in (self.qwen, self.flash):
@@ -61,6 +64,41 @@ class Profiles(unittest.TestCase):
                 self.assertIs(cfg["think_eos_ban"], not recovery_off)
                 self.assertIs(cfg["reasoning_close_retry"], not recovery_off)
 
+    def test_optional_cache_and_draft_policies(self):
+        for meta in (self.qwen, self.flash):
+            flash = meta["geometry"] == "flash_next"
+            base = ["start.py", "--check", "--runtime", "rt", "--pack", "pack", "--native", "model"]
+            base += ["--adapter", "adapter", "--draft", "draft"] if flash else ["--ple", "ple", "--mtp", "mtp"]
+            env = meta["launch"]["env"]
+            for prefix, value in ((None, None), ("--", "1"), ("--no-", "0")):
+                options = {"gdsf": "STRATA_CONV_CACHE_GDSF", "short-prefix": "STRATA_CACHE_SHORT_PREFIX"}
+                if flash:
+                    options["hybridspec"] = "STRATA_HYBRIDSPEC"
+                extra = [prefix + k for k in options] if prefix else []
+                with mock.patch.object(sys, "argv", base + extra):
+                    cfg = {"env": dict(env)}
+                    START.policy_settings(cfg, START.cli(meta))
+                    expected = dict(env)
+                    if value is not None:
+                        expected.update(dict.fromkeys(options.values(), value))
+                    self.assertEqual(cfg["env"], expected)
+            if not flash:
+                self.assertNotIn("STRATA_HYBRIDSPEC", env)
+                with mock.patch.object(sys, "argv", base + ["--hybridspec"]):
+                    with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+                        START.cli(meta)
+
+    def test_policy_binary_guard(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            binary = Path(tmp) / "strata"
+            for name in ("STRATA_CONV_CACHE_GDSF", "STRATA_CACHE_SHORT_PREFIX", "STRATA_HYBRIDSPEC"):
+                binary.write_bytes(b"old engine")
+                START.check_policy_binary(binary, {name: "0"})
+                with self.assertRaisesRegex(SystemExit, name):
+                    START.check_policy_binary(binary, {name: "1"})
+                binary.write_bytes(name.encode())
+                START.check_policy_binary(binary, {name: "1"})
+
     def test_qwen4(self):
         cfg = self.qwen["launch"]
         self.assertEqual(self.qwen["geometry"], "q4_lite")
@@ -75,6 +113,13 @@ class Profiles(unittest.TestCase):
         self.assertEqual(START.flag(cfg["args"], "--ple-gguf"), "{ple}")
         self.assertEqual(hashlib.sha256(START.ranks()).hexdigest(),
                          "2d2b771dcf90d3a9d56b0ebb4180717eade94adbf4392308dfe90782040a292c")
+
+    def test_measured_checkpoint_policy_is_local_to_qwen4(self):
+        for flag in ("STRATA_CONV_CACHE_GDSF", "STRATA_CACHE_SHORT_PREFIX"):
+            self.assertEqual(self.qwen["launch"]["env"][flag], "1")
+            self.assertNotIn(flag, self.flash["launch"]["env"])
+        self.assertNotIn("STRATA_HYBRIDSPEC", self.qwen["launch"]["env"])
+        self.assertNotIn("STRATA_HYBRIDSPEC", self.flash["launch"]["env"])
 
     def test_injection_is_scoped_to_the_new_qwen4_profile(self):
         env = self.qwen["launch"]["env"]
@@ -103,7 +148,7 @@ class Profiles(unittest.TestCase):
                                "--pack", "packs/qwen", "--native", "model", "--ple", "ple", "--mtp", "mtp",
                                *options]):
             args = START.cli(self.qwen)
-        self.assertEqual(args.state_dir.name, "v0.2.33-r2")
+        self.assertEqual(args.state_dir.name, "v0.2.34")
         cfg = START.resolve(self.qwen["launch"], dict.fromkeys(
             ("pack", "native", "ple", "state", "mtp", "runtime"), "test"))
         START.qwen4_settings(cfg, args, state)
