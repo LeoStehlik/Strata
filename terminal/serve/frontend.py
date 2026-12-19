@@ -742,8 +742,8 @@ def _name_tool_results(messages: list[dict]) -> None:
     Inkling's template writes the header `<|message_tool|>NAME<|content_text|>` from `message.name` (its fallback by
     `tool_call_id` can never match: the ids are private to this conversion).  The calls are those of the assistant message
     before the whole run of results; a result whose id matches no call, or more than one, stays unnamed.  Other families'
-    templates do not read a tool message's name, so only Inkling gets it (their renders stay as they were)."""
-    if _FAMILY != "inkling2":
+    templates do not read a tool message's name, except Glimmer which requires one in every tool header."""
+    if _FAMILY not in ("inkling2", "muse_glimmer"):
         return
     for i, m in enumerate(messages):
         if m["role"] != "tool" or m.get("name"):
@@ -805,6 +805,8 @@ def openai_to_messages(req: dict) -> tuple[list[dict], list[dict] | None, dict]:
         out = {"role": role, "content": _parts_of(content) if images else _text_of(content)}
         if role == "tool":
             out["_call_id"] = m.get("tool_call_id")
+            if _FAMILY == "muse_glimmer" and not out["_call_id"] and isinstance(m.get("name"), str):
+                out["name"] = m["name"]
         if m.get("reasoning_content"):
             out["reasoning_content"] = m["reasoning_content"]
         if m.get("tool_calls"):

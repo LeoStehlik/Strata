@@ -11,6 +11,8 @@ I’m Leo, the Skeptikal Techie. I run both builds on Tiercel, a Ryzen AI Max+ 3
 | [Qwen4 Q8_0 + BF16](https://github.com/LeoStehlik/Strata/releases/download/skeptikal-techie-v0.2.34-gfx1151/skeptikal-strata-v0.2.34-gfx1151-qwen4-q8-bf16.tar.gz) | Qwen4-35B-A3B, Q8_0 backbone and BF16 per-layer embeddings | One pass, MTP depth 3, 8 GiB for parked conversations, GDSF eviction and short prefix checkpoints |
 | [Flash-Next T2](https://github.com/LeoStehlik/Strata/releases/download/skeptikal-techie-v0.2.34-gfx1151/skeptikal-strata-v0.2.34-gfx1151-flash-next-t2.tar.gz) | Qwen3.8 Flash-Next UD-Q4_K_XL with Alexey Fateev’s loop adapter | Two passes, DFlash2 up to eight tokens. Adaptive windows are opt-in with `--hybridspec`. |
 
+**Experimental third family** · [Muse Glimmer 1.5 30B on Strix Halo](docs/MUSE_GLIMMER.md) loads Meta’s packed INT4 weights with an optional DFlash-2 assistant and vision. It uses a separate HIP worker and the same Strata API. Build it from this branch. The v0.2.34 downloads above contain the Qwen builds only.
+
 ## What changed in v0.2.34
 
 I started a 37,463-token Qwen4 conversation and ran five small jobs. By the time I came back, the prompt had grown to 37,532 tokens. With four parking slots, the oldest-first policy threw out the most expensive conversation to rebuild. GDSF kept it. **The complete return took 0.66 s instead of 23.70 s.** In reverse order it took 0.71 s instead of 23.53 s. The answer matched each time. This was a synthetic, sequential HTTP test with GDSF as the only switch changed.

@@ -373,6 +373,7 @@ from serve import qwen4_kind  # noqa: E402
 from serve import hip_graph_env  # noqa: E402
 from serve import kqp_default  # noqa: E402
 from serve import qwen4_dialect  # noqa: E402
+from serve import muse_glimmer  # noqa: E402
 from serve.webfiles import subtree_file as web_subtree_file  # noqa: E402
 from strata_control import engine_component  # noqa: E402
 from strata_control import tls  # noqa: E402
@@ -1540,6 +1541,8 @@ class StrataEngine:
 
     @staticmethod
     def sampling_keys(sampling: dict, *, hy4: bool = False, inkling: bool = False, ling32: bool = False, split: bool = False) -> str:
+        if isinstance(sampling.get("_muse_images"), tuple):
+            return muse_glimmer.sampling_keys(sampling)
         if ling32:
             # Ling-3.2-Air (serve/ling32_kind.py): the GEN keys it takes are temperature, top_p, top_k and seed; anything else is `ERR unsupported key` (a request that asks for min_p
             # or a penalty is refused with a 400 before this: ling32_kind.refuse)
@@ -4024,6 +4027,12 @@ def engine_args(cfg: dict, exe: str | None = None, *, announce: bool = True) -> 
     layer_split_value). `exe` is the engine program that will start: the drafter's flags follow what that program takes
     (strata_control/drafting.py engine_form). `announce=False` builds the arguments without the "[strata] drafting" lines
     and without leaving a note for the next engine start (the retry arguments of mtp_retry_args)."""
+    if muse_glimmer.is_muse(cfg):
+        if cfg.get("parallel", 1) != 1 or len(gpu_list(cfg)) > 1:
+            raise ValueError("Glimmer supports one GPU and one serving slot")
+        if cfg.get("muse_reasoning_effort", "xhigh") not in muse_glimmer.EFFORTS:
+            raise ValueError("invalid muse_reasoning_effort")
+        return list(cfg["args"])
     if qwen4_kind.needs_move_before_start(cfg):        # 0.2.34: a config that still names strata-q4-lite is moved before the start (main below); it never starts that program (a split leg neither)
         raise SystemExit("[strata] " + qwen4_kind.MOVE_FAILED_LINE.format(note="Run strata models move-to-main for it, then start it again."))
     if qwen4_kind.is_qwen4(cfg) and not cfg.get(qwen4_kind.SPLIT_MARK):    # Qwen4-35B-A3B runs on the Strata engine program: the generic start, then its sidecar / Loop / picture flags (serve/qwen4_kind.py)
@@ -4796,6 +4805,13 @@ class Service:
     def set_family(self, family: str | None) -> None:
         """The model family (None: the Qwen form this server was written for)."""
         self.family = family
+        if family == muse_glimmer.ARCH:
+            self.stop_ids = set(muse_glimmer.STOP)
+            self.parser_cls = muse_glimmer.OutputParser
+            self._force_text = muse_glimmer.force_text
+            self.muse_effort = "xhigh"
+            self.template.writes_strings_as_is = True
+            self.template.caps.update(supports_tools=True, supports_tool_calls=True, supports_parallel_tool_calls=True)
         if family == "hy4-flash":
             # hy4-flash writes `<think:TK>` and `<tool_call:TK>NAME<arg_key:TK>...`, and TK is set by the TEMPLATE
             # (`{%- set HYTK = ':6124c78e' %}`) rather than by the grammar - so it is read from the template
@@ -5158,7 +5174,8 @@ class Service:
         or an in-process Hy4-Flash / Inkling-2-Mini / Ling-3.2-Air / Qwen4 (strata-q4-lite) engine that reported `images=1`."""
         if self.vision is not None:
             return True
-        return bool((self.hy4 or self.inkling or getattr(self, "ling32", False)) and (getattr(self.engine, "info", None) or {}).get("images") == 1)
+        return bool((self.hy4 or self.inkling or getattr(self, "ling32", False) or getattr(self, "family", None) == muse_glimmer.ARCH)
+                    and (getattr(self.engine, "info", None) or {}).get("images") == 1)
 
     def inkling_default_budget(self, effort) -> int:
         """Inkling's default thinking budget at a level: STRATA_INKLING_THINKING_BUDGET (or the config's inkling_thinking_budget) names one number
@@ -6052,6 +6069,8 @@ class Service:
         thinking) is rendered as a default one up to the answer - the same prompt start, so the conversation cache
         keeps it - and its effort follows in a short system turn right before the answer (thinking off: the template's
         empty thinking block).  The engine (--tail-role-token) checkpoints in front of that turn."""
+        if getattr(self, "family", None) == muse_glimmer.ARCH:
+            return muse_glimmer.render(self.template, messages, tools, self.muse_effort, **kwargs)
         if self.hy4:                                   # Hy4's template reads reasoning_effort no_think | high | max (serve/hy4_dialect.py)
             return self.template.render(messages, tools=tools, **hy4_dialect.template_kwargs(kwargs))
         if getattr(self, "ling32", False):            # Ling's template thinks when `enable_thinking` is missing: it is always passed (serve/ling32_dialect.py)
@@ -6089,6 +6108,10 @@ class Service:
         A control token's text (<|im_start|>, <|im_end|>, <|endoftext|>, ...) inside a message is text as well: only
         the control tokens the template writes are control tokens.  `store=False` (a token count) reuses the kept
         prompts without adding or replacing one."""
+        if getattr(self, "family", None) == muse_glimmer.ARCH:
+            # Glimmer's template already escapes caller-controlled token strings.
+            prompt = self.render_prompt(messages, tools, kwargs)
+            return self.prompts.encode(prompt, (), store) if self.prompts is not None else self.tok.encode(prompt, parse_special=True)
         marked, marked_tools, changed = mark_think_literals(messages, tools, self.literals)
         prompt = self.render_prompt(marked, marked_tools, kwargs)
         plain = ()
@@ -6195,7 +6218,8 @@ class Service:
             kwargs = {**kwargs, "enable_thinking": ling32_dialect.wants_thinking(kwargs)}
         fetched = self._note_unreadable_tool_images(messages, cancel, retained)
         ids = encoded_ids = self.encode_prompt(messages, tools, kwargs)
-        if force and (not thinking_enabled(kwargs) or self.inkling):   # Inkling: the call opens the reply (no thinking pass to wait for)
+        muse = getattr(self, "family", None) == muse_glimmer.ARCH
+        if force and (not thinking_enabled(kwargs) or self.inkling or muse):   # Inkling: the call opens the reply (no thinking pass to wait for)
             ids = ids + self.tok.encode(force, parse_special=True)
         self.embeddings.path = None
         self.embeddings.keys = None
@@ -6204,6 +6228,18 @@ class Service:
         self.embeddings.hy4 = self._drop_hy4_images(getattr(self.embeddings, "hy4", None))
         self.embeddings.inkling = self._drop_hy4_images(getattr(self.embeddings, "inkling", None))      # an earlier pass of this request left its files: gone first
         gguf_images = False
+        if muse:
+            self.embeddings.muse = ()
+            if req and req.get("strata_prefix"):
+                raise ValueError("pinned prefixes are unavailable with Glimmer")
+            if images:
+                if not self.has_vision():
+                    raise ValueError("start the Glimmer worker with --vision to use images")
+                if self.offline and any(isinstance(s, str) and s.startswith(("http://", "https://")) for s in images):
+                    raise ValueError("offline mode cannot download an image URL")
+                ids, self.embeddings.muse = muse_glimmer.pictures(
+                    ids, images, lambda s: fetched[s] if s in fetched else s if isinstance(s, bytes) else Vision.load(s), cancel)
+                images = []
         if images and (self.hy4 or self.inkling or getattr(self, "ling32", False)):    # Hy4-Flash / Inkling-2-Mini / Ling-3.2-Air / Qwen4 (strata-q4-lite): in-process engine reads pictures directly (INFO images=1)
             kind_mod = inkling_kind if self.inkling else ling32_kind if getattr(self, "ling32", False) else hy4_kind
             if (getattr(self.engine, "info", None) or {}).get("images") != 1:
@@ -6385,6 +6421,8 @@ class Service:
                 n = req["strata_prefix"].get("tokens", 0)
                 n = (n // chunk) * chunk if chunk > 0 else 0
                 req["strata_prefix"] = {"tokens": n} if n > 0 else {}
+        if muse:
+            return ids, not force, max_new
         if self.inkling:                       # the thinking level decides (a forced call skips the thinking)
             word, level = inkling_dialect.effort_of(kwargs)
             if isinstance(req, dict):
@@ -6659,12 +6697,12 @@ class Service:
             parser = self.parser_cls(thinking=thinking, tools=with_history_tools(tools, sampling), stream_tools=True,
                                      recover=self.tool_call_recovery, declared_only=declared_only,
                                      deferred=deferred or self.undeclared_tool_calls == "call")   # #4622: opt-in, as for a deferred tool
-        inkling_special_ids = None
+        channel_ids = muse_glimmer.CONTROL if self.family == muse_glimmer.ARCH else None
         if self.inkling and hasattr(parser, "feed_token"):
             types = getattr(self.tok, "token_types", None)
             toks = getattr(self.tok, "tokens", None)
             if types and toks:
-                inkling_special_ids = {
+                channel_ids = {
                     i for i, ty in enumerate(types)
                     if ty == 3 and i < len(toks) and toks[i] in inkling_dialect.ALL_CHANNEL_TAGS
                 }
@@ -6725,6 +6763,9 @@ class Service:
         img_keys, self.embeddings.keys = getattr(self.embeddings, "keys", None), None
         if emb and img_keys:
             sampling = {**(sampling or {}), "strata_img_keys": img_keys}   # #2228: sent beside the embeddings file
+        if self.family == muse_glimmer.ARCH:
+            sampling = {**(sampling or {}), "_muse_images": getattr(self.embeddings, "muse", ())}
+            self.embeddings.muse = ()
         hy4_images = getattr(self.embeddings, "hy4", None)                 # Hy4-Flash: the picture files of this request (kept until drop_embeddings)
         if hy4_images:
             sampling = {**(sampling or {}), "strata_hy4_images": list(hy4_images)}
@@ -6924,8 +6965,8 @@ class Service:
                                     break
                                 piece = detok.push(t)
                                 tail = (tail + piece)[-2:]
-                                if inkling_special_ids is not None:
-                                    evs = cut(parser.feed_token(piece, is_special=(t in inkling_special_ids)))
+                                if channel_ids is not None:
+                                    evs = cut(parser.feed_token(piece, is_special=(t in channel_ids)))
                                 else:
                                     evs = cut(parser.feed(piece))
                                 self._note(n, evs, st, rate)
@@ -7554,7 +7595,10 @@ def run_with_mcp(svc: Service, hub, messages, tools, kw, ids, thinking, max_new,
         messages.append({"role": "assistant", "content": "".join(text).strip(),
                          **({"reasoning_content": "".join(reasoning).strip()} if reasoning else {}),
                          "tool_calls": [{"function": {"name": c.name, "arguments": c.arguments}} for c in calls]})
-        messages += [{"role": "tool", "content": r} for r in results]
+        if getattr(svc, "family", None) == muse_glimmer.ARCH:
+            messages += [{"role": "tool", "name": c.name, "content": r} for c, r in zip(calls, results)]
+        else:
+            messages += [{"role": "tool", "content": r} for r in results]
         if rounds >= max_rounds:
             finalizing = True
             tools = None
@@ -10246,7 +10290,7 @@ def _main(argv=None, *, lifecycle_event=None, interrupt_exit_code: int = 0) -> i
     if _ds:                                             # DeepSeek: this Strata no longer runs it; stop before the engine starts (retired.py)
         print(retired.server_line(_ds), flush=True)
         return 2
-    if a.config and a.engine == "strata" and not hy4_kind.is_hy4(cfg) and not inkling_kind.is_inkling(cfg) and not ling32_kind.is_ling32(cfg):     # (custom shape engines have no Flash-Next tuning knobs)
+    if a.config and a.engine == "strata" and not muse_glimmer.is_muse(cfg) and not hy4_kind.is_hy4(cfg) and not inkling_kind.is_inkling(cfg) and not ling32_kind.is_ling32(cfg):     # (custom shape engines have no Flash-Next tuning knobs)
         cfg = apply_saved_tuning(cfg)
     attestation_key = os.environ.pop("STRATA_OWNER_ATTEST_KEY", None)
     launch_attestation = None
@@ -10324,11 +10368,16 @@ def _main(argv=None, *, lifecycle_event=None, interrupt_exit_code: int = 0) -> i
     tok = ByteTokenizer()
     tcfg = {}
     tpath = Path(a.tokenizer)
-    if a.engine == "strata" and not (tpath / "vocab.json").exists():
+    if a.engine == "strata" and not muse_glimmer.is_muse(cfg) and not (tpath / "vocab.json").exists():
         _ensure_shape_tokenizer(cfg, tpath)
-    if a.engine == "strata" and not (tpath / "vocab.json").exists():
-        ap.error(f"the model's tokenizer is missing ({tpath / 'vocab.json'}); run setup again")
-    if (tpath / "vocab.json").exists():
+        if not (tpath / "vocab.json").exists():
+            ap.error(f"the model's tokenizer is missing ({tpath / 'vocab.json'}); run setup again")
+    if muse_glimmer.is_muse(cfg):
+        try:
+            tok = muse_glimmer.tokenizer(tpath)
+        except (ValueError, OSError) as exc:
+            ap.error(str(exc))
+    elif (tpath / "vocab.json").exists():
         import strata_tokenizer as ST
         vocab = json.loads((tpath / "vocab.json").read_text(encoding="utf-8"))
         tokens = [None] * len(vocab)
@@ -10502,9 +10551,11 @@ def _main(argv=None, *, lifecycle_event=None, interrupt_exit_code: int = 0) -> i
     svc.queue_timeout_s = float(queue_timeout) if queue_timeout is not None else None
     if a.engine == "strata":                            # the model card's sampling when nothing else is said (see MODEL_CARD_SAMPLING)
         svc.model_arch = cfg.get("arch") or "qwen4exp"
-        svc.set_family("hy4" if svc.hy4 else "inkling2" if svc.inkling else "ling32" if svc.ling32 else "hy4-flash" if svc.model_arch == "hy4-flash"
+        svc.set_family(muse_glimmer.ARCH if muse_glimmer.is_muse(cfg) else "hy4" if svc.hy4 else "inkling2" if svc.inkling else "ling32" if svc.ling32 else "hy4-flash" if svc.model_arch == "hy4-flash"
                        else "qwen4" if (qwen4_kind.is_qwen4(cfg) or getattr(svc.template, "_is_qwen4", False)) else None)
-        if svc.hy4:
+        if muse_glimmer.is_muse(cfg):
+            svc.muse_effort = cfg.get("muse_reasoning_effort", "xhigh")
+        elif svc.hy4:
             svc._force_text = hy4_dialect.force_text
         elif svc.inkling:
             svc._force_text = inkling_dialect.force_text

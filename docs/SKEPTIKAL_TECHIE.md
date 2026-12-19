@@ -14,6 +14,8 @@ Both report `strata 0.1.84`. Check the geometry and binary digest in `BUILD.json
 
 Extract each archive into its own directory. Keep the old profiles and state directories for rollback. The examples below use Bash in the extracted folder. Load one model at a time on a 128 GB APU.
 
+For the experimental [Muse Glimmer 1.5 build](MUSE_GLIMMER.md), use its own executable, packed INT4 weights and profile. It is separate from these two release archives.
+
 ## Changes in this build
 
 The Qwen4 branch keeps the exact injection kernel and wave32 expert router. [#10108](https://github.com/Niko1221/Strata/pull/10108) removes index storage that the dense MTP draft layer never reads. The GPU allocation check saved 32 MiB for a 262,144-token non-ring layout. A ring that already used two rows saves nothing. Main attention layers keep their index. The broader [#10198](https://github.com/Niko1221/Strata/pull/10198) changes include CUDA-specific code. Only paths supported on gfx1151 can run here.

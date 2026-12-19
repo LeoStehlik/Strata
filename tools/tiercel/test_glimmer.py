@@ -1,0 +1,81 @@
+"""Profile and weight validation without model downloads."""
+import contextlib
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import glimmer
+import glimmer_weights as weights
+
+
+class WeightTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.folder = Path(tmp.name)
+        self.entry = {"bytes": 4, "sha256": hashlib.sha256(b"test").hexdigest()}
+        self.spec = {"repo": "a/b", "revision": "123", "files": {"a": self.entry}}
+
+    def test_hash_manifest(self):
+        manifest = json.loads(weights.MANIFEST.read_text())
+        self.assertEqual(set(manifest), {"INT4", "INT4-assistant"})
+        self.assertEqual(sum(f["bytes"] for spec in manifest.values() for f in spec["files"].values()),
+                         17_799_247_934)
+        for spec in manifest.values():
+            self.assertRegex(spec["revision"], r"^[a-f0-9]{40}$")
+            for f in spec["files"].values():
+                self.assertRegex(f["sha256"], r"^[a-f0-9]{64}$")
+
+    def test_existing_corrupt_file_never_overwritten(self):
+        path = self.folder / "a"
+        path.write_bytes(b"oops")
+        with self.assertRaisesRegex(ValueError, "retained"):
+            weights.materialize(self.folder, self.spec, True)
+        self.assertEqual(path.read_bytes(), b"oops")
+
+    def test_resume_complete(self):
+        tmp = self.folder / "a.part"
+        tmp.write_bytes(b"test")
+        with patch.object(weights.subprocess, "run") as run:
+            self.assertEqual(weights.materialize(self.folder, self.spec, True), 4)
+            self.assertEqual(weights.materialize(self.folder, self.spec, False), 4)
+            run.assert_not_called()
+        self.assertFalse(tmp.exists())
+
+    def test_verify_only_offline(self):
+        with patch.object(weights.subprocess, "run") as run:
+            with self.assertRaisesRegex(ValueError, "missing"):
+                weights.materialize(self.folder, self.spec, False)
+            run.assert_not_called()
+
+    def test_bad_path(self):
+        self.spec["files"] = {"../out": self.entry}
+        with self.assertRaisesRegex(ValueError, "filename"):
+            weights.materialize(self.folder, self.spec, True)
+
+    def test_plan_and_auth(self):
+        (self.folder / "config.json").write_text("{}")
+        params = ["--model", str(self.folder), "--exe", sys.executable]
+        out = io.StringIO()
+        with patch.dict(os.environ, STRATA_API_KEY="secret-test"), contextlib.redirect_stdout(out):
+            self.assertEqual(glimmer.main(params + ["--plan", "--draft", str(self.folder), "--vision"]), 0)
+        cfg = json.loads(out.getvalue())
+        self.assertNotIn("secret-test", out.getvalue())
+        self.assertEqual(cfg["arch"], "muse_glimmer")
+        self.assertEqual(cfg["parallel"], 1)
+        self.assertEqual(cfg["muse_reasoning_effort"], "xhigh")
+        self.assertEqual(cfg["env"]["STRATA_CONV_CACHE_GDSF"], "1")
+        self.assertIn("--vision", cfg["args"])
+        self.assertIn("--dflash-model", cfg["args"])
+        with contextlib.redirect_stderr(io.StringIO()):
+            with patch.dict(os.environ, STRATA_API_KEY="none"), self.assertRaises(SystemExit):
+                glimmer.main(params)
+            with self.assertRaises(SystemExit):
+                glimmer.main(params + ["--context", "900000", "--plan"])

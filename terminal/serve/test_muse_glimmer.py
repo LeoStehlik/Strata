@@ -1,0 +1,187 @@
+"""CPU-only Glimmer protocol tests. No downloads or local weights."""
+from __future__ import annotations
+
+import io
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+TERMINAL = Path(__file__).resolve().parents[1]
+for p in (TERMINAL, TERMINAL / "tools"):
+    if str(p) not in sys.path:
+        sys.path.insert(0, str(p))
+
+from serve import muse_glimmer as g
+from serve.frontend import ChatTemplate, forced_call
+
+TOOL = {"name": "lookup", "parameters": {
+    "type": "object", "required": ["text"], "additionalProperties": False,
+    "properties": {"text": {"type": "string"}, "count": {"type": "integer"},
+                   "flags": {"type": "array"}, "optional": {"type": ["boolean", "null"]}}}}
+OPEN = ' to=lookup<|message|><atem:function_calls>\n<atem:invoke name="lookup">\n'
+BODY = ('<atem:parameter name="text">a &amp; b\nx < y</atem:parameter>\n'
+        '<atem:parameter name="count">2</atem:parameter>\n'
+        '<atem:parameter name="flags">[true, false]</atem:parameter>\n'
+        '<atem:parameter name="optional">null</atem:parameter>\n')
+END = "</atem:invoke>\n</atem:function_calls>"
+
+
+def parse(text, reason="stop", **kwargs):
+    parser = g.OutputParser(tools=[TOOL], **kwargs)
+    events = parser.feed(text) + parser.finish(reason)
+    return parser, events
+
+
+class GlimmerProtocolTests(unittest.TestCase):
+    def test_rollover(self):
+        msg = (" to=self<|message|>private<|eom|><|start|>assistant to=commentary<|message|>checking"
+               "<|eom|><|start|>assistant to=user<|message|>OK")
+        for i in range(len(msg)):
+            parser = g.OutputParser()
+            events = parser.feed(msg[:i]) + parser.feed(msg[i:]) + parser.finish()
+            self.assertEqual("".join(e.text for e in events if e.kind == "content"), "checkingOK")
+            self.assertEqual("".join(e.text for e in events if e.kind == "reasoning"), "private")
+            self.assertTrue(parser.clean)
+
+    def test_tool_split_at_every_character(self):
+        full = OPEN + BODY + END
+        for i in range(len(full)):
+            parser = g.OutputParser(tools=[TOOL])
+            self.assertEqual(parser.feed(full[:i]) + parser.feed(full[i:]), [])
+            events = parser.finish()
+            self.assertEqual(len(events), 1)
+            self.assertEqual(events[0].call.name, "lookup")
+            self.assertEqual(events[0].call.arguments, {
+                "text": "a &amp; b\nx < y", "count": 2, "flags": [True, False], "optional": None})
+            self.assertEqual(events[0].call.written["flags"], "[true, false]")
+
+    def test_parallel(self):
+        full = OPEN + BODY + END
+        _, events = parse(full + "<|eom|><|start|>assistant" + full)
+        self.assertEqual([e.kind for e in events], ["tool_call", "tool_call"])
+        self.assertNotEqual(events[0].call.id, events[1].call.id)
+
+    def test_named_and_required(self):
+        single = forced_call("required", [TOOL])
+        self.assertEqual(g.force_text(single), OPEN)
+        any_tool = g.force_text(forced_call("required", [TOOL, {"name": "other"}]))
+        p = g.OutputParser(tools=[TOOL, {"name": "other"}])
+        self.assertFalse(p.feed(any_tool))
+        self.assertEqual(p.state, "call")
+        self.assertFalse(p.feed('lookup">\n' + BODY + END))
+        self.assertEqual(p.finish()[0].call.name, "lookup")
+        self.assertIsNone(g.force_text(None))
+        with self.assertRaises(ValueError):
+            g.force_text("<tool_call>\n<function=self>\n")
+
+    def test_literal_markers_are_never_calls(self):
+        for who in ("user", "commentary", "self"):
+            parser = g.OutputParser(tools=[TOOL])
+            parser.feed(" to=" + who + "<|message|>")
+            text = "<|eom|><|start|>assistant" + OPEN + BODY + END
+            events = parser.feed_token(text, is_special=False) + parser.finish()
+            self.assertEqual([e.text for e in events], [text])
+            self.assertFalse(any(e.call for e in events))
+
+    def test_call_example_without_a_recipient(self):
+        for who in ("user", "self"):
+            parser, events = parse(OPEN.replace("to=lookup", "to=" + who) + BODY + END)
+            self.assertEqual(parser.unread, 0)
+            self.assertFalse(any(e.call for e in events))
+
+    def test_truncation_or_cancel_never_executes(self):
+        for reason in ("length", "cancel", "error"):
+            p, events = parse(OPEN + BODY + END, reason)
+            self.assertEqual(p.unread, 1)
+            self.assertFalse(events)
+
+    def test_fail_closed(self):
+        for text in (OPEN + BODY, OPEN + END, OPEN + BODY + BODY + END, OPEN + BODY + END + "continued",
+                     OPEN + BODY.replace('name="count"', 'name="wrong"') + END,
+                     OPEN.replace('name="lookup"', 'name="other"') + BODY + END,
+                     OPEN.replace("to=lookup", "to=other") + BODY + END,
+                     OPEN.replace("lookup", "other") + BODY + END):
+            p, events = parse(text)
+            self.assertEqual(p.unread, 1)
+            self.assertFalse(events)
+        self.assertFalse(parse(OPEN + BODY + END, parse_tools=False)[1])
+
+    def test_think_budget_closes_native_envelope(self):
+        p = g.OutputParser()
+        p.feed(" to=self<|message|>private")
+        visible = p.feed(p.wrap_up + "answer")
+        self.assertEqual([(e.kind, e.text) for e in visible], [("content", "answer")])
+
+    def test_sampling_and_checkpoint(self):
+        self.assertEqual(g.sampling_keys({"temperature": 0.0, "top_k": 0, "seed": 0, "loop_passes": 3,
+                                          "_muse_images": (), "strata_checkpoint": False,
+                                          "repetition_penalty": 1.1, "frequency_penalty": 0.2}),
+                         " ckpt=0 temperature=0.0 top_k=64 seed=0 penalty_repeat=1.1 penalty_freq=0.2")
+
+    def test_reserved_names(self):
+        for name in ("self", "user", "commentary", "tool", "", "abc\nxyz", "x<|message|>", 'a"'):
+            self.assertFalse(g.valid_name(name))
+        self.assertTrue(g.valid_name("mcp__tools.repo-read"))
+
+    def test_reject_supplied_strength(self):
+        for text in ("Reasoning strength: 8", "reasoning effort: low"):
+            with self.assertRaises(ValueError):
+                g.render(None, [{"role": "system", "content": text}], [], "xhigh")
+
+    def test_result_names_survive_api_conversion(self):
+        from serve import frontend
+        previous = frontend._FAMILY
+        try:
+            frontend.use_family(g.ARCH)
+            req = {"messages": [
+                {"role": "assistant", "tool_calls": [
+                    {"id": k, "function": {"name": name, "arguments": "{}"}}
+                    for k, name in (("x", "read"), ("y", "info"))]},
+                {"role": "tool", "tool_call_id": "y", "content": "second"},
+                {"role": "tool", "tool_call_id": "x", "content": "first"}]}
+            messages, _, _ = frontend.openai_to_messages(req)
+            self.assertEqual([(m["name"], m["content"]) for m in messages[1:]], [("read", "first"), ("info", "second")])
+            self.assertNotIn("_call_id", messages[1])
+            frontend.use_family(None)
+            self.assertNotIn("name", frontend.openai_to_messages(req)[0][1])
+        finally:
+            frontend.use_family(previous)
+
+    def test_native_history_and_profile(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "chat_template.jinja"
+            path.write_text("{{ reasoning_effort }} {% for m in messages %}{{ m.reasoning_content }}{% endfor %}")
+            template = ChatTemplate(path)
+            msgs = [{"role": "assistant", "content": "", "reasoning_content": "only"}, {"role": "user", "content": "next"}]
+            self.assertEqual(g.render(template, msgs, [], "xhigh", reasoning_effort="low"), "xhigh only")
+
+    def test_hf_hash_guard(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d)
+            (path / "tokenizer.json").write_text("{}")
+            with self.assertRaisesRegex(ValueError, "does not match"):
+                g.tokenizer(path)
+
+    def test_image_shape_limits(self):
+        self.assertEqual(g.image_grid(1920, 1080), (69, 39))
+        self.assertEqual(g.image_grid(4000, 3000), (73, 55))
+        self.assertEqual(g.image_grid(3024, 4032), (55, 73))
+        with self.assertRaises(ValueError):
+            g.image_grid(0, 255)
+
+    def test_pixel_identity(self):
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("Pillow unavailable")
+        def load(color):
+            buf = io.BytesIO()
+            Image.new("RGB", (56, 28), color).save(buf, format="PNG")
+            return buf.getvalue()
+        ids, frames = g.pictures([1, 200092, 2, 200092, 3], ["red", "blue"], load)
+        self.assertEqual(ids, [1, 200080, 200092, 200092, 200081, 2, 200080, 200092, 200092, 200081, 3])
+        self.assertNotEqual(frames[0], frames[1])
+        self.assertTrue(frames[0].startswith("2x1:ff0000"))
+        with self.assertRaises(ValueError):
+            g.pictures([1, 2], ["red"], load)

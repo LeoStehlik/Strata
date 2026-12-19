@@ -125,5 +125,10 @@ node_modules/
 /terminal/.venv-build/
 /.venv-build/
 
+# Local Glimmer profile and HIP build
+/build-glimmer/
+/.venv-glimmer/
+/glimmer.local.json
+
 # scratch folder of local audit scripts (never committed)
 _tmp_audit/

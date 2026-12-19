@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Build the independent experimental Glimmer archive. Never includes model data.
+set -euo pipefail
+root=$(cd "$(dirname "$0")/../.." && pwd)
+cd "$root"
+build=$(realpath "${1:-build-glimmer}")
+out=$(realpath -m "${2:-dist}")
+rev=$(git rev-parse HEAD)
+short=$(git rev-parse --short=12 HEAD)
+name="skeptikal-techie-strata-glimmer-1.5-gfx1151-$short"
+mkdir -p "$out"
+if [[ -e "$out/$name.tar.gz" ]]; then
+    echo "Archive already exists at $out/$name.tar.gz" >&2
+    exit 1
+fi
+git diff --exit-code HEAD -- engine terminal tools/tiercel docs/MUSE_GLIMMER.md
+grep -Fxq "CMAKE_HOME_DIRECTORY:INTERNAL=$root/engine" "$build/CMakeCache.txt"
+grep -Fxq "STRATA_MUSE_GLIMMER:BOOL=ON" "$build/CMakeCache.txt"
+grep -Fxq "BUILD_TESTING:BOOL=ON" "$build/CMakeCache.txt"
+cmake --build "$build" --parallel 4
+ctest --test-dir "$build" --no-tests=error --output-on-failure --timeout 120
+stage=$(mktemp -d)
+trap 'rm -rf -- "$stage"' EXIT
+pkg="$stage/$name"
+cmake --install "$build" --prefix "$pkg"
+git archive "$rev" LICENSE terminal/strata.py terminal/setup.py terminal/requirements.txt \
+    terminal/serve terminal/strata_cli terminal/strata_control terminal/data terminal/tools \
+    tools/tiercel/glimmer.py tools/tiercel/glimmer_check.py tools/tiercel/glimmer_http_check.py \
+    tools/tiercel/glimmer_weights.py tools/tiercel/glimmer_weights.json docs/MUSE_GLIMMER.md \
+    'engine/third_party/*/LICENSE' 'engine/third_party/*/NOTICE.md' | tar --no-same-permissions -xf - -C "$pkg"
+(
+    cd "$pkg"
+    cp docs/MUSE_GLIMMER.md README.md
+    python3 - "$rev" <<'PY'
+import hashlib, json, pathlib, subprocess, sys
+exe = pathlib.Path("bin/strata-muse-glimmer")
+identity = subprocess.check_output([exe, "--version"], text=True).strip()
+if not identity.startswith("strata-muse-glimmer 1.5 HIP gfx1151 model sources "):
+    sys.exit("unexpected binary")
+print(identity)
+build = {"source": sys.argv[1], "binary_sha256": hashlib.sha256(exe.read_bytes()).hexdigest(),
+         "arch": "muse_glimmer", "backend": "hip", "gpu": "gfx1151",
+         "model_source": identity.split()[-1], "status": "experimental",
+         "checkpoints": "tools/tiercel/glimmer_weights.json"}
+pathlib.Path("BUILD.json").write_text(json.dumps(build, indent=2) + "\n")
+PY
+    find . -type d -exec chmod 0755 {} +
+    find . -type f -exec chmod a+r,u+w,go-w {} +
+    find . -type f ! -path ./SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > SHA256SUMS
+    chmod 0644 SHA256SUMS
+    sha256sum --quiet --check SHA256SUMS
+)
+tar --sort=name --format=gnu --owner=0 --group=0 --numeric-owner --mtime=@0 \
+    -C "$stage" -cf - "$name" | gzip -n -6 > "$out/$name.tar.gz"
+(cd "$out" && sha256sum "$name.tar.gz" > "$name.tar.gz.sha256" && sha256sum --check "$name.tar.gz.sha256")
