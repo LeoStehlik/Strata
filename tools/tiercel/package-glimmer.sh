@@ -13,7 +13,8 @@ if [[ -e "$out/$name.tar.gz" ]]; then
     echo "Archive already exists at $out/$name.tar.gz" >&2
     exit 1
 fi
-git diff --exit-code HEAD -- engine terminal tools/tiercel docs/MUSE_GLIMMER.md
+proof=docs/bench-results/2026-12-19-glimmer-gfx1151
+git diff --exit-code HEAD -- engine terminal tools/tiercel docs/MUSE_GLIMMER.md "$proof"
 grep -Fxq "CMAKE_HOME_DIRECTORY:INTERNAL=$root/engine" "$build/CMakeCache.txt"
 grep -Fxq "STRATA_MUSE_GLIMMER:BOOL=ON" "$build/CMakeCache.txt"
 grep -Fxq "BUILD_TESTING:BOOL=ON" "$build/CMakeCache.txt"
@@ -27,7 +28,7 @@ git archive "$rev" LICENSE terminal/strata.py terminal/setup.py terminal/require
     terminal/serve terminal/strata_cli terminal/strata_control terminal/data terminal/tools \
     tools/tiercel/glimmer.py tools/tiercel/glimmer_check.py tools/tiercel/glimmer_http_check.py \
     tools/tiercel/glimmer_weights.py tools/tiercel/glimmer_weights.json docs/MUSE_GLIMMER.md \
-    'engine/third_party/*/LICENSE' 'engine/third_party/*/NOTICE.md' | tar --no-same-permissions -xf - -C "$pkg"
+    "$proof" 'engine/third_party/*/LICENSE' 'engine/third_party/*/NOTICE.md' | tar --no-same-permissions -xf - -C "$pkg"
 (
     cd "$pkg"
     cp docs/MUSE_GLIMMER.md README.md

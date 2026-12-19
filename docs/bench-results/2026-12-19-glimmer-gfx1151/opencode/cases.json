@@ -1,0 +1,92 @@
+[
+  {
+    "editions": [],
+    "expected": 0
+  },
+  {
+    "editions": [
+      {
+        "prints": 5
+      }
+    ],
+    "expected": 5
+  },
+  {
+    "editions": [
+      {
+        "prints": 17,
+        "proofs": 3
+      },
+      {
+        "prints": 11,
+        "proofs": 4
+      }
+    ],
+    "expected": 21
+  },
+  {
+    "editions": [
+      {
+        "prints": 2,
+        "proofs": 7
+      },
+      {
+        "prints": 8,
+        "proofs": 3
+      }
+    ],
+    "expected": 5
+  },
+  {
+    "editions": [
+      {
+        "prints": 5,
+        "proofs": 5
+      }
+    ],
+    "expected": 0
+  },
+  {
+    "editions": [
+      {
+        "prints": 7,
+        "proofs": 2,
+        "archived": true
+      }
+    ],
+    "expected": 0
+  },
+  {
+    "editions": [
+      {
+        "prints": 7,
+        "proofs": 2,
+        "archived": false
+      },
+      {
+        "prints": 33,
+        "archived": true
+      },
+      {
+        "prints": 4
+      }
+    ],
+    "expected": 9
+  },
+  {
+    "editions": [
+      {
+        "prints": 0,
+        "proofs": 1
+      },
+      {
+        "prints": 0
+      },
+      {
+        "prints": 500,
+        "proofs": 1
+      }
+    ],
+    "expected": 499
+  }
+]

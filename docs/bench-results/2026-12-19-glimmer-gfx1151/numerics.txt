@@ -1,0 +1,11 @@
+hip width=1 assistant=0 rows=256 changed=0 control=1
+hip width=1 assistant=1 rows=256 changed=0 control=0
+hip width=2 assistant=0 rows=256 changed=0 control=0
+hip width=2 assistant=1 rows=256 changed=0 control=0
+hip width=5 assistant=0 rows=256 changed=0 control=0
+hip width=5 assistant=1 rows=256 changed=0 control=0
+hip width=13 assistant=0 rows=256 changed=0 control=0
+hip width=13 assistant=1 rows=256 changed=0 control=0
+hip width=16 assistant=0 rows=256 changed=0 control=0
+hip width=16 assistant=1 rows=256 changed=0 control=0
+cpu_vs_hip positions=256 same_top=245 mean_kl=0.027288838 max_kl=0.794819917 cpu_ppl=3.77431844 hip_ppl=3.70770337

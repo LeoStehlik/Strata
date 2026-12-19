@@ -1,0 +1,236 @@
+{
+  "read": {
+    "version": "1.19.6",
+    "model": "strata-lab/muse-glimmer-1.5-30b-int4",
+    "expected": "17-QK-9651-T 21",
+    "events": [
+      {
+        "type": "step_start",
+        "ms": 0
+      },
+      {
+        "type": "text",
+        "ms": 6248,
+        "match": false
+      },
+      {
+        "type": "tool_use",
+        "ms": 6273,
+        "tool": "read",
+        "status": "completed",
+        "file": "ticket.json"
+      },
+      {
+        "type": "step_finish",
+        "ms": 6273,
+        "stop": "tool-calls",
+        "tokens": {
+          "total": 3321,
+          "input": 3054,
+          "output": 94,
+          "reasoning": 173,
+          "cache": {
+            "write": 0,
+            "read": 0
+          }
+        }
+      },
+      {
+        "type": "step_start",
+        "ms": 7091
+      },
+      {
+        "type": "text",
+        "ms": 8578,
+        "match": true
+      },
+      {
+        "type": "step_finish",
+        "ms": 8578,
+        "stop": "stop",
+        "tokens": {
+          "total": 3581,
+          "input": 142,
+          "output": 18,
+          "reasoning": 101,
+          "cache": {
+            "write": 0,
+            "read": 3320
+          }
+        }
+      }
+    ],
+    "passed": true
+  },
+  "edits": {
+    "earlier_client_issue": "The first edit exercise was stopped because its file permission rule rejected absolute paths. It is not scored.",
+    "input": {
+      "passed": 3,
+      "total": 8
+    },
+    "turn_columns": [
+      "finish",
+      "uncached_input",
+      "output",
+      "cache_read"
+    ],
+    "trials": [
+      {
+        "name": "oc-edit2",
+        "first_to_last_event_s": 2.397,
+        "tools": [],
+        "turns": [
+          [
+            "stop",
+            3820,
+            97,
+            0
+          ]
+        ],
+        "note": "undeclared read.read rejected, no edit",
+        "checks": null,
+        "header_constraints": false
+      },
+      {
+        "name": "oc-edit3",
+        "first_to_last_event_s": 13.534,
+        "tools": [
+          [
+            "read",
+            "error"
+          ],
+          [
+            "read",
+            "completed"
+          ],
+          [
+            "edit",
+            "completed"
+          ]
+        ],
+        "turns": [
+          [
+            "tool-calls",
+            0,
+            88,
+            3820
+          ],
+          [
+            "tool-calls",
+            160,
+            72,
+            4016
+          ],
+          [
+            "tool-calls",
+            115,
+            156,
+            4299
+          ],
+          [
+            "stop",
+            23,
+            35,
+            4778
+          ]
+        ],
+        "inventory_py_sha256": "cc3a94e1d46f228e6198f9b3c9118ef243721a6700ccfd97d6db1a03404edff4",
+        "checks": {
+          "passed": 8,
+          "total": 8
+        },
+        "header_constraints": false
+      },
+      {
+        "name": "oc-edit4",
+        "first_to_last_event_s": 11.76,
+        "tools": [
+          [
+            "read",
+            "completed"
+          ],
+          [
+            "edit",
+            "completed"
+          ]
+        ],
+        "turns": [
+          [
+            "tool-calls",
+            3820,
+            98,
+            0
+          ],
+          [
+            "tool-calls",
+            115,
+            180,
+            3922
+          ],
+          [
+            "stop",
+            23,
+            34,
+            4489
+          ]
+        ],
+        "inventory_py_sha256": "cc3a94e1d46f228e6198f9b3c9118ef243721a6700ccfd97d6db1a03404edff4",
+        "checks": {
+          "passed": 8,
+          "total": 8
+        },
+        "header_constraints": true
+      },
+      {
+        "name": "oc-edit5",
+        "first_to_last_event_s": 13.477,
+        "tools": [
+          [
+            "read",
+            "error"
+          ],
+          [
+            "read",
+            "completed"
+          ],
+          [
+            "edit",
+            "completed"
+          ]
+        ],
+        "turns": [
+          [
+            "tool-calls",
+            3820,
+            90,
+            0
+          ],
+          [
+            "tool-calls",
+            160,
+            72,
+            4009
+          ],
+          [
+            "tool-calls",
+            115,
+            156,
+            4258
+          ],
+          [
+            "stop",
+            23,
+            32,
+            4695
+          ]
+        ],
+        "inventory_py_sha256": "cc3a94e1d46f228e6198f9b3c9118ef243721a6700ccfd97d6db1a03404edff4",
+        "checks": {
+          "passed": 8,
+          "total": 8
+        },
+        "header_constraints": true
+      }
+    ]
+  }
+}

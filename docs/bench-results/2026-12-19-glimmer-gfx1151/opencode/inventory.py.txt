@@ -1,0 +1,3 @@
+def available(editions):
+    """Return the number of prints available for sale."""
+    return sum(row["prints"] for row in editions if not row.get("archived", False))

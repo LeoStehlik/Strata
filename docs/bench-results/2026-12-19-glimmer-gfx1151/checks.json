@@ -1,0 +1,241 @@
+{
+  "total": {
+    "passed": 15723,
+    "failed": 0,
+    "skipped": 297
+  },
+  "steps": [
+    {
+      "step": "cmake-cpu",
+      "status": "passed",
+      "passed": 261,
+      "failed": 0,
+      "skipped": 3,
+      "seconds": 165.3
+    },
+    {
+      "step": "cmake-metal",
+      "status": "not run",
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0
+    },
+    {
+      "step": "cuda-compile",
+      "status": "not run",
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0
+    },
+    {
+      "step": "hip-compile",
+      "status": "passed",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 355.5
+    },
+    {
+      "step": "docs",
+      "status": "passed",
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 5.3
+    },
+    {
+      "step": "host-typecheck",
+      "status": "passed",
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 6.7
+    },
+    {
+      "step": "host-test",
+      "status": "passed",
+      "passed": 2720,
+      "failed": 0,
+      "skipped": 153,
+      "seconds": 65.8
+    },
+    {
+      "step": "host-build",
+      "status": "passed",
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 4.4
+    },
+    {
+      "step": "snapshot",
+      "status": "passed",
+      "passed": 80,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 521.4
+    },
+    {
+      "step": "app-gate",
+      "status": "passed",
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 60.9
+    },
+    {
+      "step": "py-optional",
+      "status": "not run",
+      "passed": 0,
+      "failed": 0,
+      "skipped": 1,
+      "seconds": 0.4
+    },
+    {
+      "step": "py-tools",
+      "status": "passed",
+      "passed": 492,
+      "failed": 0,
+      "skipped": 14,
+      "seconds": 33.8
+    },
+    {
+      "step": "py-tools",
+      "status": "passed",
+      "passed": 438,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 22.6
+    },
+    {
+      "step": "py-tools",
+      "status": "passed",
+      "passed": 566,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 37.0
+    },
+    {
+      "step": "py-tools",
+      "status": "passed",
+      "passed": 501,
+      "failed": 0,
+      "skipped": 5,
+      "seconds": 33.6
+    },
+    {
+      "step": "py-tools",
+      "status": "passed",
+      "passed": 530,
+      "failed": 0,
+      "skipped": 4,
+      "seconds": 338.6
+    },
+    {
+      "step": "py-tools",
+      "status": "passed",
+      "passed": 412,
+      "failed": 0,
+      "skipped": 7,
+      "seconds": 52.1
+    },
+    {
+      "step": "py-tests",
+      "status": "passed",
+      "passed": 839,
+      "failed": 0,
+      "skipped": 1,
+      "seconds": 325.7
+    },
+    {
+      "step": "py-tests",
+      "status": "passed",
+      "passed": 1187,
+      "failed": 0,
+      "skipped": 10,
+      "seconds": 424.2
+    },
+    {
+      "step": "py-tests",
+      "status": "passed",
+      "passed": 899,
+      "failed": 0,
+      "skipped": 22,
+      "seconds": 145.0
+    },
+    {
+      "step": "py-tests",
+      "status": "passed",
+      "passed": 822,
+      "failed": 0,
+      "skipped": 20,
+      "seconds": 164.5
+    },
+    {
+      "step": "py-tests",
+      "status": "passed",
+      "passed": 761,
+      "failed": 0,
+      "skipped": 3,
+      "seconds": 237.1
+    },
+    {
+      "step": "py-tests",
+      "status": "passed",
+      "passed": 740,
+      "failed": 0,
+      "skipped": 14,
+      "seconds": 377.8
+    },
+    {
+      "step": "py-tests",
+      "status": "passed",
+      "passed": 843,
+      "failed": 0,
+      "skipped": 8,
+      "seconds": 179.2
+    },
+    {
+      "step": "py-tests",
+      "status": "passed",
+      "passed": 632,
+      "failed": 0,
+      "skipped": 5,
+      "seconds": 176.0
+    },
+    {
+      "step": "py-serve",
+      "status": "passed",
+      "passed": 665,
+      "failed": 0,
+      "skipped": 2,
+      "seconds": 340.3
+    },
+    {
+      "step": "py-serve",
+      "status": "passed",
+      "passed": 622,
+      "failed": 0,
+      "skipped": 9,
+      "seconds": 237.5
+    },
+    {
+      "step": "py-serve",
+      "status": "passed",
+      "passed": 525,
+      "failed": 0,
+      "skipped": 10,
+      "seconds": 173.0
+    },
+    {
+      "step": "py-serve",
+      "status": "passed",
+      "passed": 1173,
+      "failed": 0,
+      "skipped": 6,
+      "seconds": 225.2
+    }
+  ]
+}

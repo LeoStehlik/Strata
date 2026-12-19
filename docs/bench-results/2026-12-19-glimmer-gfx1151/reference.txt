@@ -1,0 +1,12 @@
+upload 4.4 s
+prefill  top-1 26/32  KL mean 1.37e-01 max 9.70e-01
+prefill  residual error by layer: 0:1.0e-02 1:1.8e-02 2:2.9e-02 3:3.7e-02 7:4.5e-02 15:6.8e-02 23:1.1e-01 31:1.1e-01 39:1.3e-01 47:2.3e-01 51:2.5e-01
+decode   top-1 26/32  KL mean 1.37e-01 max 9.70e-01
+decode   residual error by layer: 0:1.0e-02 1:1.8e-02 2:2.9e-02 3:3.7e-02 7:4.5e-02 15:6.8e-02 23:1.1e-01 31:1.1e-01 39:1.3e-01 47:2.3e-01 51:2.5e-01
+half     top-1 28/32  KL mean 4.88e-02 max 3.84e-01
+half     residual error by layer: 0:1.0e-02 1:1.8e-02 2:2.9e-02 3:3.6e-02 7:4.6e-02 15:6.9e-02 23:1.1e-01 31:1.1e-01 39:1.3e-01 47:2.0e-01 51:2.1e-01
+float    top-1 29/32  KL mean 4.03e-02 max 2.01e-01
+float    residual error by layer: 0:4.8e-02 1:5.6e-02 2:6.6e-02 3:7.9e-02 7:7.2e-02 15:8.6e-02 23:1.1e-01 31:9.9e-02 39:1.1e-01 47:1.8e-01 51:1.7e-01
+against the float oracle:
+decode   top-1 25/32  KL mean 8.69e-02 max 8.30e-01
+half     top-1 29/32  KL mean 3.65e-02 max 2.92e-01

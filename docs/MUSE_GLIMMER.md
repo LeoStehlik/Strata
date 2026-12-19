@@ -2,6 +2,8 @@
 
 **Experimental Linux build for AMD Strix Halo, gfx1151.** This is a separate model family on the fork’s v0.2.34 base. The two published Qwen archives predate this work. Choose this build only for the official packed INT4 Glimmer 1.5 30B checkpoint.
 
+The first hardware report, raw results and two small OpenCode exercises live in `docs/bench-results/2026-12-19-glimmer-gfx1151/` in both the checkout and the packaged archive.
+
 ## What runs where
 
 ```text
@@ -135,6 +137,10 @@ python tools/tiercel/glimmer_http_check.py --port 18261 --out http.json --long-r
 ```
 
 Run `--long-reuse` on a fresh instance. It adds two long synthetic prompts with different facts at the start, returns to each, and changes one in a follow-up. Omit the option for the shorter checks. Counts for Messages combine uncached input, cache creation and cache reads.
+
+## OpenCode
+
+The folder `docs/bench-results/2026-12-19-glimmer-gfx1151/opencode` includes the client profiles and exercises for OpenCode 1.19.6. Use its README for a disposable workspace. The `read` exercise asks for an inventory number the model can only get from a file. The `edit` exercise checks a fix to a print inventory calculation. The client can work through the authenticated Strata API without touching any running Qwen profile.
 
 ## What the cache remembers
 

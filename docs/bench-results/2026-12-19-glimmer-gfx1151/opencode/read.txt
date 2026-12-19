@@ -1,0 +1,1 @@
+Use the read tool once to inspect ticket.json, the sealed manifest. Return only the exact inventory code followed by a single space and the total number of prints available for sale across both series. No other operations.

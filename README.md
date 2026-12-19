@@ -11,7 +11,7 @@ I’m Leo, the Skeptikal Techie. I run both builds on Tiercel, a Ryzen AI Max+ 3
 | [Qwen4 Q8_0 + BF16](https://github.com/LeoStehlik/Strata/releases/download/skeptikal-techie-v0.2.34-gfx1151/skeptikal-strata-v0.2.34-gfx1151-qwen4-q8-bf16.tar.gz) | Qwen4-35B-A3B, Q8_0 backbone and BF16 per-layer embeddings | One pass, MTP depth 3, 8 GiB for parked conversations, GDSF eviction and short prefix checkpoints |
 | [Flash-Next T2](https://github.com/LeoStehlik/Strata/releases/download/skeptikal-techie-v0.2.34-gfx1151/skeptikal-strata-v0.2.34-gfx1151-flash-next-t2.tar.gz) | Qwen3.8 Flash-Next UD-Q4_K_XL with Alexey Fateev’s loop adapter | Two passes, DFlash2 up to eight tokens. Adaptive windows are opt-in with `--hybridspec`. |
 
-**Experimental third family** · [Muse Glimmer 1.5 30B on Strix Halo](docs/MUSE_GLIMMER.md) loads Meta’s packed INT4 weights with an optional DFlash-2 assistant and vision. It uses a separate HIP worker and the same Strata API. Build it from this branch. The v0.2.34 downloads above contain the Qwen builds only.
+**Experimental third family** · [Muse Glimmer 1.5 30B on Strix Halo](docs/MUSE_GLIMMER.md) loads Meta’s packed INT4 weights with an optional DFlash-2 assistant and vision. It uses a separate HIP worker and the same Strata API. See [the first hardware run and OpenCode checks](docs/bench-results/2026-12-19-glimmer-gfx1151/README.md). Build it from this branch. The v0.2.34 downloads above contain the Qwen builds only.
 
 ## What changed in v0.2.34
 
