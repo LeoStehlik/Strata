@@ -129,8 +129,10 @@ OMP_NUM_THREADS=6 build-glimmer/src/muse_glimmer/muse_numerics \
 With the server running, use the HTTP check from a shell with the same API key. It checks authentication, chat streaming, named and automatic tool calls, the result turn and Anthropic Messages. If vision is enabled, it sends two equal-size images with different pixels and then revisits the first. Its first-content times include the model’s reasoning.
 
 ```bash
-python tools/tiercel/glimmer_http_check.py --port 18261 --out http.json
+python tools/tiercel/glimmer_http_check.py --port 18261 --out http.json --long-reuse
 ```
+
+Run `--long-reuse` on a fresh instance. It adds two long synthetic prompts with different facts at the start, returns to each, and changes one in a follow-up. Omit the option for the shorter checks. Counts for Messages combine uncached input, cache creation and cache reads.
 
 ## What the cache remembers
 

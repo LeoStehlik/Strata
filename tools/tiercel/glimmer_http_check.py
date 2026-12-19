@@ -14,6 +14,15 @@ from urllib import error, request
 from glimmer import MODEL_ID
 
 
+def prompt_counts(usage):
+    if "prompt_tokens" in usage:
+        return usage["prompt_tokens"], usage.get("prompt_tokens_details", {}).get("cached_tokens")
+    # Messages reports three disjoint buckets. Reporting input_tokens alone
+    # would make an entire newly cached prompt look like one token.
+    read = usage.get("cache_read_input_tokens", 0)
+    return usage["input_tokens"] + usage.get("cache_creation_input_tokens", 0) + read, read
+
+
 class Client:
     def __init__(self, port, key):
         self.url = f"http://127.0.0.1:{port}"
@@ -78,9 +87,9 @@ class Client:
                 text = [msg.get("content") or ""]
                 final, calls, usage = choice["finish_reason"], msg.get("tool_calls") or [], res["usage"]
         elapsed = round(time.monotonic() - t, 3)
+        prompt, cached = prompt_counts(usage)
         row = dict(label=label, wall_s=elapsed, first_content_s=first, finish=final,
-                   prompt_tokens=usage.get("prompt_tokens", usage.get("input_tokens")),
-                   cached_tokens=usage.get("prompt_tokens_details", {}).get("cached_tokens"),
+                   prompt_tokens=prompt, cached_tokens=cached,
                    generated_tokens=usage.get("completion_tokens", usage.get("output_tokens")))
         self.rows.append(row)
         print(json.dumps(row), flush=True)
@@ -131,8 +140,8 @@ def exercise(client):
                             "content": json.dumps({"catalogue_code": code})}]
         text, calls, row = client.send(name + "_result", history, tools=[tool])
         expect(text == code and not calls, "the tool result did not reach the answer")
-    text, _, _ = client.send("messages", user("Reply with only the word HORIZON."), path="/v1/messages")
-    expect(text == "HORIZON", "Anthropic Messages response differs")
+    text, _, row = client.send("messages", user("Reply with only the word HORIZON."), path="/v1/messages")
+    expect(text == "HORIZON" and row["prompt_tokens"] > 1, "Anthropic Messages response differs")
     if meta["images"]:
         for color, label in (("red", "red"), ("blue", "blue"), ("red", "red_return")):
             text, _, row = client.send(label, card(color), **stream)
@@ -144,15 +153,47 @@ def exercise(client):
                        "the original image state was not reused")
 
 
+def long_reuse(client):
+    """Two conversations with the same long tail and different facts up front."""
+    stream = {"stream": True, "stream_options": {"include_usage": True}}
+    filler = " Grey stone and a quiet sea." * 2700
+
+    def document(answer):
+        return user(f"The only active project is {answer}. Keep this one word until the end. "
+                    "Below is a collection of unimportant notes." + filler +
+                    "\nWhat is the active project? Only the single word in uppercase.")
+
+    def ask(name, messages, expected):
+        text, calls, row = client.send(name, messages, **stream)
+        row["correct"] = text == expected and row["finish"] == "stop" and not calls
+        expect(row["correct"], name + " answer differs")
+        return row
+
+    a, b = document("ORANGE"), document("PURPLE")
+    cold, other = ask("long_A", a, "ORANGE"), ask("long_B", b, "PURPLE")
+    warm = ask("long_A_parked", a, "ORANGE")
+    extra = a + [{"role": "assistant", "content": "ORANGE"},
+                 {"role": "user", "content": "Now change the project name to RUBY. Reply only with the new name in uppercase."}]
+    suffix = ask("long_A_followup", extra, "RUBY")
+    again = ask("long_B_parked", b, "PURPLE")
+    expect(cold["cached_tokens"] == other["cached_tokens"] == 0, "run on an empty cache to check both cold prompts")
+    expect(warm["cached_tokens"] == cold["prompt_tokens"] and again["cached_tokens"] == other["prompt_tokens"],
+           "a parked conversation missed")
+    expect(suffix["cached_tokens"] >= cold["prompt_tokens"], "the follow-up missed")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=18261)
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--long-reuse", action="store_true", help="also check two long conversations on a fresh server")
     args = parser.parse_args()
     client = Client(args.port, os.environ["STRATA_API_KEY"])
     passed = False
     try:
         exercise(client)
+        if args.long_reuse:
+            long_reuse(client)
         passed = True
     finally:
         if args.out:

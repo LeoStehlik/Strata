@@ -42,6 +42,14 @@ class WeightTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 checks.compare_target(bad, actual)
 
+    def test_http_prompt_counts(self):
+        from glimmer_http_check import prompt_counts
+        self.assertEqual(prompt_counts({"prompt_tokens": 701, "prompt_tokens_details": {"cached_tokens": 680}}),
+                         (701, 680))
+        self.assertEqual(prompt_counts({"input_tokens": 1, "cache_read_input_tokens": 680,
+                                        "cache_creation_input_tokens": 20}), (701, 680))
+        self.assertEqual(prompt_counts({"input_tokens": 172}), (172, 0))
+
     def test_hash_manifest(self):
         manifest = json.loads(weights.MANIFEST.read_text())
         self.assertEqual(set(manifest), {"INT4", "INT4-assistant"})
