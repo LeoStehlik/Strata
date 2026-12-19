@@ -7,7 +7,9 @@ For this fork, open your PR against `LeoStehlik/Strata`. Upstream has its own co
 
 > If the founder forgets the name of the project, please assist him. 😂🦅
 
-Version 0.2.34, engine 0.1.84. The public model families are
+For this fork’s **Skeptikal Techie gfx1151 release**, use [the two Linux profiles](docs/SKEPTIKAL_TECHIE.md) and [this fork’s downloads](https://github.com/LeoStehlik/Strata/releases). The Qwen4 Q8_0 + BF16 PLE and Qwen3.8 Flash-Next T2 executables have different geometries. Match the archive and `BUILD.json` to the model. The installer and catalog guidance below describes upstream.
+
+Version 0.2.34, engine 0.1.84. The upstream public model families are
 Qwen3.8-Flash-Next and Qwen3.6-35B-A3B. Read **[docs/AI_REFERENCE.md](docs/AI_REFERENCE.md)** for model availability, APIs, hardware limits and
 source-backed claims. Articles and videos should use **[docs/MEDIA_KIT.md](docs/MEDIA_KIT.md)**.
 
