@@ -1,0 +1,82 @@
+[
+  {
+    "name": "layer-0",
+    "tokens": 1024,
+    "sha256": "655a7f4bda2f097577769c62351785f18d707e837e6b9f305e99718b1a74d156"
+  },
+  {
+    "name": "layer-1",
+    "tokens": 1024,
+    "sha256": "74704cb07ac46851d978c1317518b76e83e78b7b6cf512610d0a70701f6d133b"
+  },
+  {
+    "name": "layer-2",
+    "tokens": 1024,
+    "sha256": "846e3eb0c2ffdd9fdf89fe533a90a520d015e2629a5827689cc9619bafe444ce"
+  },
+  {
+    "name": "layer-3",
+    "tokens": 1024,
+    "sha256": "228e9fc962eb838e138d89279770caf51814ad4ff36a769d37526a291f68dabd"
+  },
+  {
+    "name": "layer-4",
+    "tokens": 1024,
+    "sha256": "b70b7db8982fd149698c7a887af826e3c2e422f117d77e85f83a0bcb3156ceb7"
+  },
+  {
+    "name": "layer-5",
+    "tokens": 1024,
+    "sha256": "0b04e0176cf8ef609d90db0eabf4dccc6db27a6aea9ff7eee455838664cd071d"
+  },
+  {
+    "name": "layer-6",
+    "tokens": 1024,
+    "sha256": "869631733f7561a482362738a9eb69f7b776a19f2341d761b9a08ab3703a8d07"
+  },
+  {
+    "name": "layer-7",
+    "tokens": 1024,
+    "sha256": "4f82b536105cc5bc93cdc88197aaeafb158e02e66fc8affe9adc7122846999eb"
+  },
+  {
+    "name": "tail-prose0",
+    "tokens": 8192,
+    "sha256": "07c9b89abc1bb7acd96c5565aeedd4a53dc073107a161fec304b113a0976bbc4"
+  },
+  {
+    "name": "tail-prose1",
+    "tokens": 8192,
+    "sha256": "909931e660d0f73285c57b2d31c316e14a5d72dd1fb81925205253ca07d6e2d7"
+  },
+  {
+    "name": "tail-prose2",
+    "tokens": 8192,
+    "sha256": "36bab1d281ae6a22a15623aa734048ece14a3294c96a394623de20842dc00294"
+  },
+  {
+    "name": "tail-prose3",
+    "tokens": 8192,
+    "sha256": "9e637c97c7049e158c8c14b387f92707feb7573c96762cef39e2153970a1c5d4"
+  },
+  {
+    "name": "tail-src0",
+    "tokens": 8192,
+    "sha256": "5bcd941a9dd9b6baa871351a88d7ee88d074a6ef2b68f8179764f761b410c045"
+  },
+  {
+    "name": "tail-src1",
+    "tokens": 8192,
+    "sha256": "cecdcb1dc0bed8bc098b94d1e7e43953c3e35fe64afd1f503af47ea1b776f37e"
+  },
+  {
+    "name": "tail-src2",
+    "tokens": 8192,
+    "sha256": "3839e7ed1fba17f20d1f0c141fc7b1217c2e0b8eebd10abc4d3eedefd71ecbd7"
+  },
+  {
+    "name": "tail-src3",
+    "tokens": 8192,
+    "sha256": "af895dc1e33355a93774ea44ea161852b82eb52fed31f99bd3b0b84f1c537fb9"
+  }
+]

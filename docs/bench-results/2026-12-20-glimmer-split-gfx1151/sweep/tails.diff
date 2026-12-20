@@ -1,0 +1,29 @@
+--- compare.cpp
++++ tails.cpp
+@@ -0,0 +1 @@
++#include <chrono>
+@@ -125 +126 @@
+-    auto run = [&](std::size_t boundary) {
++    auto run = [&](std::size_t boundary, std::size_t head=0) {
+@@ -129 +130 @@
+-        state.enabled = at < boundary;
++        state.enabled = at >= head && at < boundary;
+@@ -131 +132 @@
+-            std::min(at + 2048, state.enabled ? boundary : ids.size());
++            std::min(at + 2048, at < head ? head : state.enabled ? boundary : ids.size());
+@@ -140,0 +142 @@
++
+@@ -142,5 +144,8 @@
+-    auto candidate = run(mix::boundary(ids.size()));
+-    if (!mask)
+-      require(hash(base) == hash(candidate),
+-              "split-only control changed logits");
+-    report(ids, base, candidate, vocab);
++    require(ids.size()==8192, "expected 8192 tokens");
++    for (auto [head,tail]: std::array<std::pair<size_t,size_t>,7>{{{0,256},{0,512},{0,1024},{0,1536},{0,2048},{128,256},{128,1024}}}) {
++      auto start=std::chrono::steady_clock::now();
++      auto candidate=run(ids.size()-tail,head);
++      auto ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();
++      std::cout << head<<"-"<<tail<<" "<<ms<<" ";
++      report(ids,base,candidate,vocab);
++    }

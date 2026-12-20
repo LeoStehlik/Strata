@@ -1,0 +1,50 @@
+--- compare.cpp
++++ sensitivity.cpp
+@@ -0,0 +1 @@
++#include <chrono>
+@@ -140,0 +142 @@
++
+@@ -142,5 +144,38 @@
+-    auto candidate = run(mix::boundary(ids.size()));
+-    if (!mask)
+-      require(hash(base) == hash(candidate),
+-              "split-only control changed logits");
+-    report(ids, base, candidate, vocab);
++    const auto full = state.banks;
++    for (unsigned j=0; j<22; j++){
++      state.banks=full;
++      for (int l=0;l<51;l++) {
++        const auto& layer=gpu->layers[l];
++        bool glob=!gpu->config.IsSliding(l);
++        unsigned omit=0;
++        switch(j) {
++          case 0: break;
++          case 1: omit=1;break;
++          case 2: omit=2;break;
++          case 3: omit=3;break;
++          case 4: omit=8;break;
++          case 5: omit=4;break;
++          case 6: omit=11;break;
++          case 7: omit=l<2?15:0;break;
++          case 8: omit=l<5?15:0;break;
++          case 9: omit=(l<2 || l>=49)?15:0;break;
++          case 10: omit=l>=46?15:0;break;
++          case 11: omit=glob?15:0;break;
++          case 12: omit=glob?3:0;break;
++          case 13: omit=glob?1:0;break;
++          case 14: omit=glob?2:0;break;
++          case 15: omit=glob?8:0;break;
++          default: omit=(l*6/51==j-16)?15:0;break;
++        }
++        if(omit&1)state.banks.erase(layer.q.codes);
++        if(omit&2)state.banks.erase(layer.o.codes);
++        if(omit&4)state.banks.erase(layer.ffn_gate.codes);
++        if(omit&8)state.banks.erase(layer.ffn_down.codes);
++      }
++      auto start=std::chrono::steady_clock::now();
++      auto candidate=run(mix::boundary(ids.size()));
++      auto ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();
++      std::cout << j<<" "<<ms<<" ";
++      report(ids,base,candidate,vocab);
++    }
++    state.banks=full;

@@ -1,0 +1,260 @@
+{
+  "runs": [
+    {
+      "label": "select-0",
+      "prompt": 1934,
+      "prompt_sha256": "d186ab051f450b12e359aff893e1da308d5f04e8cd16c89a031d7c44e4066523",
+      "fresh": 1934,
+      "reused": 0,
+      "tokens": 1234,
+      "ttft_s": 2.8062,
+      "wall_s": 38.2726,
+      "prompt_ms": 2806.011,
+      "decode_ms": 35466.429,
+      "finish": "eos",
+      "accepted": 825,
+      "offered": 3306,
+      "sha256": "395563e4c5b3f3fed75f16056d6f21861a47b412f9905a4ac5a6727b4ff2d973",
+      "prefill_tps": 689.23,
+      "decode_tps": 34.79,
+      "calls": [
+        {
+          "name": "read_file",
+          "arguments": {
+            "key": "066591"
+          }
+        }
+      ],
+      "unread": 0,
+      "visible_chars": 42,
+      "content_hash": "89e9f91da1ad854223362209323883fa628952d5aa467dda8276eb721a39a499",
+      "expected": {
+        "name": "read_file",
+        "arguments": {
+          "key": "066591"
+        }
+      },
+      "success": true
+    },
+    {
+      "label": "follow-0",
+      "prompt": 2009,
+      "prompt_sha256": "67de87b45aa4493a07a57414ce5302b17032a172dc5338bc5fc0b201853a4e93",
+      "fresh": 75,
+      "reused": 1934,
+      "tokens": 55,
+      "ttft_s": 0.2461,
+      "wall_s": 1.4857,
+      "prompt_ms": 245.838,
+      "decode_ms": 1239.581,
+      "finish": "eos",
+      "accepted": 41,
+      "offered": 154,
+      "sha256": "06582446c7b265fb1fdef5eca0a966dce17c595eb2922a9aa9e01a7ea613a6a2",
+      "prefill_tps": 305.08,
+      "decode_tps": 44.37,
+      "calls": [],
+      "unread": 0,
+      "visible_chars": 9,
+      "content_hash": "b7033bc89bf5f0d9bc06024cc7f5c642027202e0ece36141ac1fca78125f67ab",
+      "expected": "SANDPIPER",
+      "success": true
+    },
+    {
+      "label": "select-1",
+      "prompt": 4654,
+      "prompt_sha256": "0d94503be42663a5e6f315cfffa7267887a42e189d071ce9c20dc7538be92b89",
+      "fresh": 4654,
+      "reused": 0,
+      "tokens": 696,
+      "ttft_s": 6.4806,
+      "wall_s": 24.0196,
+      "prompt_ms": 6480.252,
+      "decode_ms": 17538.984,
+      "finish": "eos",
+      "accepted": 494,
+      "offered": 1565,
+      "sha256": "5336b5ae565bfdfbeed42549b45a6512c1f776165b9245d47349a37b41d0711c",
+      "prefill_tps": 718.18,
+      "decode_tps": 39.68,
+      "calls": [
+        {
+          "name": "read_test",
+          "arguments": {
+            "key": "049946"
+          }
+        }
+      ],
+      "unread": 0,
+      "visible_chars": 54,
+      "content_hash": "0633f0f8dc694006d7ede0e48f17e5c7f72ca7ca43f734a840787dc42dec90ae",
+      "expected": {
+        "name": "read_test",
+        "arguments": {
+          "key": "049946"
+        }
+      },
+      "success": true
+    },
+    {
+      "label": "follow-1",
+      "prompt": 4727,
+      "prompt_sha256": "96585f28ca0495a744c743186d65578520aa672b5f683eea364979845d6d161f",
+      "fresh": 73,
+      "reused": 4654,
+      "tokens": 34,
+      "ttft_s": 0.2556,
+      "wall_s": 0.8745,
+      "prompt_ms": 255.012,
+      "decode_ms": 618.906,
+      "finish": "eos",
+      "accepted": 27,
+      "offered": 62,
+      "sha256": "7db98fdc24c377dfa1dbd0d9d3ae00075453e69b58355ad0629f661af77fca4d",
+      "prefill_tps": 286.26,
+      "decode_tps": 54.94,
+      "calls": [],
+      "unread": 0,
+      "visible_chars": 10,
+      "content_hash": "d578935f2a45644f8a86c1dbf25cc45d717181c64f94ef198ddb20cc569772a9",
+      "expected": "RIVERSTONE",
+      "success": true
+    },
+    {
+      "label": "select-2",
+      "prompt": 8494,
+      "prompt_sha256": "08b18320cc12a6289e1a038776a5ca338469275a3c202d7f61c5f3b6a67387c6",
+      "fresh": 8494,
+      "reused": 0,
+      "tokens": 607,
+      "ttft_s": 11.9929,
+      "wall_s": 26.0852,
+      "prompt_ms": 11992.358,
+      "decode_ms": 14092.291,
+      "finish": "eos",
+      "accepted": 447,
+      "offered": 1316,
+      "sha256": "34b44db532a187b7bf58a0fb0aba1dba8e498732a991b3f91c70933bab3b2158",
+      "prefill_tps": 708.28,
+      "decode_tps": 43.07,
+      "calls": [
+        {
+          "name": "read_file",
+          "arguments": {
+            "key": "011095"
+          }
+        }
+      ],
+      "unread": 0,
+      "visible_chars": 48,
+      "content_hash": "e8678cdd5e22cf72dd298279f00cad0e86d79f080ac0ed69d1830eb66009c9b5",
+      "expected": {
+        "name": "read_file",
+        "arguments": {
+          "key": "011095"
+        }
+      },
+      "success": true
+    },
+    {
+      "label": "follow-2",
+      "prompt": 8568,
+      "prompt_sha256": "f4fdfe89f663eb5b83fa55d879bcb4507ed348f174bf64bf36f7c58f47c5aa72",
+      "fresh": 74,
+      "reused": 8494,
+      "tokens": 41,
+      "ttft_s": 0.2767,
+      "wall_s": 0.9868,
+      "prompt_ms": 276.016,
+      "decode_ms": 710.136,
+      "finish": "eos",
+      "accepted": 33,
+      "offered": 72,
+      "sha256": "c010d86594ef3aaed080aaaa23cac106f9cca5a230252254d8902bde16cf9165",
+      "prefill_tps": 268.1,
+      "decode_tps": 57.74,
+      "calls": [],
+      "unread": 0,
+      "visible_chars": 9,
+      "content_hash": "2db436bb7415756b1b4251623a6aae591d934373cde1ffd0ecfc89731df228fc",
+      "expected": "STORMBIRD",
+      "success": true
+    },
+    {
+      "label": "select-3",
+      "prompt": 8494,
+      "prompt_sha256": "9fc58dfa3566ef89134f5507567bbd0638cc9ff38a8fe45155e9d4e3047099e4",
+      "fresh": 8494,
+      "reused": 0,
+      "tokens": 644,
+      "ttft_s": 12.0233,
+      "wall_s": 27.1233,
+      "prompt_ms": 12022.816,
+      "decode_ms": 15100.077,
+      "finish": "eos",
+      "accepted": 474,
+      "offered": 1487,
+      "sha256": "195adde37febd49d71a15658b36ff34cecaf3f65400632658451293bd88c7eaf",
+      "prefill_tps": 706.49,
+      "decode_tps": 42.65,
+      "calls": [
+        {
+          "name": "read_test",
+          "arguments": {
+            "key": "062048"
+          }
+        }
+      ],
+      "unread": 0,
+      "visible_chars": 75,
+      "content_hash": "3d55286f312c339a6895de182a504ea215f170e4da5c40c601c0695d076b6c4c",
+      "expected": {
+        "name": "read_test",
+        "arguments": {
+          "key": "062048"
+        }
+      },
+      "success": true
+    },
+    {
+      "label": "follow-3",
+      "prompt": 8568,
+      "prompt_sha256": "bcbe1bc70957d0cd451152a4e59667a9224d03e70f4120bebd85ab8255e7bb8f",
+      "fresh": 74,
+      "reused": 8494,
+      "tokens": 41,
+      "ttft_s": 0.2884,
+      "wall_s": 1.0039,
+      "prompt_ms": 287.241,
+      "decode_ms": 715.522,
+      "finish": "eos",
+      "accepted": 33,
+      "offered": 82,
+      "sha256": "53a2f558f3a5537c73c201303e6e3aa7102e82e88cb1de3e3e9424e6d6a675f1",
+      "prefill_tps": 257.62,
+      "decode_tps": 57.3,
+      "calls": [],
+      "unread": 0,
+      "visible_chars": 10,
+      "content_hash": "ec720e2c0a2b2c09b0d2738dc26c40da6ff5589c7666a344dae92fcf8b58826b",
+      "expected": "SPRINGTIDE",
+      "success": true
+    }
+  ],
+  "mode": "tools",
+  "context": 16384,
+  "binary_sha256": "d26a64c974983523ff6b5f08aefe4436cc825e70c48c5458c71d26eeacb7e282",
+  "profile": null,
+  "info": "INFO engine=strata-muse-glimmer arch=muse_glimmer backend=hip model=muse-glimmer-1.5-30b layers=52 vocab=202048 parallel=1 batch_slots=0 kv_dtype=f16 chunk=2048 drafter=dflash2 images=0 weight_bytes=16118050816 state_bytes=589299712 conversation_cache_mib=4096 conversation_cache_slots=4 gdsf=1",
+  "load_s": 2.328,
+  "sampling": {
+    "temperature": 1,
+    "top_p": 0.95,
+    "top_k": 64,
+    "seed": 1717
+  },
+  "effort": "xhigh",
+  "cap": 4096,
+  "score": 8,
+  "total": 8
+}

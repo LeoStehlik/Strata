@@ -1,0 +1,38 @@
+{
+  "note": "Pilot only. The first parser invocation used the worker stop label directly, so it discarded all four calls. Retain the output digests to check the corrected rerun. No grades from this file enter the comparison.",
+  "binary_sha256": "aad5a173eec87870755c4d0f2ba7ac3a0818c9cc1154b98f2923b0873658621d",
+  "runs": [
+    {
+      "label": "select-0",
+      "prompt": 1934,
+      "prompt_sha256": "d186ab051f450b12e359aff893e1da308d5f04e8cd16c89a031d7c44e4066523",
+      "tokens": 1519,
+      "sha256": "738ec10ff33db2aa91b1b7c854aed28e564a142be61677982de0b4088105ccac",
+      "finish": "eos"
+    },
+    {
+      "label": "select-1",
+      "prompt": 4654,
+      "prompt_sha256": "0d94503be42663a5e6f315cfffa7267887a42e189d071ce9c20dc7538be92b89",
+      "tokens": 556,
+      "sha256": "b6089bd877c37aaf3de8b286c1540fbfa6ab8fdb4cd722db3fffc59777b37518",
+      "finish": "eos"
+    },
+    {
+      "label": "select-2",
+      "prompt": 8494,
+      "prompt_sha256": "08b18320cc12a6289e1a038776a5ca338469275a3c202d7f61c5f3b6a67387c6",
+      "tokens": 491,
+      "sha256": "97953ea5b9ad52a412c664566743e917bd3b5035bc68155763e49065271b6633",
+      "finish": "eos"
+    },
+    {
+      "label": "select-3",
+      "prompt": 8494,
+      "prompt_sha256": "9fc58dfa3566ef89134f5507567bbd0638cc9ff38a8fe45155e9d4e3047099e4",
+      "tokens": 277,
+      "sha256": "8cbd9edde2fe97a82ab095a8c826b88c73c366a0c3adcc295cd6ae860f3b7e21",
+      "finish": "eos"
+    }
+  ]
+}

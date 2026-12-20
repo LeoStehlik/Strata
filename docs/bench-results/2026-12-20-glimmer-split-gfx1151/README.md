@@ -2,11 +2,13 @@
 
 20 December 2026 · Skeptikal Strata on AMD Strix Halo · local research build
 
-**The fast worker read 8,192 tokens of Strata source at 1,006 tok/s once the process was warm. Every prompt token was fresh.** When that same source was the first request after loading, it averaged 967 tok/s. The two 65,536-token reads saved about 30 seconds apiece.
+**The [latest experiment with wave32 attention](wave/README.md) read 8,192 fresh source tokens at 1,013 tok/s in a warmed process.** The first request after loading reached 974 tok/s. Two 65,536-token reads averaged 77.6 seconds against 108.9 seconds for R2. That report includes the GPU timings and tool calls.
+
+This page covers the preceding experiment. It compares activation precision and answers with R2 and explains how to reproduce the scores. Using the original attention schedule, the split worker averaged 1,006 tok/s on uncached 8K source repeats and 967 tok/s on the first request after loading.
 
 Those gains involved a precision change. In a separate, small, fixed-seed exercise, R2 produced 15 correct answers and the fast worker produced 14. They solved different subsets. Keep the [R2 preview](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r2) as the reference. The split-activation worker is a separate, optional text experiment. The ordinary build still reproduced R2 byte for byte.
 
-## How long did it take to read the prompt?
+## How fast was the split worker with the original attention schedule?
 
 | Prompt and worker state | Reads per build | R2 tok/s | Split tok/s | Throughput gain | R2 seconds | Split seconds |
 |---|---:|---:|---:|---:|---:|---:|
@@ -68,6 +70,10 @@ These are predictions at fixed positions, each conditioned on the original input
 The [native split control](scores/native-split.jsonl) divided the forward pass at the same boundaries and left the activation precision alone. All five vocabulary-score hashes matched the corresponding uninterrupted pass (1,280 positions in total). The inputs were 512, 768, 2,048, 8,192 and 8,192 tokens.
 
 The initial rows are historical output of an abandoned prototype. The columns are mode, prompt tokens, elapsed seconds, tokens per second, matching choices, positions, matching confident choices, confident positions, mean KL, median KL, 95th-percentile KL, mean and maximum reference-logit loss, exact match flag and score SHA-256. The initial prototype is outside the build. Its screening timings include extra logits and do not enter the prefill table.
+
+### Would a different precision split improve the answers?
+
+We tried [22 layer and projection choices and seven ways to split a prompt](sweep/README.md). On the eight longer inputs, increasing the native suffix from 256 to 2,048 tokens improved agreement by one choice out of 2,048, lost one confident match and took 739 ms more per diagnostic. Keeping the rest of the model at native precision and changing only the gate and up projections reduced average KL divergence in a separate short-input test. That option needs a fresh task comparison.
 
 ### Cache behaviour
 

@@ -8,7 +8,9 @@ On this machine, the first 8,192-token source prompt after loading averaged **71
 
 ## Experimental prefill on gfx1151
 
-The [split-activation measurements and reproduction steps](bench-results/2026-12-20-glimmer-split-gfx1151/README.md) compare R2 with a separate HIP worker. It read 8,192 fresh source tokens at 967 tok/s as the first request and 1,006 tok/s in a warmed process. The lower precision can change answers. It is an opt-in research target outside the R2 download.
+The [newest local experiment](bench-results/2026-12-20-glimmer-split-gfx1151/wave/README.md) read 8,192 fresh source tokens at **974 tok/s** on one first request and **1,013 tok/s** on average across three uncached repeats. At 65,536 tokens, reading time fell from 108.9 to 77.6 seconds against a fresh R2 control. This is a separate comparison from the first preview above.
+
+The experimental worker uses [lower precision on part of the prompt](bench-results/2026-12-20-glimmer-split-gfx1151/README.md#what-happened-to-the-answers). It can change answers. The R2 download and default build keep the native arithmetic.
 
 ## Install the Linux binary
 

@@ -80,7 +80,43 @@ def wiki_slices(tok, path):
         yield f"wiki-{j:02d}", at, ids[at : at + 2048]
 
 
-def fixtures(tok, template, dest, wiki=None):
+def sweep_fixtures(tok, source, save, wiki):
+    """Recreate the layer and prefix trials without distributing source or prose."""
+    layer_files = (
+        "docs/AI_REFERENCE.md",
+        "docs/SOURCE_INSTALL.md",
+        "engine/src/muse_glimmer/main.cpp",
+        "terminal/serve/muse_glimmer.py",
+        "docs/AI_SETUP.md",
+        "docs/SKEPTIKAL_TECHIE.md",
+        "engine/src/muse_glimmer/prefix.hpp",
+        "engine/include/strata/core/conversation_cache.hpp",
+    )
+    for i, path in enumerate(layer_files):
+        ids = tok.encode(source(path), parse_special=False)
+        check(len(ids) >= 1024, "short layer input")
+        offset = int((len(ids) - 1024) * (0.04 + 0.12 * i))
+        save(f"layer-{i}", ids[offset : offset + 1024])
+    raw = wiki.read_bytes()
+    check(hashlib.sha256(raw).hexdigest() == WIKI_TEXT, "wrong WikiText-2 test split or row order")
+    prose = tok.encode(raw.decode("utf-8"), parse_special=False)
+    for i, block in enumerate((9, 44, 79, 114)):
+        save(f"tail-prose{i}", prose[2048 * block : 2048 * (block + 4)])
+    long_files = (
+        "terminal/serve/muse_glimmer.py",
+        "engine/src/prefill/prefill.cpp",
+        "docs/AI_SETUP.md",
+        "terminal/serve/frontend.py",
+    )
+    for i, path in enumerate(long_files):
+        ids = tok.encode(source(path), parse_special=False)
+        while len(ids) < 8192:
+            ids += tok.encode(source("docs/INSTALL.md"), parse_special=False)
+        start = (len(ids) - 8192) // 2
+        save(f"tail-src{i}", ids[start : start + 8192])
+
+
+def fixtures(tok, template, dest, wiki=None, sweep=False):
     def source(name):
         return subprocess.check_output(["git", "show", f"{REV}:{name}"], cwd=ROOT, text=True)
 
@@ -90,6 +126,10 @@ def fixtures(tok, template, dest, wiki=None):
 
     dest.mkdir()
     manifest = []
+    if sweep:
+        sweep_fixtures(tok, source, save, wiki)
+        (dest / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        return
     save("calibration", calibration(tok, template))
     for size, data in ((768, SHORT), (2048, LONG)):
         for key, name, offset in data:
@@ -257,10 +297,8 @@ def cases():
         )
 
 
-def visible(tok, ids, native, reason):
-    if not native:
-        return tok.decode([i for i in ids if i not in g.STOP]).strip()
-    parser = g.OutputParser()
+def native_events(tok, ids, reason, tools=None):
+    parser = g.OutputParser(tools=tools)
     events = []
     pending = []
     for i in ids:
@@ -274,7 +312,18 @@ def visible(tok, ids, native, reason):
             events.extend(parser.feed_token(g.CONTROL[i], is_special=True))
     if pending:
         events.extend(parser.feed_token(tok.decode(pending), is_special=False))
-    events.extend(parser.finish(reason))
+    # The worker emits "eos" for either final token. The frontend consumes
+    # the stop token and completes an open ATEM call with "stop". A length
+    # cap or a cancellation must never turn a partial call into a valid one.
+    complete = reason == "eos" and bool(ids) and ids[-1] in g.STOP
+    events.extend(parser.finish("stop" if complete else "length"))
+    return events, parser.unread
+
+
+def visible(tok, ids, native, reason):
+    if not native:
+        return tok.decode([i for i in ids if i not in g.STOP]).strip()
+    events, _ = native_events(tok, ids, reason)
     return "".join(ev.text for ev in events if ev.kind == "content").strip()
 
 
@@ -447,7 +496,7 @@ def main():
     parser.add_argument("--profile", choices=PROFILES)
     parser.add_argument(
         "--mode",
-        choices=("fixtures", "direct", "native", "prefill", "warmed-source", "resume"),
+        choices=("fixtures", "sweep-fixtures", "direct", "native", "prefill", "warmed-source", "resume"),
         required=True,
     )
     parser.add_argument("--out", type=Path, required=True)
@@ -465,14 +514,17 @@ def main():
         help="also measure longer source reads during --mode prefill",
     )
     args = parser.parse_args()
-    if (args.wiki_text and args.mode != "fixtures") or (args.long and args.mode != "prefill"):
+    make_inputs = args.mode in ("fixtures", "sweep-fixtures")
+    if args.mode == "sweep-fixtures" and not args.wiki_text:
+        parser.error("sweep-fixtures requires --wiki-text")
+    if (args.wiki_text and not make_inputs) or (args.long and args.mode != "prefill"):
         parser.error("--wiki-text requires fixtures and --long requires prefill")
     if args.block is not None and args.mode not in ("direct", "native"):
         parser.error("--block requires direct or native")
     tok = g.tokenizer(args.model)
     template = ChatTemplate(args.model / "chat_template.jinja")
-    if args.mode == "fixtures":
-        fixtures(tok, template, args.out, args.wiki_text)
+    if make_inputs:
+        fixtures(tok, template, args.out, args.wiki_text, sweep=args.mode == "sweep-fixtures")
     else:
         if not (args.draft and args.exe):
             parser.error("please specify --draft and --exe")

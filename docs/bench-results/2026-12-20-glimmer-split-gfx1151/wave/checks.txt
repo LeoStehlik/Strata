@@ -1,0 +1,17 @@
+ 1/12 Test  #1: muse.attention_wave ..............   Passed    0.81 sec
+ 2/12 Test  #2: muse.input .......................   Passed    0.02 sec
+ 3/12 Test  #3: muse.cache_decode ................   Passed    0.27 sec
+ 4/12 Test  #4: muse.cache_gdsf ..................   Passed    0.28 sec
+ 5/12 Test  #5: muse.config ......................   Passed    0.02 sec
+ 6/12 Test  #6: muse.draft_policy ................   Passed    0.02 sec
+ 7/12 Test  #7: muse.weights .....................   Passed    0.14 sec
+ 8/12 Test  #8: muse.projection ..................   Passed    0.98 sec
+ 9/12 Test  #9: muse.attention ...................   Passed    0.10 sec
+10/12 Test #10: muse.executor ....................   Passed    1.28 sec
+11/12 Test #11: muse.drafter .....................   Passed    0.72 sec
+12/12 Test #12: muse.vision_encoder ..............   Passed    0.36 sec
+100% tests passed, 0 tests failed out of 12
+17 paired cases, 45289472 attention values matched byte for byte
+The two tuned binaries reproduce
+The two previous binaries reproduce
+Default matches official R2

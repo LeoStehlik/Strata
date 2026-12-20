@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Read the actual gfx1151 images in a linked Glimmer worker, without running it.
 
 Use ROCm's llvm-objdump, llvm-readelf and llvm-cxxfilt on PATH. The assembly
@@ -10,11 +9,11 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import tempfile
+from pathlib import Path
 
 COUNTS = (
     "sgpr_count", "vgpr_count", "sgpr_spill_count", "vgpr_spill_count",
@@ -30,26 +29,26 @@ def flagged(k):
 def entries(metadata, assembly):
     """Parse the AMDGPU metadata format from ROCm LLVM. Fail on missing evidence."""
     records = re.split(r"^  - \.", metadata, flags=re.MULTILINE)[1:]
-    if not records or not re.search(r"^amdhsa.target:\s+amdgcn-amd-amdhsa--gfx1151\b", metadata, re.M):
+    if not records or not re.search(r"^amdhsa.target:\s+amdgcn-amd-amdhsa--gfx1151\b", metadata, re.MULTILINE):
         raise ValueError("expected gfx1151 AMDGPU kernel records")
     symbols = set()
     for entry in records:
-        fields = dict(re.findall(r"^    \.([a-z0-9_]+): +(\S+)", entry, re.M))
+        fields = dict(re.findall(r"^    \.([a-z0-9_]+): +(\S+)", entry, re.MULTILINE))
         symbol = fields["name"]
         if symbol in symbols or fields["symbol"] != symbol + ".kd":
             raise ValueError(f"ambiguous descriptor for {symbol}")
         symbols.add(symbol)
-        start = re.search(r"^[0-9a-fA-F]+ <" + re.escape(symbol) + r">:\s*$", assembly, re.M)
+        start = re.search(r"^[0-9a-fA-F]+ <" + re.escape(symbol) + r">:\s*$", assembly, re.MULTILINE)
         if not start:
             raise ValueError(f"no disassembly for {symbol}")
-        body = re.split(r"^[0-9a-fA-F]+ <[^>]+>:", assembly[start.end():], maxsplit=1, flags=re.M)[0]
+        body = re.split(r"^[0-9a-fA-F]+ <[^>]+>:", assembly[start.end():], maxsplit=1, flags=re.MULTILINE)[0]
         if not body.strip() or fields["uses_dynamic_stack"] not in ("true", "false"):
             raise ValueError(f"incomplete disassembly or stack data for {symbol}")
         data = {field: int(fields[field]) for field in COUNTS}
         data["uses_dynamic_stack"] = fields["uses_dynamic_stack"] == "true"
-        data["scratch_ops"] = len(re.findall(r"^\s*scratch_\w+", body, re.M))
+        data["scratch_ops"] = len(re.findall(r"^\s*scratch_\w+", body, re.MULTILINE))
         yield {"symbol": symbol, **data}
-    if len(symbols) != len(re.findall(r"^    \.symbol:", metadata, re.M)):
+    if len(symbols) != len(re.findall(r"^    \.symbol:", metadata, re.MULTILINE)):
         raise ValueError("kernel count disagrees with descriptor count")
 
 
@@ -69,7 +68,7 @@ def inventory(exe):
             metadata = subprocess.check_output(["llvm-readelf", "-n", obj], text=True)
             assembly = subprocess.check_output(["llvm-objdump", "-d", obj], text=True)
             records = list(entries(metadata, assembly))
-            count = len(re.findall(r"^\s*scratch_\w+", assembly, re.M))
+            count = len(re.findall(r"^\s*scratch_\w+", assembly, re.MULTILINE))
             if count != sum(r["scratch_ops"] for r in records):
                 raise ValueError(f"{obj.name} has scratch instructions outside kernel bodies")
             for row in records:
