@@ -16,7 +16,7 @@ static double elapsed(Clock::time_point start) {
 
 struct Options {
 #ifdef STRATA_MUSE_A4_LAB
-    std::string a4 = "hybrid";
+    std::string a4 = "all";
 #endif
     std::string model, draft;
     std::uint32_t context = 131072, chunk = 2048;
@@ -165,16 +165,21 @@ static int start(const Options &o) {
             const auto boundary = mask ? mix::boundary(r.ids.size()) : 0;
 #endif
             const bool extends = r.cache && !live.empty() && live.size() <= r.ids.size() &&
+#ifdef STRATA_MUSE_A4_LAB
+                                 // A long generated tail can displace earlier ring rows.
+                                 live_boundary == boundary &&
+#endif
                                  live_images == pictures.keys && std::equal(live.begin(), live.end(), r.ids.begin());
             std::size_t reused = 0;
             if (extends) reused = live.size();
             else if (r.cache) reused = cache.restore(*session, r.ids, pictures.keys);
             else { session->position = session->written = 0; session->logits.clear(); }
 #ifdef STRATA_MUSE_A4_LAB
-            // A longer prompt can move the precision boundary. Never restore
-            // an image made with a different split in this experimental worker.
-            if (mask && reused && (extends ? live_boundary : mix::boundary(reused)) != boundary) {
-                reused = session->position = session->written = 0;
+            // The native tail of a parked prompt can now be part of the mixed
+            // prefix. Re-evaluate only this tail, preserving all earlier KV.
+            if (mask && reused && !extends && mix::boundary(reused) != boundary) {
+                reused = mix::boundary(reused);
+                session->position = session->written = static_cast<std::uint32_t>(reused);
                 session->logits.clear();
             }
 #endif

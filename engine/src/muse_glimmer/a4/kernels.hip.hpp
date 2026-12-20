@@ -127,26 +127,31 @@ __global__ __launch_bounds__(256) void SplitChannels(
       }
     };
     float initial = fmaxf(minscale, peak * clip);
-    evaluate(sign);
-    evaluate(sign * smin);
-    evaluate(sign * roundf(initial));
-    {
-      float step = initial;
-      for (int z = 0; z < 2; z++) {
-        float dot = 0.f, sq = 0.f;
-        float inv = sign / step;
+    if (peak <= 1.f && smin <= 1.f)
+      unit = sign;
+    else {
+      evaluate(sign);
+      if (smin > 1.f) evaluate(sign * smin);
+      if (initial >= 1.5f) evaluate(sign * roundf(initial));
+      {
+        float step = initial;
+        for (int z = 0; z < 2; z++) {
+          float dot = 0.f, sq = 0.f;
+          float inv = sign / step;
 #pragma unroll
-        for (int i = 0; i < 8; i++) {
-          float a = fminf(protect[i] ? 119.f : 7.f,
-                          fmaxf(protect[i] ? -136.f : -8.f, rintf(x[i] * inv)));
-          if (!protect[i]) {
-            dot += float(x[i]) * sign * a;
-            sq += a * a;
+          for (int i = 0; i < 8; i++) {
+            float a =
+                fminf(protect[i] ? 119.f : 7.f,
+                      fmaxf(protect[i] ? -136.f : -8.f, rintf(x[i] * inv)));
+            if (!protect[i]) {
+              dot += float(x[i]) * sign * a;
+              sq += a * a;
+            }
           }
+          step = fmaxf(1.f, reduce_sum(dot) / fmaxf(1.f, reduce_sum(sq)));
         }
-        step = fmaxf(1.f, reduce_sum(dot) / fmaxf(1.f, reduce_sum(sq)));
+        if (step > 1.f) evaluate(sign * step);
       }
-      evaluate(sign * step);
     }
   }
   int sum = 0;
@@ -179,15 +184,15 @@ __launch_bounds__(kBlock) __global__
                      const uint4* __restrict__ hix,
                      const float* __restrict__ x_scales, int cols, int batch,
                      int row_blocks, int tok_blocks, int sweep) {
-  static_assert(kTokens == 128 && kStages == 8);
+  constexpr int kStages = 4;  // 4 x 64 inputs per quantization group
+  static_assert(kTokens == 128);
   static_assert(kRows <= kBlock && kTokens * kActChunks <= kBlock);
   constexpr int kTokTiles = kTokens / 32;
   constexpr int kPitch = gated ? 20 : 36;
-  // Two stages: one in use while the next is written. The scales and sums of a
-  // group take turns the same way.
+  // Two pairs of 32-value tiles alternate. The fifth holds the residual.
   struct Inputs {
-    v4i s_codes[3][kRows];
-    v4i s_acts[3][kTokens];
+    v4i s_codes[5][kRows];
+    v4i s_acts[5][kTokens];
     float2 s_scale[2][kRows];  // scale, scale * offset
     float2 s_sum[2][kTokens];
   };
@@ -238,13 +243,13 @@ __launch_bounds__(kBlock) __global__
   // one; their results are not stored.
   const int code_row =
       gated ? (tid & 15) + ((tid >> 5 & 3) * 16) + ((block & 1) * 64)
-            : min(tid, w.tall - 1);
+            : min(tid & 127, w.tall - 1);
   const int act_row = min(token0 + (tid & 127), batch - 1);
   const int sum_row = min(token0 + (tid & (kTokens - 1)), batch - 1);
-  // Use native vector registers for the two prefetched stages. The HIP
+  // Use native vector registers for three prefetched stages. The HIP
   // uint4 wrapper placed these temporaries in scratch on gfx1151.
-  v4u code[2];
-  v4u act[2];
+  v4u code[3];
+  v4u act[3];
   v4u hotc, hota;
   int hotblk = block;
   if constexpr (gated) hotblk = (block >> 1) + ((tid >> 4) & 1) * (19968 / 128);
@@ -252,9 +257,10 @@ __launch_bounds__(kBlock) __global__
   float2 sum;
   const auto fetch = [&](int g, int minor, int idx) {
     code[idx] = __builtin_bit_cast(
-        v4u, w.codes[(std::size_t(g) * w.tall + code_row) * kStages + minor]);
-    act[idx] =
-        __builtin_bit_cast(v4u, x[act_row * (cols / 32) + g * 8 + minor]);
+        v4u,
+        w.codes[(std::size_t(g) * 128 + code_row) * 8 + 2 * minor + tid / 128]);
+    act[idx] = __builtin_bit_cast(
+        v4u, x[act_row * (cols / 32) + g * 8 + 2 * minor + tid / 128]);
     if (minor == 0 && tid < 128) {
       hotc =
           __builtin_bit_cast(v4u, hiw[(hotblk * groups + g) * 128 + code_row]);
@@ -265,18 +271,13 @@ __launch_bounds__(kBlock) __global__
     }
   };
   const auto commit = [&](int stage, int idx) {
-    if (tid < kRows) {
-      // Each stage holds one nibble per channel in the original order.
-      const int dest = stage % 2, row = tid;
-      const auto word = code[idx];
-      s_codes[dest][row] = __builtin_bit_cast(v4i, word);
-    }
-    if (tid < kTokens)
-      s_acts[stage & 1][tid] = __builtin_bit_cast(v4i, act[idx]);
+    const int dest = (stage & 1) * 2 + (tid / 128);
+    s_codes[dest][tid & 127] = __builtin_bit_cast(v4i, code[idx]);
+    s_acts[dest][tid & 127] = __builtin_bit_cast(v4i, act[idx]);
     if (stage % kStages == 0) {
       if (tid < 128) {
-        s_codes[2][tid] = __builtin_bit_cast(v4i, hotc);
-        s_acts[2][tid] = __builtin_bit_cast(v4i, hota);
+        s_codes[4][tid] = __builtin_bit_cast(v4i, hotc);
+        s_acts[4][tid] = __builtin_bit_cast(v4i, hota);
       }
       const int g = stage / kStages;
       if (tid < kRows)
@@ -302,29 +303,34 @@ __launch_bounds__(kBlock) __global__
   fetch(0, 0, 0);
   commit(0, 0);
 #pragma unroll
-  for (int i = 0; i < 2; ++i) fetch(0, i + 1, i);
+  for (int i = 0; i < 3; ++i) fetch(0, i + 1, i);
   for (int chunk = 0; chunk < groups; ++chunk) {
 #pragma unroll
     for (int step = 0; step < kStages; ++step) {
       const int stage = chunk * kStages + step;
       __work_group_barrier(__CLK_LOCAL_MEM_FENCE);
-      const int slot = step % 2;
-      const int future = step + 1 + 2;
+      // Three register slots and one committed LDS tile cover the group.
+      // At wrap, slot 0 receives the last pair of the next group. That
+      // group visits pairs 0,3,1,2. Weight and activation always move
+      // together, and the sum is integral until this group is complete.
+      const int slot = step % 3;
+      const int future = step + 1 + 3;
       // A speculative load at the final group must stay inside the
       // allocation. The extra values are never consumed.
       const int nextg = chunk + future / kStages;
       const int pos = future % kStages;
+      if constexpr (gated) __builtin_amdgcn_sched_barrier(0);
       commit(stage + 1, slot);
       fetch(min(nextg, groups - 1), pos, slot);
 
-      // Stage the narrow correction alongside the first 32 inputs.
+      // Stage the narrow correction alongside the first 64 inputs.
       // Accumulate high bits first, rebase once, then add all eight
       // low-bit tiles using the same accumulator and double buffer.
       if (step == 0) {
         v2i a[kRowTiles][2];
 #pragma unroll
         for (int i = 0; i < kRowTiles; ++i) {
-          v4i word = s_codes[2][wave_row + i * 16 + sub];
+          v4i word = s_codes[4][wave_row + i * 16 + sub];
           a[i][0] = v2i{word.x, word.y};
           a[i][1] = v2i{word.z, word.w};
         }
@@ -333,7 +339,7 @@ __launch_bounds__(kBlock) __global__
 #pragma unroll
           for (int j = 0; j < kTokTiles; ++j) {
             const int token = wave_tok + j * 16 + sub;
-            const auto q = s_acts[2][token];
+            const auto q = s_acts[4][token];
             const v2i b{q[h * 2], q[h * 2 + 1]};
 #pragma unroll
             for (int i = 0; i < kRowTiles; ++i) {
@@ -347,26 +353,30 @@ __launch_bounds__(kBlock) __global__
 #pragma unroll
           for (int j = 0; j < kTokTiles; ++j) acc[i][j] *= 16;
       }
-      v2i a[kRowTiles][2];
 #pragma unroll
-      for (int i = 0; i < kRowTiles; ++i) {
-        v4i word = s_codes[stage & 1][wave_row + i * 16 + sub];
-        a[i][0] = v2i{word.x, word.y};
-        a[i][1] = v2i{word.z, word.w};
-      }
+      for (int slice = 0; slice < 2; ++slice) {
+        v2i a[kRowTiles][2];
 #pragma unroll
-      for (int h = 0; h < 2; ++h) {
+        for (int i = 0; i < kRowTiles; ++i) {
+          v4i word = s_codes[(stage & 1) * 2 + slice][wave_row + i * 16 + sub];
+          a[i][0] = v2i{word.x, word.y};
+          a[i][1] = v2i{word.z, word.w};
+        }
 #pragma unroll
-        for (int j = 0; j < kTokTiles; ++j) {
-          const int token = wave_tok + j * 16 + sub;
-          const auto q = s_acts[stage & 1][token];
-          const v2i b{q[h * 2], q[h * 2 + 1]};
+        for (int h = 0; h < 2; ++h) {
 #pragma unroll
-          for (int i = 0; i < kRowTiles; ++i) {
-            acc[i][j] = __builtin_amdgcn_wmma_i32_16x16x16_iu4_w32(
-                false, a[i][h], true, b, acc[i][j], false);
+          for (int j = 0; j < kTokTiles; ++j) {
+            const int token = wave_tok + j * 16 + sub;
+            const auto q = s_acts[(stage & 1) * 2 + slice][token];
+            const v2i b{q[h * 2], q[h * 2 + 1]};
+#pragma unroll
+            for (int i = 0; i < kRowTiles; ++i) {
+              acc[i][j] = __builtin_amdgcn_wmma_i32_16x16x16_iu4_w32(
+                  false, a[i][h], true, b, acc[i][j], false);
+            }
           }
         }
+        if constexpr (!gated) __builtin_amdgcn_sched_barrier(0);
       }
       // Finish the WMMA group before the next stage or the scalar
       // scale/offset work. This is a compiler scheduling boundary only.
