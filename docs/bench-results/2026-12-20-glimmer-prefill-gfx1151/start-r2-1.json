@@ -1,0 +1,50 @@
+{
+  "source": "da0bdd2502ae83270b1314d207655244cebfbfae",
+  "runs": [
+    {
+      "label": "first",
+      "prompt": 8192,
+      "prompt_sha256": "202ee553c83711c67360f2a201cd1e2b0221d64a9b1880723b29cb7e4c723d83",
+      "fresh": 8192,
+      "reused": 0,
+      "tokens": 96,
+      "ttft_s": 11.3937,
+      "wall_s": 13.4276,
+      "prompt_ms": 11391.902,
+      "decode_ms": 2034.059,
+      "finish": "length",
+      "accepted": 73,
+      "offered": 254,
+      "sha256": "584722e49d4d5380a7fa11047abaa4e4ea83b7a3ce5cfaa637802a5b91015ae2",
+      "prefill_tps": 719.11,
+      "decode_tps": 47.2
+    },
+    {
+      "label": "return",
+      "prompt": 8192,
+      "prompt_sha256": "202ee553c83711c67360f2a201cd1e2b0221d64a9b1880723b29cb7e4c723d83",
+      "fresh": 0,
+      "reused": 8192,
+      "tokens": 96,
+      "ttft_s": 0.0062,
+      "wall_s": 2.0313,
+      "prompt_ms": 5.471,
+      "decode_ms": 2025.244,
+      "finish": "length",
+      "accepted": 73,
+      "offered": 247,
+      "sha256": "584722e49d4d5380a7fa11047abaa4e4ea83b7a3ce5cfaa637802a5b91015ae2",
+      "prefill_tps": null,
+      "decode_tps": 47.4
+    }
+  ],
+  "pp": [
+    "PP 2048 8192 2704.953 757.130",
+    "PP 4096 8192 5579.559 734.108",
+    "PP 6144 8192 8412.938 730.304",
+    "PP 8192 8192 11296.218 725.198"
+  ],
+  "info": "INFO engine=strata-muse-glimmer arch=muse_glimmer backend=hip model=muse-glimmer-1.5-30b layers=52 vocab=202048 parallel=1 batch_slots=0 kv_dtype=f16 chunk=2048 drafter=dflash2 images=0 weight_bytes=16118050816 state_bytes=2116026368 conversation_cache_mib=4096 conversation_cache_slots=4 gdsf=1",
+  "load_s": 2.27,
+  "binary_sha256": "d26a64c974983523ff6b5f08aefe4436cc825e70c48c5458c71d26eeacb7e282"
+}

@@ -1,0 +1,105 @@
+{
+  "passed": true,
+  "requests": [
+    {
+      "label": "stream",
+      "wall_s": 2.242,
+      "first_content_s": 2.241,
+      "finish": "stop",
+      "prompt_tokens": 165,
+      "cached_tokens": 0,
+      "generated_tokens": 124
+    },
+    {
+      "label": "forced",
+      "wall_s": 1.185,
+      "first_content_s": null,
+      "finish": "tool_calls",
+      "prompt_tokens": 701,
+      "cached_tokens": 0,
+      "generated_tokens": 25
+    },
+    {
+      "label": "forced_result",
+      "wall_s": 0.642,
+      "first_content_s": null,
+      "finish": "stop",
+      "prompt_tokens": 758,
+      "cached_tokens": 725,
+      "generated_tokens": 67
+    },
+    {
+      "label": "automatic",
+      "wall_s": 2.394,
+      "first_content_s": null,
+      "finish": "tool_calls",
+      "prompt_tokens": 682,
+      "cached_tokens": 0,
+      "generated_tokens": 108
+    },
+    {
+      "label": "automatic_result",
+      "wall_s": 0.982,
+      "first_content_s": null,
+      "finish": "stop",
+      "prompt_tokens": 758,
+      "cached_tokens": 682,
+      "generated_tokens": 50
+    },
+    {
+      "label": "choose_read_auto",
+      "wall_s": 1.906,
+      "first_content_s": null,
+      "finish": "tool_calls",
+      "prompt_tokens": 724,
+      "cached_tokens": 0,
+      "generated_tokens": 93
+    },
+    {
+      "label": "choose_read_required",
+      "wall_s": 0.359,
+      "first_content_s": null,
+      "finish": "tool_calls",
+      "prompt_tokens": 739,
+      "cached_tokens": 724,
+      "generated_tokens": 29
+    },
+    {
+      "label": "messages",
+      "wall_s": 2.155,
+      "first_content_s": null,
+      "finish": "end_turn",
+      "prompt_tokens": 161,
+      "cached_tokens": 0,
+      "generated_tokens": 124
+    },
+    {
+      "label": "red",
+      "wall_s": 13.833,
+      "first_content_s": 13.832,
+      "finish": "stop",
+      "prompt_tokens": 425,
+      "cached_tokens": 0,
+      "generated_tokens": 261
+    },
+    {
+      "label": "blue",
+      "wall_s": 4.855,
+      "first_content_s": 4.769,
+      "finish": "stop",
+      "prompt_tokens": 425,
+      "cached_tokens": 0,
+      "generated_tokens": 229
+    },
+    {
+      "label": "red_return",
+      "wall_s": 5.536,
+      "first_content_s": 5.536,
+      "finish": "stop",
+      "prompt_tokens": 425,
+      "cached_tokens": 425,
+      "generated_tokens": 261
+    }
+  ],
+  "binary_sha256": "d26a64c974983523ff6b5f08aefe4436cc825e70c48c5458c71d26eeacb7e282"
+}

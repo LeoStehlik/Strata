@@ -1,0 +1,870 @@
+--- a/hip/attend.hip.hpp
++++ b/hip/attend.hip.hpp
+@@ -33,6 +33,7 @@
+
+ /// Attends positions [from, to) of KV head `kv` and those only; `q` is the
+ /// lane's query.
++template<bool whole = false>
+ __device__ __forceinline__ State Attend(const KvView& cache,
+                                         std::uint32_t kv_heads,
+                                         const std::uint16_t* q,
+@@ -50,9 +51,19 @@
+     st.values[d] = v8f{0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F};
+     query[d] = Load(q + d * 16);
+   }
++  // The prefill loop visits consecutive tiles. Wrap the physical index
++  // once per lap instead of dividing by the ring size on every iteration.
++  std::uint32_t ring = 0;
++  if constexpr (whole)
++    ring = (from / kKeyTile) % cache.ring_tiles;
+   for (std::uint32_t tile = from / kKeyTile; tile * kKeyTile < to; ++tile) {
+     const std::size_t base =
+-        (std::size_t{tile % cache.ring_tiles} * kv_heads + kv) * kTileValues;
++        (std::size_t{whole ? ring : tile % cache.ring_tiles} * kv_heads + kv) *
++        kTileValues;
++    if constexpr (whole) {
++      if (++ring == cache.ring_tiles)
++        ring = 0;
++    }
+     const std::uint16_t* k = cache.k + base + sub * kHeadDim;
+     const std::uint16_t* v = cache.v + base + sub * kKeyTile;
+     v8f score{0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F};
+@@ -62,14 +73,42 @@
+                                                          query[d], score);
+     // Element l is the score of key 2 l + half for head `sub`.
+     float top = st.top;
++    if constexpr (whole) {
++      // Only boundary tiles can contain a masked logit.
++      if (tile * kKeyTile < from || (tile + 1) * kKeyTile > to) {
+ #pragma unroll
+-    for (std::uint32_t l = 0; l < 8; ++l) {
+-      const std::uint32_t key = tile * kKeyTile + 2 * l + half;
+-      if (key < from || key >= to)
+-        score[l] = -INFINITY;
+-      top = fmaxf(top, score[l]);
++        for (std::uint32_t l = 0; l < 8; ++l) {
++          const std::uint32_t key = tile * kKeyTile + 2 * l + half;
++          if (key < from || key >= to)
++            score[l] = -INFINITY;
++        }
++      }
++#pragma unroll
++      for (std::uint32_t l = 0; l < 8; ++l)
++        top = fmaxf(top, score[l]);
++    } else {
++#pragma unroll
++      for (std::uint32_t l = 0; l < 8; ++l) {
++        const std::uint32_t key = tile * kKeyTile + 2 * l + half;
++        if (key < from || key >= to)
++          score[l] = -INFINITY;
++        top = fmaxf(top, score[l]);
++      }
+     }
+     top = fmaxf(top, __shfl_xor(top, 16, 32));
++    // Issue the independent value loads before forming the weights.
++    v16h values[kSlices];
++    if constexpr (whole) {
++#pragma unroll
++      for (unsigned d = 0; d < kSlices; ++d)
++        values[d] = Load(v + d * 16 * kKeyTile);
++    }
++    const auto value_at = [&](unsigned d) {
++      if constexpr (whole)
++        return values[d];
++      else
++        return Load(v + d * 16 * kKeyTile);
++    };
+     const float decay = __builtin_amdgcn_exp2f(st.top - top);
+     st.top = top;
+     _Float16 mine[8];
+@@ -104,7 +143,7 @@
+ #pragma unroll
+       for (std::uint32_t d = 0; d < kSlices; ++d)
+         st.values[d] = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(
+-            Load(v + d * 16 * kKeyTile), weights, st.values[d] * decay);
++            value_at(d), weights, st.values[d] * decay);
+     } else {
+       // Excluded values must not reach the matrix core: a zero weight times a
+       // negative value adds -0, which changes the last bit of its sums.
+@@ -118,7 +157,7 @@
+ #pragma unroll
+       for (std::uint32_t d = 0; d < kSlices; ++d) {
+         const v16h kept = __builtin_bit_cast(
+-            v16h, __builtin_bit_cast(v8u, Load(v + d * 16 * kKeyTile)) & keep);
++            v16h, __builtin_bit_cast(v8u, value_at(d)) & keep);
+         st.values[d] = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(
+             kept, weights, st.values[d] * decay);
+       }
+--- a/hip/attention.hip.cpp
++++ b/hip/attention.hip.cpp
+@@ -9,6 +9,7 @@
+ constexpr std::uint32_t kPartialHead = 2 * kShare;
+ constexpr std::uint32_t kPartialFloats = kPartialHead + kShare * kHeadDim;
+
++template<bool whole = false>
+ __device__ __forceinline__ State AttendRow(const AttentionArgs& a,
+                                            std::uint32_t row, std::uint32_t kv,
+                                            std::uint32_t from,
+@@ -17,7 +18,7 @@
+       a.q + ((std::size_t{row} * a.kv_heads + kv) * kShare +
+              threadIdx.x % kLanes % 16) *
+                 kHeadDim;
+-  return Attend(a.cache, a.kv_heads, q, kv, from, to);
++  return Attend<whole>(a.cache, a.kv_heads, q, kv, from, to);
+ }
+
+ __device__ __forceinline__ std::uint32_t FirstKey(const AttentionArgs& a,
+@@ -101,16 +102,20 @@
+     a.out[at + i] = value[i] / sum * Sigmoid(a.gate[at + i]);
+ }
+
+-/// Task (row, kv head), rows running fastest.
+-__global__ void __launch_bounds__(kThreads) WholeKernel(AttentionArgs a) {
++/// Use two waves for adjacent rows to keep the prefill tail balanced.
++/// The partial and merge kernels use their original workgroup size.
++constexpr unsigned kWholeWaves = 2;
++__global__ void __launch_bounds__(kWholeWaves* kLanes)
++    WholeKernel(AttentionArgs a) {
+   const std::uint32_t lane = threadIdx.x % kLanes;
+-  const std::uint32_t task = blockIdx.x * kWaves + threadIdx.x / kLanes;
++  const std::uint32_t task = blockIdx.x * kWholeWaves + threadIdx.x / kLanes;
+   if (task >= a.rows * a.kv_heads)
+     return;
+   const std::uint32_t row = task % a.rows;
+   const std::uint32_t kv = task / a.rows;
+   const std::uint32_t position = a.first_position + row;
+-  const State st = AttendRow(a, row, kv, FirstKey(a, position), position + 1);
++  const State st =
++      AttendRow<true>(a, row, kv, FirstKey(a, position), position + 1);
+   const std::size_t base =
+       ((std::size_t{row} * a.kv_heads + kv) * kShare + lane % 16) * kHeadDim;
+ #pragma unroll
+@@ -127,8 +132,8 @@
+
+ void Attention(const AttentionArgs& a, hipStream_t stream) {
+   if (a.rows > kMaxGemvRows) {
+-    WholeKernel<<<(a.rows * a.kv_heads + kWaves - 1) / kWaves, kThreads, 0,
+-                  stream>>>(a);
++    WholeKernel<<<(a.rows * a.kv_heads + kWholeWaves - 1) / kWholeWaves,
++                  kWholeWaves * kLanes, 0, stream>>>(a);
+     CheckLaunch("Attention");
+     return;
+   }
+--- a/hip/executor.cpp
++++ b/hip/executor.cpp
+@@ -1,9 +1,8 @@
+-#include "hip/executor.hpp"
+-
+ #include <algorithm>
+ #include <stdexcept>
+
+ #include "hip/draft_layers.hpp"
++#include "hip/executor.hpp"
+ #include "hip/packed_gemm.hpp"
+
+ namespace gufo::models::muse_glimmer::rocm {
+@@ -215,8 +214,13 @@
+                    .rows = rows,
+                    .cols = c.hidden_size};
+   AddNormQuantize(norm, stream_);
+-  Project({{w.ffn_gate, gate_}, {w.ffn_up, up_}}, act_, rows, stream_);
+-  SwiGluQuantize(gate_, up_, act_, rows, c.ffn_size, stream_);
++  const Projection ffn[] = {{w.ffn_gate, gate_}, {w.ffn_up, up_}};
++  if (rows > kMaxGemvRows && LaunchFusedGate(ffn, act_, rows, stream_)) {
++    QuantizeActivationRows(gate_, act_, rows, c.ffn_size, stream_);
++  } else {
++    Project({{w.ffn_gate, gate_}, {w.ffn_up, up_}}, act_, rows, stream_);
++    SwiGluQuantize(gate_, up_, act_, rows, c.ffn_size, stream_);
++  }
+   Project({{w.ffn_down, hidden_}}, act_, rows, stream_);
+   norm.add_gain = w.post_ffn_norm;
+   norm.gain = index + 1 < c.num_layers ? model_.layers[index + 1].attn_norm
+--- a/hip/layers.hip.cpp
++++ b/hip/layers.hip.cpp
+@@ -1,9 +1,8 @@
++#include <stdexcept>
++
++#include "hip/device.hip.hpp"
+ #include "hip/layers.hpp"
+-
+-#include <stdexcept>
+-
+-#include "hip/device.hip.hpp"
+
+ namespace gufo::models::muse_glimmer::rocm {
+ namespace {
+
+@@ -54,8 +53,95 @@
+     }
+   }
+ }
+
++// Full 6656-column residual rows have 26 groups split over eight waves.
++// Vectorise the transfers but keep the exact order of the two reductions.
++__global__ void __launch_bounds__(kThreads) AddFastKernel(AddNormArgs a) {
++  __shared__ float scratch[kWaves];
++  constexpr std::uint32_t cols = 6656;
++  constexpr std::uint32_t per_wave = (cols / kGroup + kWaves - 1) / kWaves;
++  const std::uint32_t row = blockIdx.x;
++  const std::uint32_t lane = threadIdx.x % kLanes;
++  const std::uint32_t wave = threadIdx.x / kLanes;
++  const std::uint32_t groups = cols / kGroup;
++  float* x = a.x + std::size_t{row} * cols;
++  const auto column = [&](std::uint32_t g, std::uint32_t i) {
++    return g * kGroup + lane * 8 + i;
++  };
++  using Eight = float __attribute__((ext_vector_type(8)));
++  static_assert(sizeof(Eight) == 32);
++  Eight value[per_wave] = {}, gain[per_wave] = {}, add_gain[per_wave] = {};
++#pragma unroll
++  for (std::uint32_t n = 0; n < per_wave; ++n) {
++    const std::uint32_t g = wave + n * kWaves;
++    if (g < groups) {
++      __builtin_memcpy(&value[n], x + column(g, 0), 32);
++      __builtin_memcpy(&gain[n], a.gain + column(g, 0), 32);
++      __builtin_memcpy(&add_gain[n], a.add_gain + column(g, 0), 32);
++    }
++  }
++  {
++    const float* add = a.add + std::size_t{row} * cols;
++    Eight addend[per_wave] = {};
++    float squares = 0.0F;
++#pragma unroll
++    for (std::uint32_t n = 0; n < per_wave; ++n) {
++      const std::uint32_t g = wave + n * kWaves;
++      if (g < groups)
++        __builtin_memcpy(&addend[n], add + column(g, 0), 32);
++#pragma unroll
++      for (std::uint32_t i = 0; i < 8; ++i) {
++        squares = fmaf(addend[n][i], addend[n][i], squares);
++      }
++    }
++    const float scale =
++        1.0F / sqrtf(BlockSum(squares, scratch) / cols + a.add_eps);
++#pragma unroll
++    for (std::uint32_t n = 0; n < per_wave; ++n) {
++      const std::uint32_t g = wave + n * kWaves;
++      if (g < groups) {
++#pragma unroll
++        for (std::uint32_t i = 0; i < 8; ++i) {
++          value[n][i] += addend[n][i] * (scale * add_gain[n][i]);
++        }
++        __builtin_memcpy(x + column(g, 0), &value[n], 32);
++      }
++    }
++  }
++  float squares = 0.0F;
++#pragma unroll
++  for (std::uint32_t n = 0; n < per_wave; ++n) {
++#pragma unroll
++    for (std::uint32_t i = 0; i < 8; ++i)
++      squares = fmaf(value[n][i], value[n][i], squares);
++  }
++  const float scale = 1.0F / sqrtf(BlockSum(squares, scratch) / cols + a.eps);
++  float top = 0.0F;
++#pragma unroll
++  for (std::uint32_t n = 0; n < per_wave; ++n) {
++    const std::uint32_t g = wave + n * kWaves;
++#pragma unroll
++    for (std::uint32_t i = 0; i < 8; ++i) {
++      value[n][i] *= g < groups ? scale * gain[n][i] : 0.0F;
++      top = fmaxf(top, fabsf(value[n][i]));
++    }
++  }
++  const float step = ActivationScale(BlockMax(top, scratch));
++  if (threadIdx.x == 0)
++    a.out.scale[row] = step;
++#pragma unroll
++  for (std::uint32_t n = 0; n < per_wave; ++n) {
++    const std::uint32_t g = wave + n * kWaves;
++    float values[8];
++    __builtin_memcpy(values, &value[n], 32);
++    if (g < groups)
++      StoreActivationGroup(values, step, g,
++                           a.out.codes + std::size_t{row} * (cols / 4),
++                           a.out.sums + std::size_t{row} * groups);
++  }
++}
++
+ __global__ void __launch_bounds__(kThreads) AddNormKernel(AddNormArgs a) {
+   __shared__ float scratch[kWaves];
+   const std::uint32_t row = blockIdx.x;
+   const std::uint32_t lane = threadIdx.x % kLanes;
+@@ -314,9 +400,12 @@
+
+ void AddNormQuantize(const AddNormArgs& args, hipStream_t stream) {
+   if (args.cols > kMaxNormColumns || args.cols % kGroup != 0)
+     throw std::invalid_argument("AddNormQuantize: unsupported width");
+-  AddNormKernel<<<args.rows, kThreads, 0, stream>>>(args);
++  if (args.rows > kMaxGemvRows && args.cols == 6656 && args.add != nullptr)
++    AddFastKernel<<<args.rows, kThreads, 0, stream>>>(args);
++  else
++    AddNormKernel<<<args.rows, kThreads, 0, stream>>>(args);
+   CheckLaunch("AddNormQuantize");
+ }
+
+ void SwiGluQuantize(const float* gate, const float* up,
+--- a/hip/packed_gemm.hip.cpp
++++ b/hip/packed_gemm.hip.cpp
+@@ -1,47 +1,114 @@
++#include <algorithm>
++
++#include "hip/device.hip.hpp"
+ #include "hip/packed_gemm.hpp"
+-
+-#include <algorithm>
+-
+-#include "hip/device.hip.hpp"
+
+ namespace gufo::models::muse_glimmer::rocm {
+ namespace {
+
++using v4u = unsigned __attribute__((ext_vector_type(4)));
+ using v4i = int __attribute__((ext_vector_type(4)));
+ using v8i = int __attribute__((ext_vector_type(8)));
+
+ constexpr int kBlock = static_cast<int>(kThreads);
+ constexpr int kRows = static_cast<int>(kRowGroup);  // weight rows of a block
+-constexpr int kTokens = 128;  // activation rows of a block
+-constexpr int kStage = 32;    // columns staged at a time
++constexpr int kStage = 32;                          // columns staged at a time
+ constexpr int kStages = static_cast<int>(kGroup) / kStage;  // of a scale group
+ constexpr int kRowTiles = 2;  // 16-row tiles of a wave; four waves of rows
+-constexpr int kTokTiles = 4;  // 16-token tiles of a wave; two of tokens
+ // 16-byte chunks of a stage: one of a weight row, two of an activation row.
+ constexpr int kActChunks = kStage / 16;
+-static_assert(kRows <= kBlock && kTokens * kActChunks == kBlock);
++static_assert(kRows == 128 && kBlock == 256 && kGroup == 256 && kLanes == 32);
++
++/// Resolve at most four projections without dynamically indexing Parts
++/// in the hot kernel. The last row group of each part can be short.
++__device__ __forceinline__ PartRows LookupGemmRows(const Parts& parts,
++                                                   int group, int cols) {
++  constexpr int kTall = static_cast<int>(kRowGroup);
++  static_assert(kMaxProjections == 4);
++  Parts::Part p = parts.at[0];
++  const int n0 = (p.rows + kTall - 1) / kTall;
++  if (group >= n0) {
++    group -= n0;
++    p = parts.at[1];
++    const int n1 = (p.rows + kTall - 1) / kTall;
++    if (group >= n1) {
++      group -= n1;
++      p = parts.at[2];
++      const int n2 = (p.rows + kTall - 1) / kTall;
++      if (group >= n2) {
++        group -= n2;
++        p = parts.at[3];
++      }
++    }
++  }
++  const int first = group * kTall;
++  const std::size_t skip = std::size_t(first) * (cols / 256);
++  return {.codes = p.codes + skip * 8,
++          .scale = p.scale + skip,
++          .offset = p.offset + skip,
++          .y = p.y,
++          .rows = p.rows,
++          .first = first,
++          .tall = min(kTall, p.rows - first)};
++}
+
+ /// Block (row group, token tile) computes that group of weight rows for tokens
+-/// [token0, +128). Each wave holds 32 rows by 64 tokens.
++/// [token0, token0+kTokens). A wave owns 32 rows by half a tile of
++/// tokens. Keep the 128-token tile for long reads. Only shorten a tile
++/// for an entire small batch to avoid doing a full tile's work.
++template<int kTokens, bool gated>
+ __launch_bounds__(kBlock) __global__
+     void GemmKernel(Parts parts, const uint4* __restrict__ x,
+                     const float* __restrict__ x_sums,
+                     const float* __restrict__ x_scales, int cols, int batch,
+                     int row_blocks, int tok_blocks, int sweep) {
++  static_assert(kTokens == 32 || kTokens == 64 || kTokens == 128);
++  static_assert(kRows <= kBlock && kTokens * kActChunks <= kBlock);
++  constexpr int kTokTiles = kTokens / 32;
++  constexpr int kPitch = gated ? 20 : 36;
+   // Two stages: one in use while the next is written. The scales and sums of a
+   // group take turns the same way.
+-  __shared__ uint4 s_codes[2][kRows];
+-  __shared__ uint4 s_acts[2][kTokens][kActChunks];
+-  __shared__ float2 s_scale[2][kRows];  // scale, scale * offset
+-  __shared__ float s_sum[2][kTokens];
++  struct Inputs {
++    v4i s_codes[2][2][kRows];
++    uint4 s_acts[2][kTokens][kActChunks];
++    float2 s_scale[2][kRows];  // scale, scale * offset
++    float s_sum[2][kTokens];
++  };
++  union Scratch {
++    Inputs in;
++    float out[kWaves][16][kPitch];
++  };
++  __shared__ Scratch shared;
++  auto& s_codes = shared.in.s_codes;
++  auto& s_acts = shared.in.s_acts;
++  auto& s_scale = shared.in.s_scale;
++  auto& s_sum = shared.in.s_sum;
++  auto& s_out = shared.out;
+   // Chunks are permuted so that reads of neighbouring rows spread over banks.
+-  const auto act_at = [](int token, int c) { return c ^ (token & 1); };
++  const auto act_at = [](int token, int c) { return c ^ ((token >> 2) & 1); };
+
+   const int index = static_cast<int>(blockIdx.x);
+   const int strip = index / (row_blocks * sweep);
+   const int within = index - strip * row_blocks * sweep;
+   const int width = min(sweep, tok_blocks - strip * sweep);
+-  const PartRows w = FindRows(parts, within / width, cols);
++  const int block = within / width;
++  PartRows w;
++  if constexpr (gated) {
++    // One logical block produces 64 FFN channels. The two 16-row
++    // subtiles in each wave address matching rows in gate and up.
++    // The original grouped layout on the device is unchanged.
++    const std::size_t skip = std::size_t((block >> 1) * 128) * (cols / 256);
++    const auto& p = parts.at[(threadIdx.x / 16) & 1];
++    w = {p.codes + skip * 8,
++         p.scale + skip,
++         p.offset + skip,
++         parts.at[0].y,
++         19968,
++         block * 64,
++         128};
++  } else {
++    w = LookupGemmRows(parts, block, cols);
++  }
+   const int token0 = (strip * sweep + within % width) * kTokens;
+
+   const int tid = static_cast<int>(threadIdx.x);
+@@ -52,38 +119,54 @@
+   const int wave_row = (wave >> 1) * kRowTiles * 16;
+   const int wave_tok = (wave & 1) * kTokTiles * 16;
+   const int groups = cols / 256;
+-  const int stages = cols / kStage;
+
+   // This thread's share of the next stage. Rows past the end repeat the last
+   // one; their results are not stored.
+-  const int code_row = min(tid, w.tall - 1);
++  const int code_row =
++      gated ? (tid & 15) + ((tid >> 5 & 3) * 16) + ((block & 1) * 64)
++            : min(tid, w.tall - 1);
+   const int act_row = min(token0 + tid / kActChunks, batch - 1);
+-  const int sum_row = min(token0 + min(tid, kTokens - 1), batch - 1);
+-  uint4 code;
+-  uint4 act;
+-  float2 scale;
++  const int sum_row = min(token0 + (tid & (kTokens - 1)), batch - 1);
++  // Use native vector registers for the two prefetched stages. The HIP
++  // uint4 wrapper placed these temporaries in scratch on gfx1151.
++  v4u code[2];
++  v4u act[2];
++  unsigned short sc, ofs;
+   float sum;
+-  const auto fetch = [&](int stage) {
+-    const int g = stage / kStages;
+-    code = w.codes[(std::size_t(g) * w.tall + code_row) * kStages +
+-                   stage % kStages];
+-    act = x[std::size_t(act_row) * (cols / 16) + stage * kActChunks +
+-            tid % kActChunks];
+-    if (stage % kStages == 0) {
+-      scale.x = Half(w.scale[g * w.tall + code_row]);
+-      scale.y = scale.x * Half(w.offset[g * w.tall + code_row]);
++  const auto fetch = [&](int g, int minor, int idx) {
++    code[idx] = __builtin_bit_cast(
++        v4u, w.codes[(std::size_t(g) * w.tall + code_row) * kStages + minor]);
++    act[idx] = __builtin_bit_cast(
++        v4u, x[std::size_t(act_row) * (cols / 16) +
++               (g * kStages + minor) * kActChunks + tid % kActChunks]);
++    if (minor == 0) {
++      sc = w.scale[g * w.tall + code_row];
++      ofs = w.offset[g * w.tall + code_row];
+       sum = x_sums[std::size_t(sum_row) * groups + g];
+     }
+   };
+-  const auto commit = [&](int stage) {
+-    if (tid < kRows)
+-      s_codes[stage % 2][tid] = code;
++  const auto commit = [&](int stage, int idx) {
++    if (tid < kRows) {
++      // Expand nibbles once per row. Both waves of tokens then consume
++      // the same two packed 16-byte operands from shared memory.
++      const int dest = stage % 2, row = tid;
++      const auto word = code[idx];
++      constexpr unsigned kLow = 0x0F0F0F0Fu;
++      s_codes[dest][0][row] =
++          v4i{int(word.x & kLow), int((word.x >> 4) & kLow), int(word.y & kLow),
++              int((word.y >> 4) & kLow)};
++      s_codes[dest][1][row] =
++          v4i{int(word.z & kLow), int((word.z >> 4) & kLow), int(word.w & kLow),
++              int((word.w >> 4) & kLow)};
++    }
+     const int token = tid / kActChunks;
+-    s_acts[stage % 2][token][act_at(token, tid % kActChunks)] = act;
++    if (token < kTokens)
++      s_acts[stage % 2][token][act_at(token, tid % kActChunks)] =
++          __builtin_bit_cast(uint4, act[idx]);
+     if (stage % kStages == 0) {
+       const int g = stage / kStages;
+       if (tid < kRows)
+-        s_scale[g % 2][tid] = scale;
++        s_scale[g % 2][tid] = make_float2(Half(sc), Half(sc) * Half(ofs));
+       if (tid < kTokens)
+         s_sum[g % 2][tid] = sum;
+     }
+@@ -103,116 +186,164 @@
+     }
+   }
+
+-  fetch(0);
+-  commit(0);
+-  fetch(1);
+-  for (int stage = 0; stage < stages; ++stage) {
+-    __syncthreads();
+-    if (stage + 1 < stages)
+-      commit(stage + 1);
+-    if (stage + 2 < stages)
+-      fetch(stage + 2);
+-    // Keeps those loads ahead of the matrix work instead of sunk below it.
+-    __builtin_amdgcn_sched_barrier(0);
+-    // 32 columns of 16 rows: the even and odd nibbles of four words, in the
+-    // byte order of the activation codes.
+-    v4i a[kRowTiles][2];
+-#pragma unroll
+-    for (int i = 0; i < kRowTiles; ++i) {
+-      const uint4 word = s_codes[stage % 2][wave_row + i * 16 + sub];
+-      constexpr std::uint32_t kLow = 0x0F0F0F0FU;
+-      a[i][0] = v4i{int(word.x & kLow), int((word.x >> 4) & kLow),
+-                    int(word.y & kLow), int((word.y >> 4) & kLow)};
+-      a[i][1] = v4i{int(word.z & kLow), int((word.z >> 4) & kLow),
+-                    int(word.w & kLow), int((word.w >> 4) & kLow)};
+-    }
+-#pragma unroll
+-    for (int j = 0; j < kTokTiles; ++j) {
+-      const int token = wave_tok + j * 16 + sub;
++  fetch(0, 0, 0);
++  commit(0, 0);
++#pragma unroll
++  for (int i = 0; i < 2; ++i)
++    fetch(0, i + 1, i);
++  for (int chunk = 0; chunk < groups; ++chunk) {
++#pragma unroll
++    for (int step = 0; step < kStages; ++step) {
++      const int stage = chunk * kStages + step;
++      __work_group_barrier(__CLK_LOCAL_MEM_FENCE);
++      const int slot = step % 2;
++      const int future = step + 1 + 2;
++      // A speculative load at the final group must stay inside the
++      // allocation. The extra values are never consumed.
++      const int nextg = chunk + future / kStages;
++      const int pos = future % kStages;
++      commit(stage + 1, slot);
++      fetch(min(nextg, groups - 1), pos, slot);
++
++      v4i a[kRowTiles][2];
++#pragma unroll
++      for (int i = 0; i < kRowTiles; ++i) {
++        a[i][0] = s_codes[stage % 2][0][wave_row + i * 16 + sub];
++        a[i][1] = s_codes[stage % 2][1][wave_row + i * 16 + sub];
++      }
+ #pragma unroll
+       for (int h = 0; h < 2; ++h) {
+-        const uint4 q = s_acts[stage % 2][token][act_at(token, h)];
+-        const v4i b{int(q.x), int(q.y), int(q.z), int(q.w)};
+-#pragma unroll
+-        for (int i = 0; i < kRowTiles; ++i)
+-          acc[i][j] = __builtin_amdgcn_wmma_i32_16x16x16_iu8_w32(
+-              false, a[i][h], true, b, acc[i][j], false);
+-      }
+-    }
+-    if (stage % kStages == kStages - 1) {
+-      const int g = stage / kStages;
+-      // Element l of a lane is row 2 l + half, token `sub` of the tile.
+-      float token_sum[kTokTiles];
+-#pragma unroll
+-      for (int j = 0; j < kTokTiles; ++j)
+-        token_sum[j] = s_sum[g % 2][wave_tok + j * 16 + sub];
+-#pragma unroll
+-      for (int i = 0; i < kRowTiles; ++i) {
+-#pragma unroll
+-        for (int l = 0; l < 8; ++l) {
+-          const float2 s = s_scale[g % 2][wave_row + i * 16 + 2 * l + half];
+-#pragma unroll
+-          for (int j = 0; j < kTokTiles; ++j) {
+-            total[i][j][l] = fmaf(static_cast<float>(acc[i][j][l]), s.x,
+-                                  fmaf(token_sum[j], s.y, total[i][j][l]));
+-            acc[i][j][l] = 0;
++#pragma unroll
++        for (int j = 0; j < kTokTiles; ++j) {
++          const int token = wave_tok + j * 16 + sub;
++          const uint4 q = s_acts[stage % 2][token][act_at(token, h)];
++          const v4i b{int(q.x), int(q.y), int(q.z), int(q.w)};
++#pragma unroll
++          for (int i = 0; i < kRowTiles; ++i)
++            acc[i][j] = __builtin_amdgcn_wmma_i32_16x16x16_iu8_w32(
++                false, a[i][h], true, b, acc[i][j], false);
++        }
++      }
++      // Finish the WMMA group before the next stage or the scalar
++      // scale/offset work. This is a compiler scheduling boundary only.
++      __builtin_amdgcn_sched_barrier(0);
++      if (stage % kStages == kStages - 1) {
++        const int g = stage / kStages;
++        // Element l of a lane is row 2 l + half, token `sub` of the tile.
++        float token_sum[kTokTiles];
++#pragma unroll
++        for (int j = 0; j < kTokTiles; ++j)
++          token_sum[j] = s_sum[g % 2][wave_tok + j * 16 + sub];
++#pragma unroll
++        for (int i = 0; i < kRowTiles; ++i) {
++#pragma unroll
++          for (int l = 0; l < 8; ++l) {
++            const float2 s = s_scale[g % 2][wave_row + i * 16 + 2 * l + half];
++#pragma unroll
++            for (int j = 0; j < kTokTiles; ++j) {
++              total[i][j][l] = fmaf(static_cast<float>(acc[i][j][l]), s.x,
++                                    fmaf(token_sum[j], s.y, total[i][j][l]));
++              acc[i][j][l] = 0;
++            }
+           }
+         }
+       }
+     }
+   }
+-
+-  // Transposed through LDS, so a wave stores 32 outputs of one token at once:
+-  // a whole cache line. Rows are padded to spread the bank conflicts.
+-  constexpr int kPad = 36;
+-  __shared__ float s_out[4][16][kPad];
+-  // Waves of the two token halves take turns in the four row slots.
+-#pragma unroll
+-  for (int turn = 0; turn < 2; ++turn) {
+-    if ((wave & 1) == turn) {
+-      float (*out)[kPad] = s_out[wave >> 1];
+-#pragma unroll
+-      for (int j = 0; j < kTokTiles; ++j) {
+-        const int token = token0 + wave_tok + j * 16;
+-        const float x_scale =
+-            token + sub < batch ? x_scales[token + sub] : 0.0F;
+-#pragma unroll
+-        for (int i = 0; i < kRowTiles; ++i) {
+-#pragma unroll
+-          for (int l = 0; l < 8; ++l)
+-            out[sub][i * 16 + 2 * l + half] = total[i][j][l] * x_scale;
+-        }
+-        __builtin_amdgcn_wave_barrier();
+-        const int row = w.first + wave_row + lane;
+-#pragma unroll
+-        for (int t = 0; t < 16; ++t) {
+-          if (row < w.rows && token + t < batch)
+-            w.y[std::size_t(token + t) * w.rows + row] = out[t][lane];
+-        }
+-        __builtin_amdgcn_wave_barrier();
+-      }
+-    }
+-    __syncthreads();
+-  }
+-}
+-
++  __work_group_barrier(__CLK_LOCAL_MEM_FENCE);
++  // Every wave gets a private transpose buffer after the last block
++  // barrier. The gated path writes a single SwiGLU result per channel.
++  // Keep the original division and expf evaluation order. Quantisation
++  // still needs the maximum across the entire activation row.
++  if constexpr (gated) {
++    auto& out = s_out[wave];
++#pragma unroll
++    for (int j = 0; j < kTokTiles; ++j) {
++      const int token = token0 + wave_tok + j * 16;
++      const float x_scale = token + sub < batch ? x_scales[token + sub] : 0.0F;
++#pragma unroll
++      for (int l = 0; l < 8; ++l) {
++        const float gate = total[0][j][l] * x_scale,
++                    up = total[1][j][l] * x_scale;
++        out[sub][2 * l + half] = gate / (1.0F + expf(-gate)) * up;
++      }
++      __builtin_amdgcn_wave_barrier();
++      const int row = w.first + wave_row / 2 + (lane % 4) * 4;
++#pragma unroll
++      for (int t = 0; t < 16; t += 8) {
++        const int local_token = t + lane / 4;
++        if (token + local_token < batch)
++          __builtin_memcpy(
++              w.y + std::size_t(token + local_token) * w.rows + row,
++              &out[local_token][(lane % 4) * 4], 16);
++      }
++      __builtin_amdgcn_wave_barrier();
++    }
++  } else {
++    auto& out = s_out[wave];
++#pragma unroll
++    for (int j = 0; j < kTokTiles; ++j) {
++      const int token = token0 + wave_tok + j * 16;
++      const float x_scale = token + sub < batch ? x_scales[token + sub] : 0.0F;
++#pragma unroll
++      for (int i = 0; i < kRowTiles; ++i) {
++#pragma unroll
++        for (int l = 0; l < 8; ++l)
++          out[sub][i * 16 + 2 * l + half] = total[i][j][l] * x_scale;
++      }
++      __builtin_amdgcn_wave_barrier();
++      const int row = w.first + wave_row + lane;
++#pragma unroll
++      for (int t = 0; t < 16; ++t) {
++        if (row < w.rows && token + t < batch)
++          w.y[std::size_t(token + t) * w.rows + row] = out[t][lane];
++      }
++      __builtin_amdgcn_wave_barrier();
++    }
++  }
++}
++
++template<bool gated>
++bool DispatchGemm(std::span<const Projection> projections,
++                  const DeviceActivations& x, std::uint32_t rows,
++                  hipStream_t stream, std::uint32_t sweep) {
++  Parts parts;
++  std::uint32_t row_blocks = 0;
++  if (!rows || !sweep || !Collect(projections, &parts, &row_blocks))
++    return false;
++  const auto launch = [&]<int tokens>() {
++    const std::uint32_t tok_blocks = (rows + tokens - 1) / tokens;
++    GemmKernel<tokens, gated><<<row_blocks * tok_blocks, kThreads, 0, stream>>>(
++        parts, reinterpret_cast<const uint4*>(x.codes), x.sums, x.scale,
++        static_cast<int>(projections[0].w.cols), static_cast<int>(rows),
++        static_cast<int>(row_blocks), static_cast<int>(tok_blocks),
++        static_cast<int>(std::min(sweep, tok_blocks)));
++  };
++  if (rows <= 32)
++    launch.template operator()<32>();
++  else if (rows <= 64)
++    launch.template operator()<64>();
++  else
++    launch.template operator()<128>();
++  CheckLaunch(gated ? "GatedGemm" : "PackedGemm");
++  return true;
++}
+ }  // namespace
+
+ bool LaunchPackedGemm(std::span<const Projection> projections,
+                       const DeviceActivations& x, std::uint32_t rows,
+                       hipStream_t stream, std::uint32_t sweep) {
+-  Parts parts;
+-  std::uint32_t row_blocks = 0;
+-  if (rows == 0 || sweep == 0 || !Collect(projections, &parts, &row_blocks))
++  return DispatchGemm<false>(projections, x, rows, stream, sweep);
++}
++
++bool LaunchFusedGate(std::span<const Projection> projections,
++                     const DeviceActivations& x, std::uint32_t rows,
++                     hipStream_t stream, std::uint32_t sweep) {
++  if (projections.size() != 2 || projections[0].w.rows != 19968 ||
++      projections[1].w.rows != 19968 || projections[0].w.cols != 6656 ||
++      projections[1].w.cols != 6656)
+     return false;
+-  const std::uint32_t tok_blocks = (rows + kTokens - 1) / kTokens;
+-  GemmKernel<<<row_blocks * tok_blocks, kThreads, 0, stream>>>(
+-      parts, reinterpret_cast<const uint4*>(x.codes), x.sums, x.scale,
+-      static_cast<int>(projections[0].w.cols), static_cast<int>(rows),
+-      static_cast<int>(row_blocks), static_cast<int>(tok_blocks),
+-      static_cast<int>(std::min(sweep, tok_blocks)));
+-  CheckLaunch("PackedGemm");
+-  return true;
++  return DispatchGemm<true>(projections, x, rows, stream, sweep);
+ }
+
+ void Project(std::initializer_list<Projection> projections,
+--- a/hip/packed_gemm.hpp
++++ b/hip/packed_gemm.hpp
+@@ -21,6 +21,14 @@
+                                     std::uint32_t rows, hipStream_t stream,
+                                     std::uint32_t sweep = 2);
+
++/// Prefill on the paired 6656-to-19968 gate and up matrices. Writes
++/// silu(gate) * up to the first output. The second buffer is untouched.
++/// Unsupported pairs return false without launching.
++[[nodiscard]] bool LaunchFusedGate(std::span<const Projection> projections,
++                                   const DeviceActivations& x,
++                                   std::uint32_t rows, hipStream_t stream,
++                                   std::uint32_t sweep = 2);
++
+ /// y = x W^T for matrices of equal width, with the kernel for the number of
+ /// rows. Throws for unsupported shapes.
+ void Project(std::initializer_list<Projection> projections,
+--- a/hip/packed_gemv.hip.cpp
++++ b/hip/packed_gemv.hip.cpp
+@@ -1,13 +1,57 @@
+-#include "hip/packed_gemv.hpp"
+-
+ #include <algorithm>
+ #include <cstring>
+
+ #include "hip/device.hip.hpp"
++#include "hip/packed_gemv.hpp"
+
+ namespace gufo::models::muse_glimmer::rocm {
+ namespace {
++
++// Keep the values of each output row in registers until its maximum
++// is known. Each wave still owns complete 256-column groups.
++template<unsigned groups, unsigned waves>
++__global__ void __launch_bounds__(waves* kLanes)
++    QuantFastKernel(const float* __restrict__ x, DeviceActivations out) {
++  constexpr unsigned cols = groups * kGroup;
++  constexpr unsigned count = (groups + waves - 1) / waves;
++  __shared__ float scratch[waves];
++  const unsigned row = blockIdx.x;
++  const unsigned lane = threadIdx.x % kLanes, wave = threadIdx.x / kLanes;
++  x += std::size_t{row} * cols;
++  float top = 0, value[count][8];
++#pragma unroll
++  for (unsigned j = 0; j < count; ++j) {
++    const unsigned g = wave + j * waves;
++    if (g < groups) {
++      const unsigned at = g * kGroup + lane * 8;
++#pragma unroll
++      for (unsigned i = 0; i < 8; i++) {
++        value[j][i] = x[at + i];
++        top = fmaxf(top, fabsf(value[j][i]));
++      }
++    }
++  }
++  top = WaveMax(top);
++  if (lane == 0)
++    scratch[wave] = top;
++  __work_group_barrier(__CLK_LOCAL_MEM_FENCE);
++  top = scratch[0];
++#pragma unroll
++  for (unsigned i = 1; i < waves; ++i)
++    top = fmaxf(top, scratch[i]);
++  const float step = ActivationScale(top);
++  if (threadIdx.x == 0)
++    out.scale[row] = step;
++#pragma unroll
++  for (unsigned j = 0; j < count; ++j) {
++    const unsigned g = wave + j * waves;
++    if (g < groups)
++      StoreActivationGroup(value[j], step, g,
++                           out.codes + std::size_t{row} * (cols / 4),
++                           out.sums + std::size_t{row} * groups);
++  }
++}
+
+ /// One block per activation row.
+ __global__ void QuantizeKernel(const float* x, DeviceActivations out,
+                                std::uint32_t cols) {
+@@ -155,9 +199,14 @@
+
+ void QuantizeActivationRows(const float* x, const DeviceActivations& out,
+                             std::uint32_t rows, std::uint32_t cols,
+                             hipStream_t stream) {
+-  QuantizeKernel<<<rows, kThreads, 0, stream>>>(x, out, cols);
++  if (rows > kMaxGemvRows && cols == 19968)
++    QuantFastKernel<78, 26><<<rows, 26 * kLanes, 0, stream>>>(x, out);
++  else if (rows > kMaxGemvRows && cols == 4096)
++    QuantFastKernel<16, 16><<<rows, 16 * kLanes, 0, stream>>>(x, out);
++  else
++    QuantizeKernel<<<rows, kThreads, 0, stream>>>(x, out, cols);
+   CheckLaunch("QuantizeActivationRows");
+ }
+
+ void GroupRows(const std::uint8_t* from, std::uint8_t* to, std::size_t rows,

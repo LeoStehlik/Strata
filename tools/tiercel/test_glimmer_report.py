@@ -32,6 +32,41 @@ class PublishedGlimmerTests(unittest.TestCase):
         for value in ("531.39", "40.13", "69.73", "22.58", "384 IDs", "2,004 IDs", "43.111"):
             self.assertIn(value, text)
 
+    def test_r2_rates_and_identity(self):
+        text = "\n".join(report.verify(self.root))
+        for value in ("708.53", "717.63", "15.492", "30.999", "357,827,008", "4,031"):
+            self.assertIn(value, text)
+
+    def test_invalid_r2_evidence(self):
+        edits = [
+            ("cold-r2-1", lambda d: d["runs"][1].update(reused=1), "fresh and cached"),
+            ("start-r2-2", lambda d: d["runs"][0].update(prompt_ms=1), "prefill_tps"),
+            ("code-32k-r2", lambda d: d.update(source="a" * 40), "wrong source"),
+            ("code-64k-r2", lambda d: d.update(binary_sha256="b" * 64), "wrong worker"),
+            ("cold-preview-1", lambda d: d["runs"].pop(), "unexpected run order"),
+            ("suffix-r2", lambda d: d["runs"][8].update(sha256="b" * 64), "mismatched sha256"),
+            ("target-only", lambda d: d.update(passed=False), "generation control"),
+            ("provider", lambda d: d["requests"].pop(), "missing provider"),
+        ]
+        for name, edit, error in edits:
+            with self.subTest(name=name):
+                folder = self.root / name
+                shutil.copytree(report.PREFILL, folder)
+                path = folder / (name + ".json")
+                data = report.read(path)
+                edit(data)
+                path.write_text(json.dumps(data), encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, error):
+                    report.verify(self.root, prefill=folder)
+
+    def test_cache_difference(self):
+        folder = self.root / "cache"
+        shutil.copytree(report.PREFILL, folder)
+        path = folder / "r2.tsv"
+        path.write_text(path.read_text().rstrip()[:-1] + "z\n")
+        with self.assertRaisesRegex(ValueError, "cache digest mismatch"):
+            report.verify(self.root, prefill=folder)
+
     def test_different_input(self):
         self.change("solo", "maths_draft", prompt_sha256="b" * 64)
         with self.assertRaisesRegex(ValueError, "mismatched prompt"):

@@ -1,0 +1,4 @@
+tidy2 attention VGPR 250,27,236 LDS 0,0,0 bytes private 0,0,0 scratch 0 wmma 48 inv 0 len 5501
+tidy2 layers VGPR 47,149,93,77,10,8,60 LDS 32,32,32,32,0,2048,0 bytes private 0,0,0,0,0,0,0 scratch 0 wmma 0 inv 25 len 6200
+tidy2 packed_gemm VGPR 109,148,231,113,142,214 LDS 18432,18432,19456,12544,14848,19456 bytes private 0,0,0,0,0,0 scratch 0 wmma 448 inv 0 len 9547
+tidy2 packed_gemv VGPR 61,139,61,42 LDS 32,10368,104,64 bytes private 0,168,0,0 scratch 14 wmma 16 inv 3 len 2255

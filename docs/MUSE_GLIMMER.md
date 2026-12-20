@@ -1,8 +1,10 @@
 # Muse Glimmer 1.5 on Skeptikal Strata
 
-**Experimental Linux x86-64 build for the Radeon 8060S (gfx1151).** This preview runs Meta’s Muse Glimmer 1.5 30B INT4 on Skeptikal Techie Strata v0.2.34. It uses its own worker, separate from the Qwen downloads. I tested it on a Ryzen AI Max+ 395 with 128 GB of unified memory.
+**Experimental Linux x86-64 build for the Radeon 8060S (gfx1151).** The R2 preview runs Meta’s Muse Glimmer 1.5 30B INT4 on Skeptikal Techie Strata v0.2.34. It uses its own worker, separate from the Qwen downloads. I tested it on a Ryzen AI Max+ 395 with 128 GB of unified memory.
 
-[Download the preview](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151) · [Hardware results and raw data](https://github.com/LeoStehlik/skeptikal-strata/tree/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151/docs/bench-results/2026-12-19-glimmer-gfx1151) · [Two small OpenCode exercises](https://github.com/LeoStehlik/skeptikal-strata/tree/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151/docs/bench-results/2026-12-19-glimmer-gfx1151/opencode)
+[Download R2](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r2) · [R2 prefill results](https://github.com/LeoStehlik/skeptikal-strata/tree/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r2/docs/bench-results/2026-12-20-glimmer-prefill-gfx1151) · [First preview data](https://github.com/LeoStehlik/skeptikal-strata/tree/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r2/docs/bench-results/2026-12-19-glimmer-gfx1151) · [Two small OpenCode exercises](https://github.com/LeoStehlik/skeptikal-strata/tree/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r2/docs/bench-results/2026-12-19-glimmer-gfx1151/opencode)
+
+On this machine, the first 8,192-token source prompt after loading averaged **717.6 tok/s** across two launches. At 65,536 tokens, a matched pair saved **31.00 seconds** of prompt processing. Generation and time to the first visible answer depend on the response. The [first preview](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151) remains available.
 
 ## Install the Linux binary
 
@@ -12,8 +14,8 @@ The archive contains the HIP worker, Strata server, launcher, benchmark data, ch
 
 ```bash
 set -eo pipefail
-release=https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151
-pkg=skeptikal-strata-v0.2.34-gfx1151-glimmer-1.5-int4
+release=https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r2
+pkg=skeptikal-strata-v0.2.34-gfx1151-glimmer-1.5-int4-r2
 curl -fLO "$release/$pkg.tar.gz"
 curl -fLO "$release/SHA256SUMS"
 grep -F "  $pkg.tar.gz" SHA256SUMS | sha256sum --check -
@@ -48,16 +50,16 @@ OpenCode or another local client
 
 Strata owns the API, authentication, queue, request cancellation, sampling, target verification, prompt cache and usage numbers. The worker loads Meta’s packed safetensors directly. No model conversion or external inference server is needed.
 
-The model and GPU kernels come from [Francesco Moca’s MIT-licensed Glimmer extension for Gufo](https://github.com/franzmoca/muse-glimmer-gufo-extension/tree/ba4ba6727473771e0e7956dd0dfa69ec6d1c5caf). We compile the model, draft policy, vision encoder and HIP sources into a native Strata worker. The small headers under `engine/src/muse_glimmer/compat` supply the input types those files expect. The worker implements its own checkpoint reader and sampler. The build downloads pinned source archives and checks each digest. The archive includes the extension, Inkling and nlohmann/json license notices.
+The model and original GPU kernels come from [Francesco Moca’s MIT-licensed Glimmer extension for Gufo](https://github.com/franzmoca/muse-glimmer-gufo-extension/tree/ba4ba6727473771e0e7956dd0dfa69ec6d1c5caf). We apply the gfx1151 prefill patch to the extracted source and compile the model, draft policy, vision encoder and HIP sources into a native Strata worker. The small headers under `engine/src/muse_glimmer/compat` supply the input types those files expect. The worker implements its own checkpoint reader and sampler. The build downloads pinned source archives and checks each digest. The archive includes the extension, Inkling and nlohmann/json license notices.
 
 ## Build from source
 
-Use a Linux x86-64 machine with Radeon 8060S, a working ROCm 7 development environment, CMake 3.24 or newer, Ninja, a C++20 compiler, OpenSSL development headers, OpenMP, curl and Python 3.12. We use ROCm 7.14.1 on Tiercel. The source build takes the HIP compiler from `ROCM_PATH`. The GPU tests need access to the render node and `/dev/kfd`.
+Use a Linux x86-64 machine with Radeon 8060S, a working ROCm 7 development environment, CMake 3.24 or newer, Ninja, a C++20 compiler, OpenSSL development headers, OpenMP, GNU patch, curl and Python 3.12. We use ROCm 7.14.1 on Tiercel. The source build takes the HIP compiler from `ROCM_PATH`. The GPU tests need access to the render node and `/dev/kfd`.
 
 For the source route, use this release tag to reproduce the preview. From an existing clean checkout of this fork, check out the same tag and start at `export ROCM_PATH`.
 
 ```bash
-git clone --depth 1 --branch skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151 https://github.com/LeoStehlik/skeptikal-strata.git strata-glimmer
+git clone --depth 1 --branch skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r2 https://github.com/LeoStehlik/skeptikal-strata.git strata-glimmer
 cd strata-glimmer
 export ROCM_PATH=/opt/rocm
 export LD_LIBRARY_PATH="$ROCM_PATH/lib:$ROCM_PATH/lib/rocm_sysdeps/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
@@ -68,6 +70,14 @@ bash tools/tiercel/build-glimmer.sh
 ```
 
 The build option `STRATA_MUSE_GLIMMER=ON` selects this worker alone. Normal builds retain the Qwen paths. A connected first build fetches the source dependencies. To build offline, prepopulate a directory with `muse.tar.gz`, `json.hpp` and `json.LICENSE` matching the hashes in `engine/src/muse_glimmer/CMakeLists.txt` and pass `-DSTRATA_MUSE_SOURCES=/absolute/path` to the build helper. A skipped GPU test is not a hardware pass.
+
+R2 enables `STRATA_MUSE_GFX1151_PREFILL` for this dedicated build. To compare the original HIP kernels from the same checkout, build a second worker in a new directory. You can also switch the option in one build directory. CMake refreshes the extracted source timestamps to prevent stale object reuse.
+
+~~~bash
+BUILD_DIR="$PWD/build-glimmer-control" bash tools/tiercel/build-glimmer.sh -DSTRATA_MUSE_GFX1151_PREFILL=OFF
+~~~
+
+To repeat the 8,137-token cold test, stop other model processes, set `WEIGHTS` as below, then run `python tools/tiercel/glimmer_prefill_check.py --model "$WEIGHTS/INT4" --draft "$WEIGHTS/INT4-assistant" --case cold --out cold.json`. For source prompts, use a checkout with the recorded source commit. The [R2 report](https://github.com/LeoStehlik/skeptikal-strata/tree/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r2/docs/bench-results/2026-12-20-glimmer-prefill-gfx1151) gives the full sequence.
 
 ## Get the weights
 
@@ -211,4 +221,4 @@ These are RAM snapshots at completed prompt boundaries. Matching a fraction of a
 
 From a clean source revision with a tested build, run `bash tools/tiercel/package-glimmer.sh build-glimmer dist`. The helper reruns the native tests, copies the installed worker, third-party notices and committed Strata files, and writes `BUILD.json` plus internal and external SHA-256 checksums. For a build from this tag, `--release` as the third argument selects the public filename and requires all native checks to run and the binary to match the one in the measurements. Both modes write local files only.
 
-In a source checkout, `python3 tools/tiercel/glimmer_report.py` checks the saved JSON data. In an extracted preview, add `--package` to compare the binary as well. The report checks stored token counts and hashes. To generate your own token sequences, use the native check above.
+In a source checkout, `python3 tools/tiercel/glimmer_report.py` checks the saved JSON data. In an extracted preview, add `--package` to compare the binary as well. The report checks the R2 worker against the measurements, recalculates the prefill rows and separately verifies the original preview data. To generate your own token sequences, use the native check above.

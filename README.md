@@ -2,7 +2,7 @@
 
 **v0.2.34 · Linux x86-64 · Radeon 8060S (gfx1151)**
 
-[**Qwen builds and checksums**](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-gfx1151) · [**Muse Glimmer preview and checksums**](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151) · [Qwen setup](docs/SKEPTIKAL_TECHIE.md#runtime) · [Glimmer setup](docs/MUSE_GLIMMER.md#install-the-linux-binary)
+[**Qwen builds and checksums**](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-gfx1151) · [**Muse Glimmer R2 and checksums**](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r2) · [Qwen setup](docs/SKEPTIKAL_TECHIE.md#runtime) · [Glimmer setup](docs/MUSE_GLIMMER.md#install-the-linux-binary)
 
 I’m Leo, the Skeptikal Techie. I maintain this independent fork of [Niko Veit’s Strata](https://github.com/Niko1221/Strata) for the Radeon 8060S in AMD’s Strix Halo. I build and test it on Tiercel, my Ryzen AI Max+ 395 with 128 GB of unified memory.
 
@@ -14,11 +14,23 @@ I care about how long an agent takes to get the job done. That includes reading 
 | --- | --- | --- |
 | [Qwen4 Q8_0 + BF16](https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-gfx1151/skeptikal-strata-v0.2.34-gfx1151-qwen4-q8-bf16.tar.gz) | Qwen4-35B-A3B, Q8_0 backbone and BF16 per-layer embeddings | One pass, MTP depth 3, 8 GiB for parked conversations, GDSF eviction and short prefix checkpoints |
 | [Flash-Next T2](https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-gfx1151/skeptikal-strata-v0.2.34-gfx1151-flash-next-t2.tar.gz) | Qwen3.8 Flash-Next UD-Q4_K_XL with Alexey Fateev’s loop adapter | Two passes, DFlash2 up to eight tokens. Adaptive windows are opt-in with `--hybridspec`. |
-| [Muse Glimmer 1.5 preview](https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151/skeptikal-strata-v0.2.34-gfx1151-glimmer-1.5-int4.tar.gz) | Meta Muse Glimmer 1.5 30B INT4, packed safetensors | Native HIP worker, 131,072-token context, xhigh reasoning, optional DFlash-2 and still images |
+| [Muse Glimmer 1.5 R2 preview](https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r2/skeptikal-strata-v0.2.34-gfx1151-glimmer-1.5-int4-r2.tar.gz) | Meta Muse Glimmer 1.5 30B INT4, packed safetensors | Native HIP worker, 131,072-token context, xhigh reasoning, optional DFlash-2 and still images |
 
 ## Muse Glimmer 1.5 on Strix Halo
 
-On 19 December 2026 we [shipped a Linux preview](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151) of Meta’s Muse Glimmer 1.5 30B INT4 for the Radeon 8060S (gfx1151). We built [Francesco Moca’s Gufo model code and HIP kernels](https://github.com/franzmoca/muse-glimmer-gufo-extension/tree/ba4ba6727473771e0e7956dd0dfa69ec6d1c5caf) into a Strata worker. Strata handles sampling, prompt reuse, tool calls and serving. The archive includes an offline results checker. You supply ROCm and the weights.
+**Reading 65,536 tokens of source code took 108 seconds on [Glimmer R2](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r2), down from 139 seconds on the first preview.** That saves half a minute before the model starts writing. I kept the same INT4 weights, DFlash-2 assistant, FP16 KV cache and 2,048-token chunks.
+
+| Cold prompt | First preview | R2 | Time saved |
+| --- | ---: | ---: | ---: |
+| 8,192 tokens of code, first request after loading | 542.3 tok/s | **717.6 tok/s** | 3.69 s |
+| 32,768 tokens of code | 506.2 tok/s | **665.5 tok/s** | 15.49 s |
+| 65,536 tokens of code | 471.4 tok/s | **606.7 tok/s** | 31.00 s |
+
+I ran the first row twice per build, reversing the order for the second pair. Each longer prompt has one matched pair. All the cold prompts reused zero tokens. On a separate 8,137-token synthetic prompt, six reads per build averaged **533.6 → 708.5 tok/s**, up 32.8%. All **4,031 generated token IDs** in the release checks matched the first preview. [Measurements, limits and reproduction steps](docs/bench-results/2026-12-20-glimmer-prefill-gfx1151/README.md)
+
+We build [Francesco Moca’s Gufo model code and HIP kernels](https://github.com/franzmoca/muse-glimmer-gufo-extension/tree/ba4ba6727473771e0e7956dd0dfa69ec6d1c5caf) into the Strata worker. The [R2 patch](engine/src/muse_glimmer/gfx1151-prefill.patch) changes how the Radeon 8060S processes batches. Strata handles sampling, prompt reuse, tool calls and serving.
+
+### Generation with DFlash-2 on the original preview
 
 I asked Glimmer to work out when two trains would meet, implement a cache in Python and write a story about a lighthouse keeper who finds a sealed letter on the beach. I ran [each prompt](tools/tiercel/glimmer_check.py#L27-L32) twice with the DFlash-2 assistant loaded, once with drafting on and once with it off.
 
@@ -41,9 +53,9 @@ The [decoding loop](engine/src/muse_glimmer/decode.hpp#L57-L99) emits one token 
 
 </details>
 
-**Cold prefill** reached **531.39 tok/s** on an 8,137-token prompt. The native worker returned its first token in 15.31 seconds. In a [separate HTTP test](docs/bench-results/2026-12-19-glimmer-gfx1151/README.md#http-service), Glimmer reused 19,090 of 19,120 input tokens and still took 43.11 seconds to show the answer. That turn included reasoning.
+The [original preview](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151) measured generation separately from prompt processing. In a [separate HTTP test](docs/bench-results/2026-12-19-glimmer-gfx1151/README.md#http-service), Glimmer reused 19,090 of 19,120 input tokens and still took 43.11 seconds to show the answer. That turn included reasoning.
 
-[Install Glimmer](docs/MUSE_GLIMMER.md#install-the-linux-binary) · [Rebuild it](docs/MUSE_GLIMMER.md#build-from-source) · [Measurements, limits and raw data](docs/bench-results/2026-12-19-glimmer-gfx1151/README.md) · [Try the two OpenCode exercises](docs/bench-results/2026-12-19-glimmer-gfx1151/opencode/README.md)
+[Install Glimmer](docs/MUSE_GLIMMER.md#install-the-linux-binary) · [Rebuild it](docs/MUSE_GLIMMER.md#build-from-source) · [First preview data](docs/bench-results/2026-12-19-glimmer-gfx1151/README.md) · [Try the two OpenCode exercises](docs/bench-results/2026-12-19-glimmer-gfx1151/opencode/README.md)
 
 ## What changed in the v0.2.34 Qwen builds
 

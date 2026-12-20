@@ -37,8 +37,25 @@ muse_source(json.hpp
   aaf127c04cb31c406e5b04a63f1ae89369fccde6d8fa7cdda1ed4f32dfc5de63)
 muse_source(json.LICENSE "https://raw.githubusercontent.com/nlohmann/json/v3.12.0/LICENSE.MIT"
   46a65cffd1ea955132d95a8dd921640714a8d6b537d2e4e482d31145ae95b603)
-file(ARCHIVE_EXTRACT INPUT "${STRATA_MUSE_SOURCES}/muse.tar.gz" DESTINATION "${CMAKE_CURRENT_BINARY_DIR}")
+# Re-extract with current timestamps. Otherwise Ninja can reuse an old
+# patched object when an OFF build restores the older archive sources.
+file(ARCHIVE_EXTRACT INPUT "${STRATA_MUSE_SOURCES}/muse.tar.gz" DESTINATION "${CMAKE_CURRENT_BINARY_DIR}" TOUCH)
 set(m "${CMAKE_CURRENT_BINARY_DIR}/muse-glimmer-gufo-extension-${muse_revision}")
+
+# The archive above stays pristine and hash-pinned. Each configure unpacks
+# it again, including when switching back to the original HIP kernels.
+option(STRATA_MUSE_GFX1151_PREFILL "Use the gfx1151 batched prefill kernels" ON)
+if(STRATA_MUSE_GFX1151_PREFILL)
+  set(prefill_patch "${CMAKE_CURRENT_SOURCE_DIR}/gfx1151-prefill.patch")
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${prefill_patch}")
+  find_program(STRATA_MUSE_PATCH_PROGRAM NAMES patch REQUIRED)
+  execute_process(
+    COMMAND "${STRATA_MUSE_PATCH_PROGRAM}" --batch --forward --fuzz=0 -p1
+    INPUT_FILE "${prefill_patch}"
+    WORKING_DIRECTORY "${m}"
+    COMMAND_ERROR_IS_FATAL ANY)
+endif()
+
 set(kernels hip/attention.hip.cpp hip/draft_layers.hip.cpp hip/layers.hip.cpp
     hip/packed_gemm.hip.cpp hip/packed_gemv.hip.cpp hip/state_copy.hip.cpp vision/kernels.hip.cpp)
 set(model probe.cpp config.cpp weights.cpp draft_weights.cpp tensor_files.cpp engine.cpp draft_policy.cpp
@@ -91,6 +108,9 @@ if(BUILD_TESTING)
   add_executable(muse_numerics EXCLUDE_FROM_ALL numerics.cpp)
   target_include_directories(muse_numerics PRIVATE "${PROJECT_SOURCE_DIR}/include")
   target_link_libraries(muse_numerics PRIVATE strata_muse_reference)
+  add_executable(muse_prefill_scores EXCLUDE_FROM_ALL prefill_scores.cpp)
+  target_include_directories(muse_prefill_scores PRIVATE "${PROJECT_SOURCE_DIR}/include")
+  target_link_libraries(muse_prefill_scores PRIVATE strata_muse_model OpenSSL::Crypto)
   foreach(name config draft_policy weights projection attention executor drafter vision_encoder)
     add_executable(muse_${name} "${m}/tests/${name}_test.cpp")
     target_link_libraries(muse_${name} PRIVATE strata_muse_reference)

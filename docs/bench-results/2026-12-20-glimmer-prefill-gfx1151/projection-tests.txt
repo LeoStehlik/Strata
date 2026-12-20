@@ -1,0 +1,40 @@
+match   17 rows k= 6656 parts=4 out=8704 checked=147968
+match   31 rows k= 6656 parts=4 out=8704 checked=269824
+match   32 rows k= 6656 parts=4 out=8704 checked=278528
+match   33 rows k= 6656 parts=4 out=8704 checked=287232
+match   63 rows k= 6656 parts=4 out=8704 checked=548352
+match   64 rows k= 6656 parts=4 out=8704 checked=557056
+match   65 rows k= 6656 parts=4 out=8704 checked=565760
+match  127 rows k= 6656 parts=4 out=8704 checked=1105408
+match  128 rows k= 6656 parts=4 out=8704 checked=1114112
+match  129 rows k= 6656 parts=4 out=8704 checked=1122816
+match 1993 rows k= 6656 parts=4 out=8704 checked=17347072
+match 2048 rows k= 6656 parts=4 out=8704 checked=17825792
+match   17 rows k= 6656 parts=2 out=39936 checked=678912
+match   32 rows k= 6656 parts=2 out=39936 checked=1277952
+match   42 rows k= 6656 parts=2 out=39936 checked=1677312
+match   63 rows k= 6656 parts=2 out=39936 checked=2515968
+match   64 rows k= 6656 parts=2 out=39936 checked=2555904
+match   65 rows k= 6656 parts=2 out=39936 checked=2595840
+match  128 rows k= 6656 parts=2 out=39936 checked=5111808
+match  131 rows k= 6656 parts=2 out=39936 checked=5231616
+match 1993 rows k= 6656 parts=2 out=39936 checked=79592448
+match 2048 rows k= 6656 parts=2 out=39936 checked=81788928
+match   17 rows k=19968 parts=1 out=6656 checked=113152
+match   32 rows k=19968 parts=1 out=6656 checked=212992
+match   64 rows k=19968 parts=1 out=6656 checked=425984
+match  128 rows k=19968 parts=1 out=6656 checked=851968
+match 2048 rows k=19968 parts=1 out=6656 checked=13631488
+match   17 rows k= 4096 parts=1 out=6656 checked=113152
+match   32 rows k= 4096 parts=1 out=6656 checked=212992
+match   64 rows k= 4096 parts=1 out=6656 checked=425984
+match  127 rows k= 4096 parts=1 out=6656 checked=845312
+match 2048 rows k= 4096 parts=1 out=6656 checked=13631488
+match   17 rows k= 6656 parts=3 out=687 checked=11679
+match   32 rows k= 6656 parts=3 out=687 checked=21984
+match   33 rows k= 6656 parts=3 out=687 checked=22671
+match   64 rows k= 6656 parts=3 out=687 checked=43968
+match   65 rows k= 6656 parts=3 out=687 checked=44655
+match  256 rows k= 6656 parts=3 out=687 checked=175872
+FUSED 91513344 quantized activations plus sums and scales, attention 60669952 float values, 32 quantize and 48 residual cases
+EXACT 254981949 values

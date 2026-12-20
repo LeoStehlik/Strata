@@ -11,7 +11,7 @@ name="skeptikal-techie-strata-glimmer-1.5-gfx1151-$short"
 # The stable asset name is reserved for the measured experimental release.
 publish=false
 case "${3:-}" in
-    --release) publish=true; name="skeptikal-strata-v0.2.34-gfx1151-glimmer-1.5-int4" ;;
+    --release) publish=true; name="skeptikal-strata-v0.2.34-gfx1151-glimmer-1.5-int4-r2" ;;
     "") ;;
     *) echo "Use package-glimmer.sh [build-dir] [out-dir] [--release]" >&2; exit 2 ;;
 esac
@@ -21,7 +21,15 @@ if [[ -e "$out/$name.tar.gz" ]]; then
     exit 1
 fi
 proof=docs/bench-results/2026-12-19-glimmer-gfx1151
-git diff --exit-code HEAD -- engine terminal tools/tiercel docs/MUSE_GLIMMER.md "$proof"
+pre=docs/bench-results/2026-12-20-glimmer-prefill-gfx1151
+git diff --exit-code HEAD -- engine terminal tools/tiercel docs/MUSE_GLIMMER.md "$proof" "$pre"
+prefill=original
+if grep -Fxq 'STRATA_MUSE_GFX1151_PREFILL:BOOL=ON' "$build/CMakeCache.txt"; then
+    prefill=gfx1151-r2
+elif $publish; then
+    echo "The R2 archive requires STRATA_MUSE_GFX1151_PREFILL=ON." >&2
+    exit 1
+fi
 grep -Fxq "CMAKE_HOME_DIRECTORY:INTERNAL=$root/engine" "$build/CMakeCache.txt"
 grep -Fxq "STRATA_MUSE_GLIMMER:BOOL=ON" "$build/CMakeCache.txt"
 grep -Fxq "BUILD_TESTING:BOOL=ON" "$build/CMakeCache.txt"
@@ -46,10 +54,10 @@ git archive "$rev" LICENSE terminal/strata.py terminal/setup.py terminal/require
     terminal/serve terminal/strata_cli terminal/strata_control 'terminal/data/*.json' 'terminal/tools/*.py' \
     ':(exclude,glob)terminal/**/test_*.py' ':(exclude,glob)terminal/**/tests/**' \
     ':(exclude,glob)terminal/serve/fixtures/**' \
-    tools/tiercel/glimmer.py tools/tiercel/glimmer_check.py tools/tiercel/glimmer_http_check.py \
+    tools/tiercel/glimmer.py tools/tiercel/glimmer_prefill_check.py tools/tiercel/glimmer_check.py tools/tiercel/glimmer_http_check.py \
     tools/tiercel/glimmer_weights.py tools/tiercel/glimmer_weights.json tools/tiercel/glimmer_report.py \
     docs/MUSE_GLIMMER.md \
-    "$proof" 'engine/third_party/*/LICENSE' 'engine/third_party/*/NOTICE.md' | tar --no-same-permissions -xf - -C "$pkg"
+    "$proof" "$pre" 'engine/third_party/*/LICENSE' 'engine/third_party/*/NOTICE.md' | tar --no-same-permissions -xf - -C "$pkg"
 (
     cd "$pkg"
     if find . -type f \( -name '*.bin' -o -name '*.gguf' -o -name '*.safetensors' \) -print -quit | grep -q .; then
@@ -57,7 +65,7 @@ git archive "$rev" LICENSE terminal/strata.py terminal/setup.py terminal/require
         exit 1
     fi
     cp docs/MUSE_GLIMMER.md README.md
-    python3 - "$rev" <<'PY'
+    python3 - "$rev" "$prefill" <<'PY'
 import hashlib, json, pathlib, subprocess, sys
 exe = pathlib.Path("bin/strata-muse-glimmer")
 identity = subprocess.check_output([exe, "--version"], text=True).strip()
@@ -66,7 +74,7 @@ if not identity.startswith("strata-muse-glimmer 1.5 HIP gfx1151 model sources ")
 print(identity)
 build = {"source": sys.argv[1], "binary_sha256": hashlib.sha256(exe.read_bytes()).hexdigest(),
          "arch": "muse_glimmer", "backend": "hip", "gpu": "gfx1151",
-         "model_source": identity.split()[-1], "status": "experimental",
+         "model_source": identity.split()[-1], "status": "experimental", "prefill": sys.argv[2],
          "checkpoints": "tools/tiercel/glimmer_weights.json"}
 pathlib.Path("BUILD.json").write_text(json.dumps(build, indent=2) + "\n")
 PY

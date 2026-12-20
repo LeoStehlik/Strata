@@ -4,7 +4,7 @@ Raw results and short reports from measurement runs, one folder per run, named b
 the Strata version, hardware and method of its own day, and none is a statement about a later release. Current numbers are in the
 [docs](../README.md) and the [README](../../README.md); how to measure is in [BENCHMARK_PROTOCOL.md](../BENCHMARK_PROTOCOL.md).
 
-This page is built by `python tools/bench_results_index.py` (`--check` fails when a folder is missing from it). 184 folders and 3 loose files, 2630 files in all.
+This page is built by `python tools/bench_results_index.py` (`--check` fails when a folder is missing from it). 185 folders and 3 loose files, 2657 files in all.
 
 
 ## 2026-09
@@ -210,6 +210,7 @@ This page is built by `python tools/bench_results_index.py` (`--check` fails whe
 | [2026-12-06-standard-rtx-3090-qwen4-ultra](2026-12-06-standard-rtx-3090-qwen4-ultra/) | [Benchmark] Qwen4-35B-A3B Ultra on RTX 3090 (Ampere, sm_86): standard results + Loop silently off when model_name is changed | 1 |
 | [2026-12-06-standard-rtx-4070-ti-20261206T084831Z-8a415bcd](2026-12-06-standard-rtx-4070-ti-20261206T084831Z-8a415bcd/) | Strata standard benchmark: NVIDIA GeForce RTX 4070 Ti | 9 |
 | [2026-12-19-glimmer-gfx1151](2026-12-19-glimmer-gfx1151/) | Muse Glimmer 1.5 on a single Strix Halo with Strata and DFlash-2 | 20 |
+| [2026-12-20-glimmer-prefill-gfx1151](2026-12-20-glimmer-prefill-gfx1151/) | Glimmer 1.5 R2 prefill on one Strix Halo | 27 |
 
 ## Loose files
 
