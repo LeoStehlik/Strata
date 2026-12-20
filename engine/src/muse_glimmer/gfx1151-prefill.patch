@@ -1,15 +1,3 @@
---- a/engine.cpp
-+++ b/engine.cpp
-@@ -72,7 +72,8 @@
-                                 .rows = rows,
-                                 .first_position = start,
-                                 .inputs = control.inputs};
--  if (!prefill_.Forward(std::span(&run, 1), tokens, 1, between))
-+  if (!prefill_.Forward(std::span(&run, 1), tokens, 1, between,
-+                        !control.reached))
-     return false;
-   std::vector<float> last;
-   prefill_.ReadLogits(&last);
 --- a/hip/attend.hip.hpp
 +++ b/hip/attend.hip.hpp
 @@ -33,6 +33,7 @@
@@ -162,42 +150,6 @@
      CheckLaunch("Attention");
      return;
    }
---- a/hip/device.hip.hpp
-+++ b/hip/device.hip.hpp
-@@ -129,15 +129,28 @@
-   int first;                    ///< the group's first row
-   int tall;                     ///< its rows
- };
-+/// Resolve at most four projections without dynamically indexing Parts
-+/// in the hot kernel. The last row group of each part can be short.
- __device__ __forceinline__ PartRows FindRows(const Parts& parts, int group,
-                                              int cols) {
-   constexpr int kTall = static_cast<int>(kRowGroup);
--  int part = 0;
--  while (group >= (parts.at[part].rows + kTall - 1) / kTall) {
--    group -= (parts.at[part].rows + kTall - 1) / kTall;
--    ++part;
-+  static_assert(kMaxProjections == 4);
-+  Parts::Part p = parts.at[0];
-+  const int n0 = (p.rows + kTall - 1) / kTall;
-+  if (group >= n0) {
-+    group -= n0;
-+    p = parts.at[1];
-+    const int n1 = (p.rows + kTall - 1) / kTall;
-+    if (group >= n1) {
-+      group -= n1;
-+      p = parts.at[2];
-+      const int n2 = (p.rows + kTall - 1) / kTall;
-+      if (group >= n2) {
-+        group -= n2;
-+        p = parts.at[3];
-+      }
-+    }
-   }
--  const Parts::Part& p = parts.at[part];
-   const int first = group * kTall;
-   const std::size_t skip = std::size_t(first) * (cols / 256);
-   return {.codes = p.codes + skip * 8,
 --- a/hip/executor.cpp
 +++ b/hip/executor.cpp
 @@ -1,9 +1,8 @@
@@ -211,63 +163,7 @@
  #include "hip/packed_gemm.hpp"
 
  namespace gufo::models::muse_glimmer::rocm {
-@@ -163,12 +162,43 @@
- }
-
- void Executor::Layer(std::span<const Run> runs, std::uint32_t index,
--                     std::uint32_t rows) {
-+                     std::uint32_t rows, std::uint32_t skip) {
-   const Config& c = model_.config;
-   const DeviceLayer& w = model_.layers[index];
-   const bool sliding = c.IsSliding(index);
--  // act_ holds the normalized attention input.
--  Project({{w.q, q_}, {w.k, k_}, {w.v, v_}, {w.attn_gate, attn_gate_}}, act_,
-+  // No later layer consumes these prefix outputs, but the next turn
-+  // needs each key and value. Prepare them with the same rotary position,
-+  // KV precision and masking as a regular pass, including window wrap.
-+  DeviceActivations input = act_;
-+  Run tail{};
-+  if (skip) {
-+    tail = runs.front();
-+    Project({{w.k, k_}, {w.v, v_}}, act_, skip, stream_);
-+    PrepareAttention({.q = nullptr,
-+                      .k = k_,
-+                      .v = v_,
-+                      .q_out = nullptr,
-+                      .cache = tail.cache->layers[index],
-+                      .rows = skip,
-+                      .heads = 0,
-+                      .kv_heads = c.num_kv_heads,
-+                      .first_position = tail.first_position,
-+                      .eps = c.rms_eps,
-+                      .qk_scale = c.qk_scale,
-+                      .q_gain = nullptr,
-+                      .k_gain = nullptr,
-+                      .turns = w.turns,
-+                      .int4_kv = !sliding},
-+                     stream_);
-+    input.codes += std::size_t{skip} * (c.hidden_size / 4);
-+    input.sums += std::size_t{skip} * (c.hidden_size / kGroupSize);
-+    input.scale += skip;
-+    rows -= skip;
-+    tail.rows = rows;
-+    tail.first_position += skip;
-+    runs = std::span(&tail, 1);
-+  }
-+  Project({{w.q, q_}, {w.k, k_}, {w.v, v_}, {w.attn_gate, attn_gate_}}, input,
-           rows, stream_);
-   std::size_t row = 0;
-   for (const Run& run : runs) {
-@@ -205,7 +235,7 @@
-   }
-   QuantizeActivationRows(attn_, act_, rows, c.QDim(), stream_);
-   Project({{w.o, hidden_}}, act_, rows, stream_);
--  AddNormArgs norm{.x = x_,
-+  AddNormArgs norm{.x = x_ + std::size_t{skip} * c.hidden_size,
-                    .add = hidden_,
-                    .add_gain = w.post_attn_norm,
-                    .add_eps = c.post_norm_eps,
-@@ -215,8 +245,13 @@
+@@ -215,8 +214,13 @@
                     .rows = rows,
                     .cols = c.hidden_size};
    AddNormQuantize(norm, stream_);
@@ -283,78 +179,9 @@
    Project({{w.ffn_down, hidden_}}, act_, rows, stream_);
    norm.add_gain = w.post_ffn_norm;
    norm.gain = index + 1 < c.num_layers ? model_.layers[index + 1].attn_norm
-@@ -286,7 +321,8 @@
-
- bool Executor::Forward(std::span<const Run> runs,
-                        std::span<const std::int32_t> tokens,
--                       std::uint32_t logit_rows, const Between& between) {
-+                       std::uint32_t logit_rows, const Between& between,
-+                       bool tail_only) {
-   const Config& c = model_.config;
-   const auto rows = static_cast<std::uint32_t>(tokens.size());
-   if (tokens.empty() || tokens.size() > max_rows_ || logit_rows > rows ||
-@@ -334,8 +370,21 @@
-                    .rows = rows,
-                    .cols = c.hidden_size},
-                   stream_);
-+  // Keep both pieces on the same batched arithmetic as the unsplit pass.
-+  // Hooks, multiple runs and a final-layer draft tap need every residual.
-+  constexpr auto tile = 32u;
-+  static_assert(tile > kMaxGemvRows);
-+  const auto tail = std::max(logit_rows, tile);
-+  const bool last_tap =
-+      draft_ && std::ranges::find(draft_->config.target_layers, c.num_layers - 1)
-+                    != draft_->config.target_layers.end();
-+  const std::uint32_t skip =
-+      tail_only && runs.size() == 1 && !tap_ && !last_tap && logit_rows &&
-+              rows >= 128 && rows - tail > kMaxGemvRows
-+          ? rows - tail
-+          : 0;
-   for (std::uint32_t i = 0; i < c.num_layers; ++i) {
--    Layer(runs, i, rows);
-+    Layer(runs, i, rows, i + 1 == c.num_layers ? skip : 0);
-     if (draft_ != nullptr)
-       FuseDraft(runs, i, rows);
-     if (tap_)
-@@ -345,8 +394,8 @@
-       return false;
-     }
-   }
--  last_rows_ = rows;
--  Logits(rows - logit_rows, logit_rows);
-+  last_rows_ = skip ? 0 : rows;
-+  Logits(rows - skip - logit_rows, logit_rows);
-   return true;
- }
-
---- a/hip/executor.hpp
-+++ b/hip/executor.hpp
-@@ -84,9 +84,11 @@
-   using Between = std::function<bool(std::uint32_t layer)>;
-   /// Evaluates runs of different caches together; `tokens` concatenates
-   /// theirs. False when `between` abandoned it: the runs' positions are then
--  /// partly written.
-+  /// partly written. Set tail_only only when no later SelectLogits call
-+  /// needs arbitrary rows. The last layer can then save prefix KV alone.
-   bool Forward(std::span<const Run> runs, std::span<const std::int32_t> tokens,
--               std::uint32_t logit_rows, const Between& between = {});
-+               std::uint32_t logit_rows, const Between& between = {},
-+               bool tail_only = false);
-   /// Computes the logits of one row of the last Forward instead.
-   void SelectLogits(std::uint32_t row);
-   void Synchronize() const;
-@@ -104,7 +106,7 @@
-
- private:
-   void Layer(std::span<const Run> runs, std::uint32_t index,
--             std::uint32_t rows);
-+             std::uint32_t rows, std::uint32_t skip);
-   /// Adds layer `index`'s output to the fused features; after the last one
-   /// the drafter reads, stores its keys and values.
-   void FuseDraft(std::span<const Run> runs, std::uint32_t index,
 --- a/hip/layers.hip.cpp
 +++ b/hip/layers.hip.cpp
-@@ -1,8 +1,7 @@
+@@ -1,9 +1,8 @@
 +#include <stdexcept>
 +
 +#include "hip/device.hip.hpp"
@@ -366,7 +193,9 @@
 
  namespace gufo::models::muse_glimmer::rocm {
  namespace {
-@@ -55,6 +54,93 @@
+
+@@ -54,8 +53,95 @@
+     }
    }
  }
 
@@ -460,7 +289,9 @@
  __global__ void __launch_bounds__(kThreads) AddNormKernel(AddNormArgs a) {
    __shared__ float scratch[kWaves];
    const std::uint32_t row = blockIdx.x;
-@@ -315,7 +401,10 @@
+   const std::uint32_t lane = threadIdx.x % kLanes;
+@@ -314,9 +400,12 @@
+
  void AddNormQuantize(const AddNormArgs& args, hipStream_t stream) {
    if (args.cols > kMaxNormColumns || args.cols % kGroup != 0)
      throw std::invalid_argument("AddNormQuantize: unsupported width");
@@ -472,9 +303,10 @@
    CheckLaunch("AddNormQuantize");
  }
 
+ void SwiGluQuantize(const float* gate, const float* up,
 --- a/hip/packed_gemm.hip.cpp
 +++ b/hip/packed_gemm.hip.cpp
-@@ -1,47 +1,81 @@
+@@ -1,47 +1,114 @@
 +#include <algorithm>
 +
 +#include "hip/device.hip.hpp"
@@ -503,6 +335,39 @@
  constexpr int kActChunks = kStage / 16;
 -static_assert(kRows <= kBlock && kTokens * kActChunks == kBlock);
 +static_assert(kRows == 128 && kBlock == 256 && kGroup == 256 && kLanes == 32);
++
++/// Resolve at most four projections without dynamically indexing Parts
++/// in the hot kernel. The last row group of each part can be short.
++__device__ __forceinline__ PartRows LookupGemmRows(const Parts& parts,
++                                                   int group, int cols) {
++  constexpr int kTall = static_cast<int>(kRowGroup);
++  static_assert(kMaxProjections == 4);
++  Parts::Part p = parts.at[0];
++  const int n0 = (p.rows + kTall - 1) / kTall;
++  if (group >= n0) {
++    group -= n0;
++    p = parts.at[1];
++    const int n1 = (p.rows + kTall - 1) / kTall;
++    if (group >= n1) {
++      group -= n1;
++      p = parts.at[2];
++      const int n2 = (p.rows + kTall - 1) / kTall;
++      if (group >= n2) {
++        group -= n2;
++        p = parts.at[3];
++      }
++    }
++  }
++  const int first = group * kTall;
++  const std::size_t skip = std::size_t(first) * (cols / 256);
++  return {.codes = p.codes + skip * 8,
++          .scale = p.scale + skip,
++          .offset = p.offset + skip,
++          .y = p.y,
++          .rows = p.rows,
++          .first = first,
++          .tall = min(kTall, p.rows - first)};
++}
 
  /// Block (row group, token tile) computes that group of weight rows for tokens
 -/// [token0, +128). Each wave holds 32 rows by 64 tokens.
@@ -566,12 +431,12 @@
 +         block * 64,
 +         128};
 +  } else {
-+    w = FindRows(parts, block, cols);
++    w = LookupGemmRows(parts, block, cols);
 +  }
    const int token0 = (strip * sweep + within % width) * kTokens;
 
    const int tid = static_cast<int>(threadIdx.x);
-@@ -52,38 +86,54 @@
+@@ -52,38 +119,54 @@
    const int wave_row = (wave >> 1) * kRowTiles * 16;
    const int wave_tok = (wave & 1) * kTokTiles * 16;
    const int groups = cols / 256;
@@ -646,7 +511,7 @@
        if (tid < kTokens)
          s_sum[g % 2][tid] = sum;
      }
-@@ -103,116 +153,164 @@
+@@ -103,116 +186,164 @@
      }
    }
 
@@ -797,6 +662,9 @@
 -      }
 -    }
 -    __syncthreads();
+-  }
+-}
+-
 +  __work_group_barrier(__CLK_LOCAL_MEM_FENCE);
 +  // Every wave gets a private transpose buffer after the last block
 +  // barrier. The gated path writes a single SwiGLU result per channel.
@@ -847,9 +715,9 @@
 +      }
 +      __builtin_amdgcn_wave_barrier();
 +    }
-   }
- }
-
++  }
++}
++
 +template<bool gated>
 +bool DispatchGemm(std::span<const Projection> projections,
 +                  const DeviceActivations& x, std::uint32_t rows,
@@ -924,7 +792,7 @@
  void Project(std::initializer_list<Projection> projections,
 --- a/hip/packed_gemv.hip.cpp
 +++ b/hip/packed_gemv.hip.cpp
-@@ -1,12 +1,56 @@
+@@ -1,13 +1,57 @@
 -#include "hip/packed_gemv.hpp"
 -
  #include <algorithm>
@@ -983,7 +851,9 @@
 
  /// One block per activation row.
  __global__ void QuantizeKernel(const float* x, DeviceActivations out,
-@@ -156,7 +200,12 @@
+                                std::uint32_t cols) {
+@@ -155,9 +199,14 @@
+
  void QuantizeActivationRows(const float* x, const DeviceActivations& out,
                              std::uint32_t rows, std::uint32_t cols,
                              hipStream_t stream) {
@@ -997,14 +867,4 @@
    CheckLaunch("QuantizeActivationRows");
  }
 
---- a/vision/kernels.hip.cpp
-+++ b/vision/kernels.hip.cpp
-@@ -386,6 +386,8 @@
-         scores[t] = Wmma(
-             query[d], Load16(k + skip + std::size_t{key} * kHeadDim + d * 16),
-             scores[t]);
-+      // Bound key lifetimes on gfx1151. This constrains the compiler only.
-+      __builtin_amdgcn_sched_barrier(0);
-     }
- #pragma unroll
-     for (int i = 0; i < 8; ++i) {
+ void GroupRows(const std::uint8_t* from, std::uint8_t* to, std::size_t rows,

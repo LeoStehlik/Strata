@@ -45,15 +45,25 @@ set(m "${CMAKE_CURRENT_BINARY_DIR}/muse-glimmer-gufo-extension-${muse_revision}"
 # The archive above stays pristine and hash-pinned. Each configure unpacks
 # it again, including when switching back to the original HIP kernels.
 option(STRATA_MUSE_GFX1151_PREFILL "Use the gfx1151 batched prefill kernels" ON)
+option(STRATA_MUSE_GFX1151_TAIL "Prune unused final-layer outputs and shorten register lifetimes" OFF)
+if(STRATA_MUSE_GFX1151_TAIL AND NOT STRATA_MUSE_GFX1151_PREFILL)
+  message(FATAL_ERROR "STRATA_MUSE_GFX1151_TAIL requires STRATA_MUSE_GFX1151_PREFILL")
+endif()
 if(STRATA_MUSE_GFX1151_PREFILL)
-  set(prefill_patch "${CMAKE_CURRENT_SOURCE_DIR}/gfx1151-prefill.patch")
-  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${prefill_patch}")
+  set(prefill_patches gfx1151-prefill.patch)
+  if(STRATA_MUSE_GFX1151_TAIL)
+    list(APPEND prefill_patches gfx1151-tail.patch)
+  endif()
   find_program(STRATA_MUSE_PATCH_PROGRAM NAMES patch REQUIRED)
-  execute_process(
-    COMMAND "${STRATA_MUSE_PATCH_PROGRAM}" --batch --forward --fuzz=0 -p1
-    INPUT_FILE "${prefill_patch}"
-    WORKING_DIRECTORY "${m}"
-    COMMAND_ERROR_IS_FATAL ANY)
+  foreach(name IN LISTS prefill_patches)
+    set(file "${CMAKE_CURRENT_SOURCE_DIR}/${name}")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${file}")
+    execute_process(
+      COMMAND "${STRATA_MUSE_PATCH_PROGRAM}" --batch --forward --fuzz=0 -p1
+      INPUT_FILE "${file}"
+      WORKING_DIRECTORY "${m}"
+      COMMAND_ERROR_IS_FATAL ANY)
+  endforeach()
 endif()
 
 set(kernels hip/attention.hip.cpp hip/draft_layers.hip.cpp hip/layers.hip.cpp
@@ -111,7 +121,7 @@ if(BUILD_TESTING)
   add_executable(muse_prefill_scores EXCLUDE_FROM_ALL prefill_scores.cpp)
   target_include_directories(muse_prefill_scores PRIVATE "${PROJECT_SOURCE_DIR}/include")
   target_link_libraries(muse_prefill_scores PRIVATE strata_muse_model OpenSSL::Crypto)
-  if(STRATA_MUSE_GFX1151_PREFILL)
+  if(STRATA_MUSE_GFX1151_TAIL)
     target_compile_definitions(muse_prefill_scores PRIVATE STRATA_MUSE_CHECK_TAIL=1)
   endif()
   foreach(name config draft_policy weights projection attention executor drafter vision_encoder)

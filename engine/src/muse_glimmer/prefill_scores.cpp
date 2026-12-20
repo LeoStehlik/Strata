@@ -123,7 +123,7 @@ int main(int argc, char **argv) {
         if (!tail_check && argc != 4)
             throw std::invalid_argument("usage: muse_prefill_scores INT4 INT4-assistant input.ids [--check-tail]");
 #ifndef STRATA_MUSE_CHECK_TAIL
-        if (tail_check) throw std::invalid_argument("--check-tail requires STRATA_MUSE_GFX1151_PREFILL");
+        if (tail_check) throw std::invalid_argument("--check-tail requires STRATA_MUSE_GFX1151_TAIL");
 #endif
         return strata::muse::scores(argv[1], argv[2], argv[3], tail_check);
     } catch (const std::exception &e) {
