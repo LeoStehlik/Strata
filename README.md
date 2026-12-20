@@ -18,17 +18,30 @@ I care about how long an agent takes to get the job done. That includes reading 
 
 ## Muse Glimmer 1.5 on Strix Halo
 
-I wanted to know how much the little DFlash-2 assistant actually buys you. I ran three short prompts twice, once with drafting off and once with it on. **All 384 output token IDs matched.** The speedup depended on what I asked it to write.
+On 19 December 2026 we [shipped a Linux preview](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151) of Meta’s Muse Glimmer 1.5 30B INT4 for the Radeon 8060S (gfx1151). We built [Francesco Moca’s Gufo model code and HIP kernels](https://github.com/franzmoca/muse-glimmer-gufo-extension/tree/ba4ba6727473771e0e7956dd0dfa69ec6d1c5caf) into a Strata worker. Strata handles sampling, prompt reuse, tool calls and serving. The archive includes an offline results checker. You supply ROCm and the weights.
 
-| 128 tokens per prompt | Draft off | Draft on |
+I asked Glimmer to work out when two trains would meet, implement a cache in Python and write a story about a lighthouse keeper who finds a sealed letter on the beach. I ran [each prompt](tools/tiercel/glimmer_check.py#L27-L32) twice with the DFlash-2 assistant loaded, once with drafting on and once with it off.
+
+| Tokens/sec | Off | On |
 | --- | ---: | ---: |
-| Python | 13.76 tok/s | 40.13 tok/s |
-| Maths | 14.17 tok/s | 69.73 tok/s |
-| Prose | 14.09 tok/s | 22.58 tok/s |
+| Two trains | 14.17 | **69.73** |
+| Python cache | 13.76 | **40.13** |
+| Lighthouse | 14.09 | **22.58** |
 
-**Cold prefill** measured **531.39 tok/s** on 8,137 input tokens. Qwen4 was resident and idle. These were direct-answer tests on the native worker. In a separate HTTP test, Glimmer reused 19,090 of 19,120 input tokens and still took 43 seconds to show the answer. Reasoning time matters.
+With DFlash-2, generation ran 4.92× as fast for maths, 2.92× for Python and 1.60× for prose. **All 384 output token IDs matched** across the three pairs.
 
-The worker uses [Francesco Moca’s Glimmer model and HIP kernels](https://github.com/franzmoca/muse-glimmer-gufo-extension/tree/ba4ba6727473771e0e7956dd0dfa69ec6d1c5caf) inside Strata. The archive includes an offline results checker. Supply the ROCm runtime and weights separately. This preview leaves the two Qwen downloads unchanged.
+Each run generated 128 tokens in direct-answer mode, at temperature zero with prompt reuse off. Qwen4 was loaded and idle.
+
+<details>
+<summary>Why was the maths problem so much faster than the story?</summary>
+
+The assistant proposes a sequence of tokens. Glimmer checks them and keeps the ones it would have generated itself. In the maths run, 106 of the 128 output tokens came from accepted drafts. In the story, only 60 did.
+
+The [decoding loop](engine/src/muse_glimmer/decode.hpp#L57-L99) emits one token of its own each round, plus any accepted drafts. That gives 22 rounds for maths, 37 for Python and 68 for prose. Dividing the [recorded decode time](docs/bench-results/2026-12-19-glimmer-gfx1151/solo.json) by those counts gives a similar **83–86 ms per round** across all three runs. What changed was how many tokens each round produced.
+
+</details>
+
+**Cold prefill** reached **531.39 tok/s** on an 8,137-token prompt. The native worker returned its first token in 15.31 seconds. In a [separate HTTP test](docs/bench-results/2026-12-19-glimmer-gfx1151/README.md#http-service), Glimmer reused 19,090 of 19,120 input tokens and still took 43.11 seconds to show the answer. That turn included reasoning.
 
 [Install Glimmer](docs/MUSE_GLIMMER.md#install-the-linux-binary) · [Rebuild it](docs/MUSE_GLIMMER.md#build-from-source) · [Measurements, limits and raw data](docs/bench-results/2026-12-19-glimmer-gfx1151/README.md) · [Try the two OpenCode exercises](docs/bench-results/2026-12-19-glimmer-gfx1151/opencode/README.md)
 
