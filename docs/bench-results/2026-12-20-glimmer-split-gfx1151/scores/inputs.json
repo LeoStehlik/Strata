@@ -1,0 +1,353 @@
+[
+  {
+    "name": "calibration",
+    "tokens": 512,
+    "sha256": "7b667251b16258577b2fdff34c262b6968d33777b606d499405d335bdf3006ce"
+  },
+  {
+    "name": "probe-python",
+    "tokens": 768,
+    "sha256": "aaa50e427a623bca5f3269a76061df48c9ce47f4bee2281571a08d5a1163257a",
+    "source": "tools/tiercel/glimmer_check.py",
+    "offset": 230
+  },
+  {
+    "name": "probe-md",
+    "tokens": 768,
+    "sha256": "5694a9a616f644ef451995e75b63082b56640189007ba7363deef98c95a29277",
+    "source": "docs/INSTALL.md",
+    "offset": 100
+  },
+  {
+    "name": "probe-cpp",
+    "tokens": 768,
+    "sha256": "00bdbe3e01ee974ad3aec66765d892963adaecfcb551b18050631caf96655a78",
+    "source": "engine/src/prefill/prefill.cpp",
+    "offset": 519
+  },
+  {
+    "name": "probe-gpu",
+    "tokens": 768,
+    "sha256": "abd272a04e275be99deae20e277a6ea5de7321fea4133c3a50e81d6ddcd84950",
+    "source": "docs/AMD_HIP.md",
+    "offset": 8082
+  },
+  {
+    "name": "probe-mcp",
+    "tokens": 768,
+    "sha256": "67fb957261f26a57a4bfba57100d5f328628e131c07578a265d0039e2b399012",
+    "source": "docs/MCP_SERVER.md",
+    "offset": 350
+  },
+  {
+    "name": "probe-tests",
+    "tokens": 768,
+    "sha256": "adf380a635ba31945bf8273686affab6e25e510903794e3314d4f976405e4a6b",
+    "source": "tools/tiercel/test_glimmer.py",
+    "offset": 10
+  },
+  {
+    "name": "probe-readme",
+    "tokens": 768,
+    "sha256": "167b0ee4849d923a370b75a1e4be1df761684f91f032bdd3921297cfd42ec003",
+    "source": "README.md",
+    "offset": 3128
+  },
+  {
+    "name": "probe-header",
+    "tokens": 768,
+    "sha256": "988c186c412fe779e0673d3d3dad01b9f9cf9824b25b034e8ccedbd6b59cf722",
+    "source": "engine/src/muse_glimmer/prefix.hpp",
+    "offset": 305
+  },
+  {
+    "name": "probe-model",
+    "tokens": 2048,
+    "sha256": "bb17397fd22ab134368d322c98c7662a6a4fecfa8cacfa0b8b392ec5afdd6cbb",
+    "source": "engine/src/prefill/prefill.cpp",
+    "offset": 32768
+  },
+  {
+    "name": "probe-drivers",
+    "tokens": 2048,
+    "sha256": "66ba05b6c764f8f853d85a6f06d8f1ba5c1dd70da95f5dcf333af347f38809a3",
+    "source": "docs/AMD_HIP.md",
+    "offset": 12900
+  },
+  {
+    "name": "probe-writing",
+    "tokens": 2048,
+    "sha256": "fa427091ab76242e9bdf29113cd8b0136ee0c324046b04845a07d1751b5e6c6e",
+    "source": "README.md",
+    "offset": 6270
+  },
+  {
+    "name": "probe-guide",
+    "tokens": 2048,
+    "sha256": "a82ff715a30d34e2015c42c2bfacf19c6db8fe29a4175e662d0fb076f58f0b9d",
+    "source": "docs/AI_SETUP.md",
+    "offset": 2000
+  },
+  {
+    "name": "probe-server",
+    "tokens": 2048,
+    "sha256": "9c51ed266fe2862db7b407d4de9fdb57e5f8d83d4fb3b90ed3421abe60735f59",
+    "source": "docs/COMMUNITY_BENCHMARKS.md",
+    "offset": 2900
+  },
+  {
+    "name": "probe-tuning",
+    "tokens": 2048,
+    "sha256": "d06e34b7fa55a99c0376f6fb3a13ee1e5a65a107e15dfc32b7031e9416b37bfa",
+    "source": "engine/src/prefill/prefill.cpp",
+    "offset": 114500
+  },
+  {
+    "name": "screen-512",
+    "tokens": 512,
+    "sha256": "0fa54356dc9707c67a4fe0b2ae5335637ebe5002d08aa5444f1383da9d289968"
+  },
+  {
+    "name": "screen-2048",
+    "tokens": 2048,
+    "sha256": "7de602597e96374d4ce31c18d24f82e867d2f2e33f90c197f96cc66a9dc21b19"
+  },
+  {
+    "name": "control-code",
+    "tokens": 8192,
+    "sha256": "cecdcb1dc0bed8bc098b94d1e7e43953c3e35fe64afd1f503af47ea1b776f37e",
+    "source": "engine/src/prefill/prefill.cpp",
+    "offset": 112446
+  },
+  {
+    "name": "wiki-00",
+    "tokens": 2048,
+    "sha256": "0cd467ddba2ef09df4f7cac2332785a7ec2b9921bbde8310c0b0e546bbcd23cf",
+    "source": "wikitext-2-raw-v1/test",
+    "offset": 0
+  },
+  {
+    "name": "wiki-01",
+    "tokens": 2048,
+    "sha256": "c27b42d729e07880886d8382d9b4c788ae391e164203e23c1c8bf8eeb3c1ee5c",
+    "source": "wikitext-2-raw-v1/test",
+    "offset": 8192
+  },
+  {
+    "name": "wiki-02",
+    "tokens": 2048,
+    "sha256": "f1ed32d8acf734468cad8214f117d6f15cc94b9eb23721ee1bdd7d156c173f5d",
+    "source": "wikitext-2-raw-v1/test",
+    "offset": 16384
+  },
+  {
+    "name": "wiki-03",
+    "tokens": 2048,
+    "sha256": "d57979ea359af40e0427b21db1ea7042f10b42220f3a066ad6a320ecbb8895ca",
+    "source": "wikitext-2-raw-v1/test",
+    "offset": 26624
+  },
+  {
+    "name": "wiki-04",
+    "tokens": 2048,
+    "sha256": "32d90d7093d4b14d4f15393c78851d891fc2c87efe54c20d0cab0d3d954baa5f",
+    "source": "wikitext-2-raw-v1/test",
+    "offset": 34816
+  },
+  {
+    "name": "wiki-05",
+    "tokens": 2048,
+    "sha256": "67a03214bd63a2db233cfdbee8704221966efd722229ea976e73bcb076a573f6",
+    "source": "wikitext-2-raw-v1/test",
+    "offset": 43008
+  },
+  {
+    "name": "wiki-06",
+    "tokens": 2048,
+    "sha256": "00c0dbbd1ebd6c4ec86e77e497ba7d24f0bc336e966af95399c2e614ac168238",
+    "source": "wikitext-2-raw-v1/test",
+    "offset": 53248
+  },
+  {
+    "name": "wiki-07",
+    "tokens": 2048,
+    "sha256": "f97f076cbc4793ac327160e0d77ce08207c3a89d071ff6233f086911ce917811",
+    "source": "wikitext-2-raw-v1/test",
+    "offset": 61440
+  },
+  {
+    "name": "wiki-08",
+    "tokens": 2048,
+    "sha256": "fc1c437e89027a4edffe5f148c33b83fc93f4fd3e3919ab2ef6c93a7cc62e6a2",
+    "source": "wikitext-2-raw-v1/test",
+    "offset": 71680
+  },
+  {
+    "name": "wiki-09",
+    "tokens": 2048,
+    "sha256": "7724d919abea1c054409ae98b2fc7d3fbb6142b20cf14ba312955431690c809f",
+    "source": "wikitext-2-raw-v1/test",
+    "offset": 79872
+  },
+  {
+    "name": "wiki-10",
+    "tokens": 2048,
+    "sha256": "1d4465bc5549fad9c4d581341f6c47f995f1b3ff72a1f138c9c7251bcdd3fc81",
+    "source": "wikitext-2-raw-v1/test",
+    "offset": 88064
+  },
+  {
+    "name": "wiki-11",
+    "tokens": 2048,
+    "sha256": "097f5eead349ac4976472100ba2240bae01ce513783a3b986f2ec5e6b008acdf",
+    "source": "wikitext-2-raw-v1/test",
+    "offset": 98304
+  },
+  {
+    "name": "wiki-12",
+    "tokens": 2048,
+    "sha256": "dc1c6b821330de5867e190c5fadf7b65edc8a47bc435ef18efddc9b6a3d09ca0",
+    "source": "wikitext-2-raw-v1/test",
+    "offset": 106496
+  },
+  {
+    "name": "wiki-13",
+    "tokens": 2048,
+    "sha256": "39e761cd4b850361ec56df30ead30dffd7c4136a8a7cedcd52855781acb7cfc3",
+    "source": "wikitext-2-raw-v1/test",
+    "offset": 114688
+  },
+  {
+    "name": "wiki-14",
+    "tokens": 2048,
+    "sha256": "53cbf8e9c4aeb1796d65b76d90e30b89d5be6687aace10535d797315863a27ca",
+    "source": "wikitext-2-raw-v1/test",
+    "offset": 124928
+  },
+  {
+    "name": "wiki-15",
+    "tokens": 2048,
+    "sha256": "7a01dd775846878f7ffb3bae1bf767d39c52fa6ea11b10c999838e473679cc74",
+    "source": "wikitext-2-raw-v1/test",
+    "offset": 133120
+  },
+  {
+    "name": "wiki-16",
+    "tokens": 2048,
+    "sha256": "80c750689849ac4d9fced59ef681fdd46e6ed0249f4a735afdfd3f4bc5975076",
+    "source": "wikitext-2-raw-v1/test",
+    "offset": 143360
+  },
+  {
+    "name": "wiki-17",
+    "tokens": 2048,
+    "sha256": "6d8fa29066df99699cd5cede57071cef604ac69357a4bc44ae72c51855fc3ce2",
+    "source": "wikitext-2-raw-v1/test",
+    "offset": 151552
+  },
+  {
+    "name": "wiki-18",
+    "tokens": 2048,
+    "sha256": "8c680af211090489ad30744f14f283ea2e262407b5cfa1b30a8f894b97326b7c",
+    "source": "wikitext-2-raw-v1/test",
+    "offset": 159744
+  },
+  {
+    "name": "wiki-19",
+    "tokens": 2048,
+    "sha256": "83e42e02f599e989d87746b467331e7d0ba7668059f3489ec6dac906adf9b526",
+    "source": "wikitext-2-raw-v1/test",
+    "offset": 169984
+  },
+  {
+    "name": "wiki-20",
+    "tokens": 2048,
+    "sha256": "be15fd4702052cd1cb45dbcd8b164d0886fa8dafedfc982f0eae14493f7ec47d",
+    "source": "wikitext-2-raw-v1/test",
+    "offset": 178176
+  },
+  {
+    "name": "wiki-21",
+    "tokens": 2048,
+    "sha256": "2b76c02990d421a670b6e7da8181eaedb66adc12f3df4c7687027652337e62c6",
+    "source": "wikitext-2-raw-v1/test",
+    "offset": 186368
+  },
+  {
+    "name": "wiki-22",
+    "tokens": 2048,
+    "sha256": "bdccd51ca73890d15cb83c44d3bdc77313ad6726d860285eddb7c4776c34fa3a",
+    "source": "wikitext-2-raw-v1/test",
+    "offset": 196608
+  },
+  {
+    "name": "wiki-23",
+    "tokens": 2048,
+    "sha256": "3286291215976e94b9e1ad577eae3cac6d56eddc511b6613a06d85edc64ec6d3",
+    "source": "wikitext-2-raw-v1/test",
+    "offset": 204800
+  },
+  {
+    "name": "wiki-24",
+    "tokens": 2048,
+    "sha256": "a1f2fe296fc1c2b8915df2a41ecafb2440d26025d094a4f2e38e87e86eb05c38",
+    "source": "wikitext-2-raw-v1/test",
+    "offset": 215040
+  },
+  {
+    "name": "wiki-25",
+    "tokens": 2048,
+    "sha256": "dce378ce959d781a3647440a80913fb1f53476196190857b421e2a8dd6f9049b",
+    "source": "wikitext-2-raw-v1/test",
+    "offset": 223232
+  },
+  {
+    "name": "wiki-26",
+    "tokens": 2048,
+    "sha256": "70e5362c6e801a6456f511e6f7b4564bc9c5114f75c833103cac05ab63f3c007",
+    "source": "wikitext-2-raw-v1/test",
+    "offset": 231424
+  },
+  {
+    "name": "wiki-27",
+    "tokens": 2048,
+    "sha256": "87ec1cce73fd1b2bf2fd7c017b404cfa2a6945ab94cca4917be2589111b26e37",
+    "source": "wikitext-2-raw-v1/test",
+    "offset": 241664
+  },
+  {
+    "name": "wiki-28",
+    "tokens": 2048,
+    "sha256": "43c86e0feb87dc2ec9f1f9dfc5028ef28576fecb77edae4b31ef70be84c50aca",
+    "source": "wikitext-2-raw-v1/test",
+    "offset": 249856
+  },
+  {
+    "name": "wiki-29",
+    "tokens": 2048,
+    "sha256": "32257e7e10d719a1455f7c7a62e0c9f44a6a952ad2ce40c341857065b7af20fe",
+    "source": "wikitext-2-raw-v1/test",
+    "offset": 258048
+  },
+  {
+    "name": "wiki-30",
+    "tokens": 2048,
+    "sha256": "6000c3d588b3d8aa8dd63b3d5c756a047786d435b89dbf01fe201c35ec0dd0ae",
+    "source": "wikitext-2-raw-v1/test",
+    "offset": 268288
+  },
+  {
+    "name": "wiki-31",
+    "tokens": 2048,
+    "sha256": "47c44292ab05774491c1659daec13f41ed4945678dbbb1880bfb47d1f609a1ca",
+    "source": "wikitext-2-raw-v1/test",
+    "offset": 276480
+  },
+  {
+    "name": "control-prose",
+    "tokens": 8192,
+    "sha256": "07c9b89abc1bb7acd96c5565aeedd4a53dc073107a161fec304b113a0976bbc4",
+    "source": "wikitext-2-raw-v1/test",
+    "offset": 18432
+  }
+]

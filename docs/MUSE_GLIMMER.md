@@ -6,6 +6,10 @@
 
 On this machine, the first 8,192-token source prompt after loading averaged **717.6 tok/s** across two launches. At 65,536 tokens, a matched pair saved **31.00 seconds** of prompt processing. Generation and time to the first visible answer depend on the response. The [first preview](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151) remains available.
 
+## Experimental prefill on gfx1151
+
+The [split-activation measurements and reproduction steps](bench-results/2026-12-20-glimmer-split-gfx1151/README.md) compare R2 with a separate HIP worker. It read 8,192 fresh source tokens at 967 tok/s as the first request and 1,006 tok/s in a warmed process. The lower precision can change answers. It is an opt-in research target outside the R2 download.
+
 ## Install the Linux binary
 
 The archive contains the HIP worker, Strata server, launcher, benchmark data, checksums and third-party notices. The model weights and ROCm runtime are separate downloads. If you have extracted the archive, start at step 2.

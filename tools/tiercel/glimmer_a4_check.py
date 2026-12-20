@@ -101,10 +101,32 @@ def fixtures(tok, template, dest, wiki=None):
             start = min(offset, len(ids) - size)
             save(f"probe-{key}", ids[start : start + size])
             manifest[-1].update(source=name, offset=start)
+    # The first rejection used the first 512 tokens of the 8K source prompt.
+    # Preserve the input for a like-for-like comparison of the last 256 logits.
+    prompt = source_prompt(
+        ROOT,
+        SIZES["start"],
+        lambda text: encode(tok, template, text),
+        lambda text: tok.encode(text, parse_special=False),
+    )
+    for width in (512, 2048):
+        save(f"screen-{width}", prompt[:width])
+    # Two independent longer controls let us compare a split with the
+    # untouched forward pass on an unprotected prefix spanning several chunks.
+    file = "engine/src/prefill/prefill.cpp"
+    code = tok.encode(source(file), parse_special=False)
+    check(len(code) >= 8192, "short control source")
+    at = (len(code) - 8192) // 2
+    save("control-code", code[at : at + 8192])
+    manifest[-1].update(source=file, offset=at)
     if wiki:
         for name, offset, ids in wiki_slices(tok, wiki):
             save(name, ids)
             manifest[-1].update(source="wikitext-2-raw-v1/test", offset=offset)
+        # Blocks 9-12 do not overlap the 32 shorter test excerpts.
+        prose = tok.encode(wiki.read_bytes().decode("utf-8"), parse_special=False)
+        save("control-prose", prose[9 * 2048 : 13 * 2048])
+        manifest[-1].update(source="wikitext-2-raw-v1/test", offset=9 * 2048)
     (dest / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
 
@@ -398,8 +420,9 @@ def run(args, tok, template):
     }
     native = args.mode == "native"
     with Worker(cmd, report) as worker:
-        if args.profile:
-            check("experimental_a4=" + args.profile in report["info"].split(), "wrong lab profile")
+        actual = [v for v in report["info"].split() if v.startswith("experimental_a4=")]
+        expected = ["experimental_a4=" + args.profile] if args.profile else []
+        check(actual == expected, "experimental binaries need an explicit matching --profile")
         if args.mode == "prefill":
             speed_check(worker, tok, template, args.long)
         elif args.mode == "warmed-source":
