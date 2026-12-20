@@ -22,7 +22,7 @@ static std::string digest(const void *p, std::size_t n) {
     return s.str();
 }
 
-static int scores(const char *target_path, const char *assistant_path, const char *input) {
+static int scores(const char *target_path, const char *assistant_path, const char *input, bool tail_check) {
     require_ok(available_ram() >= 42 * 1024 * MiB, "need 42 GiB available for the test and reserve");
     std::ifstream in(input);
     Ids ids;
@@ -54,7 +54,16 @@ static int scores(const char *target_path, const char *assistant_path, const cha
     for (unsigned width : {16u, 17u, 31u, 32u, 33u, 42u, 63u, 64u, 65u, 127u, 128u, 129u, 256u, 512u, 1993u, 2048u}) {
         check_hip(hipMemset(cache->allocation, 0, cache->bytes));
         const auto count = std::min(width, 256u);
-        exec.Forward(*cache, std::span(ids).first(width), 0, count);
+#ifdef STRATA_MUSE_CHECK_TAIL
+        if (tail_check) {
+            const mg::rocm::Executor::Run run{cache.get(), width, 0};
+            require_ok(exec.Forward(std::span(&run, 1), std::span(ids).first(width), count, {}, true),
+                       "aborted tail check");
+        } else
+#endif
+        {
+            exec.Forward(*cache, std::span(ids).first(width), 0, count);
+        }
         exec.ReadLogits(&logits);
         require_ok(logits.size() == count * vocab, "unexpected logit count");
         for (float v : logits)
@@ -63,14 +72,60 @@ static int scores(const char *target_path, const char *assistant_path, const cha
         std::cout << width << " " << logits.size() << " " << digest(logits.data(), logits.size() * sizeof(float))
                   << " " << digest(state.data(), state.size()) << '\n';
     }
+#ifdef STRATA_MUSE_CHECK_TAIL
+    if (tail_check) {
+        // The worker asks for a single logit row. Compare a cold pass and
+        // a second chunk crossing a sliding window, including all draft KV.
+        const auto run = [&](bool prune, unsigned width) {
+            check_hip(hipMemset(cache->allocation, 0, cache->bytes));
+            std::vector<std::string> hashes;
+            for (unsigned start : {0u, 2048u}) {
+                const auto n = start ? width : 2048u;
+                const mg::rocm::Executor::Run one{cache.get(), n, start};
+                require_ok(exec.Forward(std::span(&one, 1), std::span(ids).first(n), 1, {}, prune),
+                           "aborted single-row pass");
+                exec.ReadLogits(&logits);
+                require_ok(logits.size() == vocab, "wrong final logit size");
+                hashes.push_back(digest(logits.data(), logits.size() * sizeof(float)));
+                check_hip(hipMemcpy(state.data(), cache->allocation, state.size(), hipMemcpyDeviceToHost));
+                hashes.push_back(digest(state.data(), state.size()));
+                if (prune && n >= 128) {
+                    bool rejected = false;
+                    try {
+                        exec.SelectLogits(0);
+                    } catch (const std::invalid_argument &) {
+                        rejected = true;
+                    }
+                    require_ok(rejected, "stale prefix logits were accessible");
+                } else {
+                    exec.SelectLogits(n - 1);
+                    exec.ReadLogits(&logits);
+                    require_ok(hashes[hashes.size() - 2] == digest(logits.data(), logits.size() * sizeof(float)),
+                               "full forward lost selectable logits");
+                }
+            }
+            return hashes;
+        };
+        for (auto width : {127u, 128u, 129u, 1993u, 2048u}) {
+            const auto full = run(false, width);
+            require_ok(full == run(true, width), "last-row or KV mismatch at width " + std::to_string(width));
+            std::cerr << "full and pruned logits and KV match at 2048 + " << width << '\n';
+        }
+    }
+#endif
     return 0;
 }
 } // namespace strata::muse
 
 int main(int argc, char **argv) {
     try {
-        if (argc != 4) throw std::invalid_argument("usage: muse_prefill_scores INT4 INT4-assistant input.ids");
-        return strata::muse::scores(argv[1], argv[2], argv[3]);
+        const bool tail_check = argc == 5 && std::string_view(argv[4]) == "--check-tail";
+        if (!tail_check && argc != 4)
+            throw std::invalid_argument("usage: muse_prefill_scores INT4 INT4-assistant input.ids [--check-tail]");
+#ifndef STRATA_MUSE_CHECK_TAIL
+        if (tail_check) throw std::invalid_argument("--check-tail requires STRATA_MUSE_GFX1151_PREFILL");
+#endif
+        return strata::muse::scores(argv[1], argv[2], argv[3], tail_check);
     } catch (const std::exception &e) {
         std::cerr << "muse_prefill_scores: " << e.what() << '\n';
         return 1;
