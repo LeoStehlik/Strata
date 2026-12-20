@@ -54,7 +54,7 @@ The split worker before and after the attention change produced matching hashes 
 
 Against **R2**, the split arithmetic changed all three source answer sequences. In the [earlier sampled test](../tasks/), R2 finished 15 of 24 questions correctly and split finished 14. Five grades changed. All missed answers hit the generation cap. We did not repeat that suite for wave. The 58 matching requests exercise different inputs and do not establish reasoning parity.
 
-With native 8-bit activations and only the [final-layer change](../README.md#a-smaller-option-that-kept-native-arithmetic), all 4,031 generated token IDs matched R2. The separate native end-to-end attempt with both that change and wave attention hit the host swap guard. A smaller retry stopped too. Neither incomplete run enters the results. The native combination still needs a full model comparison before deployment.
+With native 8-bit activations and only the [final-layer change](../README.md#a-smaller-option-that-kept-native-arithmetic), all 4,031 generated token IDs matched R2. A separate native end-to-end run with both that change and wave attention stopped when available host memory fell to 39,873 MiB, below the lab floor of 40,700 MiB. A smaller retry stopped when swap reached 2,194 MiB against a 2,192 MiB cap. These are limits on the experiment. Neither run completed or enters the tables. The native combination still needs a full model comparison before deployment.
 
 ## Two-turn tool calls
 
