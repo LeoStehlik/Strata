@@ -1,0 +1,31 @@
+# The lab binary explicitly supplies an alternate packed GEMM object before
+# the static library. No production source, installed executable, or default
+# build picks up this experimental dispatch.
+if(NOT STRATA_MUSE_GFX1151_PREFILL)
+  message(FATAL_ERROR "STRATA_MUSE_A4_LAB requires STRATA_MUSE_GFX1151_PREFILL")
+endif()
+set(a4_patch "${CMAKE_CURRENT_SOURCE_DIR}/dispatch.patch")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${a4_patch}")
+set(a4_unit "${CMAKE_CURRENT_BINARY_DIR}/hip/packed_gemm.hip.cpp")
+configure_file("${m}/hip/packed_gemm.hip.cpp" "${a4_unit}" COPYONLY)
+execute_process(COMMAND "${STRATA_MUSE_PATCH_PROGRAM}" --batch --forward --fuzz=0 -p1
+    INPUT_FILE "${a4_patch}" WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
+    COMMAND_ERROR_IS_FATAL ANY)
+set_source_files_properties("${a4_unit}" PROPERTIES LANGUAGE HIP COMPILE_OPTIONS "-cuid=a4ab151200000001")
+add_library(muse_a4_projection OBJECT EXCLUDE_FROM_ALL "${a4_unit}")
+set_target_properties(muse_a4_projection PROPERTIES HIP_STANDARD 20 HIP_STANDARD_REQUIRED YES)
+target_compile_options(muse_a4_projection PRIVATE -fno-fast-math -ffp-contract=off)
+target_include_directories(muse_a4_projection PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/..")
+target_link_libraries(muse_a4_projection PRIVATE strata_muse_model)
+function(muse_lab_target name src)
+  add_executable(${name} EXCLUDE_FROM_ALL ${src} $<TARGET_OBJECTS:muse_a4_projection>)
+  target_include_directories(${name} PRIVATE "${PROJECT_SOURCE_DIR}/include" "${CMAKE_CURRENT_SOURCE_DIR}/..")
+  target_compile_definitions(${name} PRIVATE STRATA_MUSE_A4_LAB=1 STRATA_MUSE_REV="${muse_revision}")
+  target_link_libraries(${name} PRIVATE strata_muse_model OpenSSL::Crypto)
+  set_target_properties(${name} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+endfunction()
+muse_lab_target(strata-muse-glimmer-a4-lab ../main.cpp)
+if(BUILD_TESTING)
+  muse_lab_target(muse_a4_compare compare.cpp)
+  target_link_libraries(muse_a4_compare PRIVATE OpenMP::OpenMP_CXX)
+endif()

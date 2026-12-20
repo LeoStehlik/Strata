@@ -122,3 +122,8 @@ if(BUILD_TESTING)
     set_tests_properties(muse.${name} PROPERTIES SKIP_RETURN_CODE 77 ENVIRONMENT "OMP_NUM_THREADS=3")
   endforeach()
 endif()
+
+option(STRATA_MUSE_A4_LAB "Enable an additional experimental mixed-activation target" OFF)
+if(STRATA_MUSE_A4_LAB)
+  add_subdirectory(a4)
+endif()

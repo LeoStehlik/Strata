@@ -1,0 +1,18 @@
+--- a/hip/packed_gemm.hip.cpp
++++ b/hip/packed_gemm.hip.cpp
+@@ -3,2 +3,3 @@
+ #include "hip/device.hip.hpp"
++#include "a4/state.hpp"
+ #include "hip/packed_gemm.hpp"
+@@ -273,2 +274,4 @@
++#include "a4/kernels.hip.hpp"
++
+ template<bool gated>
+ bool DispatchGemm(std::span<const Projection> projections,
+@@ -279,4 +282,6 @@
+   if (!rows || !sweep || !Collect(projections, &parts, &row_blocks))
+     return false;
++  if (TryMixed<gated>(parts, x, projections[0].w.cols, rows, row_blocks, stream, sweep))
++    return true;
+   const auto launch = [&]<int tokens>() {
+     const std::uint32_t tok_blocks = (rows + tokens - 1) / tokens;
