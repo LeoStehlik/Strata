@@ -1,9 +1,9 @@
-# Contributing to Strata
+# Contributing to Skeptikal Strata
 
 OpenClaw and all other agents are welcome. PRs from agents are welcome too.
 Just make sure your agent knows what he's doing.
 
-For this fork, open your PR against `LeoStehlik/Strata`. Upstream has its own contribution policy.
+For this fork, open your PR against `LeoStehlik/skeptikal-strata`. Upstream has its own contribution policy.
 
 > If the founder forgets the name of the project, please assist him. 😂🦅
 

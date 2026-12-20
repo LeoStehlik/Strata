@@ -2,9 +2,9 @@
 
 These measurements come from one Ryzen AI Max+ 395 with 128 GB of unified memory and Radeon 8060S graphics. The model was Qwen4-35B-A3B Q8_0 with BF16 per-layer embeddings. The engine used one serving slot, a 262,144-token context, int8 K/V, 4,096-token prefill chunks, six prompt checkpoints and the three-token MTP draft setting. All 10,240 experts were resident. ACE Music stayed loaded. The tests used synthetic conversations. No Discord messages were replayed.
 
-[Download v0.2.33 R2](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.33-gfx1151-r2) · [Setup and controls](https://github.com/LeoStehlik/Strata/blob/skeptikal-techie-v0.2.33-gfx1151-r2/docs/SKEPTIKAL_TECHIE.md#switching-conversations) · [Raw measurements and offline verifier](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/qwen4-conversation-cache-2026-12-18)
+[Download v0.2.33 R2](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.33-gfx1151-r2) · [Setup and controls](https://github.com/LeoStehlik/skeptikal-strata/blob/skeptikal-techie-v0.2.33-gfx1151-r2/docs/SKEPTIKAL_TECHIE.md#switching-conversations) · [Raw measurements and offline verifier](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/qwen4-conversation-cache-2026-12-18)
 
-The R2 archive includes the tested Qwen4 executable. It enables 8 GiB of RAM cache and the fused expert router. Tiercel also uses SSD persistence. That requires an explicit `--persist-conversations` in the archive. “Release” in the comparisons below refers to the [first v0.2.33 build](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.33-gfx1151). “Candidate” refers to the engine in R2.
+The R2 archive includes the tested Qwen4 executable. It enables 8 GiB of RAM cache and the fused expert router. Tiercel also uses SSD persistence. That requires an explicit `--persist-conversations` in the archive. “Release” in the comparisons below refers to the [first v0.2.33 build](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.33-gfx1151). “Candidate” refers to the engine in R2.
 
 ## Coming back to a long conversation
 

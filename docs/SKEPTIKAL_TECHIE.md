@@ -1,6 +1,6 @@
-# Skeptikal Techie Strata v0.2.34 · Linux HIP on AMD Strix Halo
+# Skeptikal Strata v0.2.34 · Linux HIP on AMD Strix Halo
 
-These two builds share the same engine and Control sources. They run different model geometries, so each has its own executable and launch profile. Both use [upstream v0.2.34](https://github.com/Niko1221/Strata/tree/eb6613fa60b2cf8ce565bd240950988ff67baf22) and the Skeptikal Techie changes from [v0.2.33 R2](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.33-gfx1151-r2).
+These two builds share the same engine and Control sources. They run different model geometries, so each has its own executable and launch profile. Both use [upstream v0.2.34](https://github.com/Niko1221/Strata/tree/eb6613fa60b2cf8ce565bd240950988ff67baf22) and the Skeptikal Techie changes from [v0.2.33 R2](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.33-gfx1151-r2).
 
 | Archive suffix | Engine geometry | Model | Draft |
 | --- | --- | --- | --- |
@@ -14,7 +14,7 @@ Both report `strata 0.1.84`. Check the geometry and binary digest in `BUILD.json
 
 Extract each archive into its own directory. Keep the old profiles and state directories for rollback. The examples below use Bash in the extracted folder. Load one model at a time on a 128 GB APU.
 
-**Looking for Muse Glimmer 1.5?** [Download the experimental Linux HIP build](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151) and use [its own setup guide](MUSE_GLIMMER.md#install-the-linux-binary). It loads the packed INT4 safetensors directly. The commands below apply to the two Qwen archives.
+**Looking for Muse Glimmer 1.5?** [Download the experimental Linux HIP build](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151) and use [its own setup guide](MUSE_GLIMMER.md#install-the-linux-binary). It loads the packed INT4 safetensors directly. The commands below apply to the two Qwen archives.
 
 ## Changes in this build
 
@@ -68,7 +68,7 @@ Keep the ROCm libraries, rocBLAS data, hipBLASLt data and tuning files together.
 
 ## Qwen4 Q8 with BF16
 
-The [Tiercel measurements](QWEN4_TIERCEL_CACHE.md) cover the previous v0.2.33 R2 executable, RAM cache, SSD restores, expert routing and MTP thresholds. The [original v0.2.33 archive](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.33-gfx1151) predates these settings.
+The [Tiercel measurements](QWEN4_TIERCEL_CACHE.md) cover the previous v0.2.33 R2 executable, RAM cache, SSD restores, expert routing and MTP thresholds. The [original v0.2.33 archive](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.33-gfx1151) predates these settings.
 
 The input pair is [Unsloth Q8_0 shard 1](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/3260a77d6f04ad2a5b227b1915b6a1d148140fad/Q8_0) and the [BF16 per-layer embedding table](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/3260a77d6f04ad2a5b227b1915b6a1d148140fad/engram). This path needs the 38.23 GB first shard with the MTP layer. The separate 40.96 GB BF16 table supplies the PLE data usually read from shard 2. Allow about 120 GB for the originals, split trunk and packs. The PLE table stays memory mapped.
 
@@ -123,7 +123,7 @@ Look for `--conversation-spill-persist`, a 16,384 MiB disk limit, `--session-min
 
 ## Check the Qwen4 kernel
 
-The Qwen4 package retains the [Qwen4 HC injection kernel](https://github.com/LeoStehlik/Strata/blob/7a3dfa8fd1de783b85afa3d22f2a1f1391f9cd49/engine/src/prefill/halo_inject.inc) and enables it in `BUILD.json`. It computes four values per token in the same order as the reference reduction. The implementation is limited to the supported Halo path, tested BF16 shapes and rocBLAS `5.5.0.cd957402`. Unsupported cases continue through the existing library path.
+The Qwen4 package retains the [Qwen4 HC injection kernel](https://github.com/LeoStehlik/skeptikal-strata/blob/7a3dfa8fd1de783b85afa3d22f2a1f1391f9cd49/engine/src/prefill/halo_inject.inc) and enables it in `BUILD.json`. It computes four values per token in the same order as the reference reduction. The implementation is limited to the supported Halo path, tested BF16 shapes and rocBLAS `5.5.0.cd957402`. Unsupported cases continue through the existing library path.
 
 The launcher clears inherited `STRATA_*` tuning variables. Use its Qwen4 flag to change the calculation. These options work with `--check`, `--stdio` and the HTTP server.
 
@@ -175,7 +175,7 @@ python start.py --check "${args[@]}"
 
 `ensure_tuned` uses Strata’s feed. If the feed changes, supply a local copy with SHA-256 `4df2e5ab2b47c064afbe662e16e4f06569877125c2d0e2123a4ac755266c664c`. The launcher checks both adapter files and the drafter against the recorded hashes. The shard hashes are in `UNSLOTH_SHARDS` in `terminal/setup.py`.
 
-This profile repeats core layers 16–31, uses 16,384-token prefill chunks, INT8 KV, a 700 MiB reserve, a separate spill directory and DFlash2 with an eight-token window. The packaged draft vocabulary replaces the copy in the original MTP directory. DFlash2 runs alone. The packaged profile is text-only. Tiercel’s optional image sidecar is separate. Control can size the RAM conversation cache at startup from available memory. Learn about the [eight upstream changes and verification](https://github.com/LeoStehlik/Strata/blob/skeptikal-techie-v0.2.33-gfx1151-r2/docs/TIERCEL_FLASH_NEXT.md).
+This profile repeats core layers 16–31, uses 16,384-token prefill chunks, INT8 KV, a 700 MiB reserve, a separate spill directory and DFlash2 with an eight-token window. The packaged draft vocabulary replaces the copy in the original MTP directory. DFlash2 runs alone. The packaged profile is text-only. Tiercel’s optional image sidecar is separate. Control can size the RAM conversation cache at startup from available memory. Learn about the [eight upstream changes and verification](https://github.com/LeoStehlik/skeptikal-strata/blob/skeptikal-techie-v0.2.33-gfx1151-r2/docs/TIERCEL_FLASH_NEXT.md).
 
 ## Start the API
 

@@ -1,16 +1,20 @@
-# Skeptikal Techie Strata for AMD Strix Halo
+# Skeptikal Strata for AMD Strix Halo
 
 **v0.2.34 · Linux x86-64 · Radeon 8060S (gfx1151)**
 
-[**Qwen builds and checksums**](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.34-gfx1151) · [**Muse Glimmer preview and checksums**](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151) · [Qwen setup](docs/SKEPTIKAL_TECHIE.md#runtime) · [Glimmer setup](docs/MUSE_GLIMMER.md#install-the-linux-binary)
+[**Qwen builds and checksums**](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-gfx1151) · [**Muse Glimmer preview and checksums**](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151) · [Qwen setup](docs/SKEPTIKAL_TECHIE.md#runtime) · [Glimmer setup](docs/MUSE_GLIMMER.md#install-the-linux-binary)
 
-I’m Leo, the Skeptikal Techie. These are the builds I run on Tiercel, my Ryzen AI Max+ 395 with 128 GB of unified memory. I use Qwen4 for chat and Flash-Next for coding. I’ve added Meta’s Muse Glimmer 1.5 as a third option for anyone who wants to try it on the same hardware. Each model gets its own Linux binary.
+I’m Leo, the Skeptikal Techie. I maintain this independent fork of [Niko Veit’s Strata](https://github.com/Niko1221/Strata) for the Radeon 8060S in AMD’s Strix Halo. I build and test it on Tiercel, my Ryzen AI Max+ 395 with 128 GB of unified memory.
+
+I care about how long an agent takes to get the job done. That includes reading a long prompt, calling tools and picking up a conversation again. Below you’ll find the binaries I tested, the numbers and the checks you can run yourself.
+
+**Choose one Linux build.** Qwen4 and Flash-Next are stable. Muse Glimmer 1.5 is a preview. Each archive has its own executable and launch settings. You supply the weights and ROCm runtime.
 
 | Linux download | Model | What's enabled |
 | --- | --- | --- |
-| [Qwen4 Q8_0 + BF16](https://github.com/LeoStehlik/Strata/releases/download/skeptikal-techie-v0.2.34-gfx1151/skeptikal-strata-v0.2.34-gfx1151-qwen4-q8-bf16.tar.gz) | Qwen4-35B-A3B, Q8_0 backbone and BF16 per-layer embeddings | One pass, MTP depth 3, 8 GiB for parked conversations, GDSF eviction and short prefix checkpoints |
-| [Flash-Next T2](https://github.com/LeoStehlik/Strata/releases/download/skeptikal-techie-v0.2.34-gfx1151/skeptikal-strata-v0.2.34-gfx1151-flash-next-t2.tar.gz) | Qwen3.8 Flash-Next UD-Q4_K_XL with Alexey Fateev’s loop adapter | Two passes, DFlash2 up to eight tokens. Adaptive windows are opt-in with `--hybridspec`. |
-| [Muse Glimmer 1.5 preview](https://github.com/LeoStehlik/Strata/releases/download/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151/skeptikal-strata-v0.2.34-gfx1151-glimmer-1.5-int4.tar.gz) | Meta Muse Glimmer 1.5 30B INT4, packed safetensors | Native HIP worker, 131,072-token context, xhigh reasoning, optional DFlash-2 and still images |
+| [Qwen4 Q8_0 + BF16](https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-gfx1151/skeptikal-strata-v0.2.34-gfx1151-qwen4-q8-bf16.tar.gz) | Qwen4-35B-A3B, Q8_0 backbone and BF16 per-layer embeddings | One pass, MTP depth 3, 8 GiB for parked conversations, GDSF eviction and short prefix checkpoints |
+| [Flash-Next T2](https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-gfx1151/skeptikal-strata-v0.2.34-gfx1151-flash-next-t2.tar.gz) | Qwen3.8 Flash-Next UD-Q4_K_XL with Alexey Fateev’s loop adapter | Two passes, DFlash2 up to eight tokens. Adaptive windows are opt-in with `--hybridspec`. |
+| [Muse Glimmer 1.5 preview](https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151/skeptikal-strata-v0.2.34-gfx1151-glimmer-1.5-int4.tar.gz) | Meta Muse Glimmer 1.5 30B INT4, packed safetensors | Native HIP worker, 131,072-token context, xhigh reasoning, optional DFlash-2 and still images |
 
 ## Muse Glimmer 1.5 on Strix Halo
 
@@ -46,7 +50,7 @@ Use a fresh directory. You'll need **glibc 2.43**, libstdc++ with `GLIBCXX_3.4.3
 
 ```bash
 set -eo pipefail
-release=https://github.com/LeoStehlik/Strata/releases/download/skeptikal-techie-v0.2.34-gfx1151
+release=https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-gfx1151
 pkg=skeptikal-strata-v0.2.34-gfx1151-qwen4-q8-bf16
 # For Flash-Next, select this package instead.
 # pkg=skeptikal-strata-v0.2.34-gfx1151-flash-next-t2
@@ -61,7 +65,7 @@ python3 start.py --help
 
 Follow [the Qwen4 recipe](docs/SKEPTIKAL_TECHIE.md#qwen4-q8-with-bf16) or [the Flash-Next recipe](docs/SKEPTIKAL_TECHIE.md#flash-next-t2). The launcher serves one authenticated text slot on loopback. Keep the models in separate state directories and run one at a time. The desktop installers further down this page follow the upstream release channel.
 
-**Comparing versions.** Use `--no-gdsf` or `--no-short-prefix` to isolate the two Qwen4 changes. Check the resolved settings with `--check`. The launcher clears inherited `STRATA_*` tuning variables. Qwen4 keeps parked conversations in RAM by default. Disk persistence is opt-in. To go back to [v0.2.33 R2](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.33-gfx1151-r2), stop the new worker and use the prior archive, matching Control and its own state directory.
+**Comparing versions.** Use `--no-gdsf` or `--no-short-prefix` to isolate the two Qwen4 changes. Check the resolved settings with `--check`. The launcher clears inherited `STRATA_*` tuning variables. Qwen4 keeps parked conversations in RAM by default. Disk persistence is opt-in. To go back to [v0.2.33 R2](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.33-gfx1151-r2), stop the new worker and use the prior archive, matching Control and its own state directory.
 
 ## Previous builds on Tiercel
 
@@ -69,7 +73,7 @@ Follow [the Qwen4 recipe](docs/SKEPTIKAL_TECHIE.md#qwen4-q8-with-bf16) or [the F
 
 A 180K snapshot needed 2,659 MiB. Raising the cache budget from 2 to 8 GiB let it fit. Alternating with a 44K conversation took the mean time to first visible content on the two long returns from **119.478 s to 0.447 s**. [Six requests, both settings](docs/QWEN4_TIERCEL_CACHE.md#coming-back-to-a-long-conversation) · [R2 data and offline checks](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/qwen4-conversation-cache-2026-12-18)
 
-**Qwen4 v0.2.33 R2.** The RAM budget covers up to four parked conversations if they fit. The engine checks for 16 GiB free when saving one. On an opt-in SSD test after a clean restart, the first visible content came back in **0.889 s** on the 180K thread, plus about 17 seconds to restart the service. Disk images can reveal conversation contents. [Enable persistence in a private directory](https://github.com/LeoStehlik/Strata/blob/skeptikal-techie-v0.2.33-gfx1151-r2/docs/SKEPTIKAL_TECHIE.md#switching-conversations).
+**Qwen4 v0.2.33 R2.** The RAM budget covers up to four parked conversations if they fit. The engine checks for 16 GiB free when saving one. On an opt-in SSD test after a clean restart, the first visible content came back in **0.889 s** on the 180K thread, plus about 17 seconds to restart the service. Disk images can reveal conversation contents. [Enable persistence in a private directory](https://github.com/LeoStehlik/skeptikal-strata/blob/skeptikal-techie-v0.2.33-gfx1151-r2/docs/SKEPTIKAL_TECHIE.md#switching-conversations).
 
 The [wave32 expert router](https://github.com/Niko1221/Strata/pull/8346) improved aggregate generation rate by **0.39%** in 31 matched calls. All 6,099 generated IDs matched. I kept the MTP threshold at 0.5. Trying 0.3 gave about 1.2% more throughput but only 11 of 24 answers matched. [Router, threshold sweep and restart checks](docs/QWEN4_TIERCEL_CACHE.md).
 
@@ -97,12 +101,12 @@ The [wave32 expert router](https://github.com/Niko1221/Strata/pull/8346) improve
 
 ## Earlier work
 
-- [Original v0.2.33](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.33-gfx1151) and [its setup guide](https://github.com/LeoStehlik/Strata/blob/skeptikal-techie-v0.2.33-gfx1151/docs/SKEPTIKAL_TECHIE.md) keep the previous 2 GiB Qwen4 profile available for comparison.
+- [Original v0.2.33](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.33-gfx1151) and [its setup guide](https://github.com/LeoStehlik/skeptikal-strata/blob/skeptikal-techie-v0.2.33-gfx1151/docs/SKEPTIKAL_TECHIE.md) keep the previous 2 GiB Qwen4 profile available for comparison.
 
-- [v0.2.32 R2](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.32-gfx1151-r2) and its [matching setup guide](https://github.com/LeoStehlik/Strata/blob/skeptikal-techie-v0.2.32-gfx1151-r2/docs/SKEPTIKAL_TECHIE.md) remain available for rollback.
+- [v0.2.32 R2](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.32-gfx1151-r2) and its [matching setup guide](https://github.com/LeoStehlik/skeptikal-strata/blob/skeptikal-techie-v0.2.32-gfx1151-r2/docs/SKEPTIKAL_TECHIE.md) remain available for rollback.
 
-- [Qwen4 UD-Q4_K_XL with Jason Titus’s two-pass adapter](https://github.com/LeoStehlik/Strata/tree/tiercel/qwen4-titus-gguf-hip#readme) was a separate experiment. The Q8 + BF16 build here runs without Titus.
-- [v0.2.27 Flash-Next baseline and loop binaries](https://github.com/LeoStehlik/Strata/releases/tag/tiercel-flash-next-v0.2.27) · [v0.2.27 guide](docs/TIERCEL_FLASH_NEXT_0.2.27.md) · [v0.2.23 HIP loop](https://github.com/LeoStehlik/Strata/releases/tag/tiercel-loop-gfx1151-v1) · [v0.2.23 picker](https://github.com/LeoStehlik/Strata/releases/tag/tiercel-loop-picker-v1)
+- [Qwen4 UD-Q4_K_XL with Jason Titus’s two-pass adapter](https://github.com/LeoStehlik/skeptikal-strata/tree/tiercel/qwen4-titus-gguf-hip#readme) was a separate experiment. The Q8 + BF16 build here runs without Titus.
+- [v0.2.27 Flash-Next baseline and loop binaries](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/tiercel-flash-next-v0.2.27) · [v0.2.27 guide](docs/TIERCEL_FLASH_NEXT_0.2.27.md) · [v0.2.23 HIP loop](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/tiercel-loop-gfx1151-v1) · [v0.2.23 picker](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/tiercel-loop-picker-v1)
 
 Thanks to [Niko1221 and the Strata contributors](https://github.com/Niko1221/Strata), [Alexey Fateev](https://github.com/alesha-pro/Strata), ppkrol and the other patch authors linked in the build notes. This fork publishes the exact configurations I use, under its own release names.
 

@@ -1,6 +1,6 @@
 # Tiercel Flash-Next build for Strata v0.2.27
 
-Skeptikal Techie (Leo) maintains these Linux x86-64 builds for a Ryzen AI Max+ 395 with Radeon 8060S (`gfx1151`). The upstream Strata release is v0.2.27, and the engine reports `strata 0.1.74.2`. The branch is `tiercel/flash-next-loop-hip-v0.2.27`. [Upstream source at 117c554](https://github.com/Niko1221/Strata/tree/117c554a849ee34b46be7055de552d32fb1aa2b1) · [Fork binaries and SHA256SUMS](https://github.com/LeoStehlik/Strata/releases/tag/tiercel-flash-next-v0.2.27)
+Skeptikal Techie (Leo) maintains these Linux x86-64 builds for a Ryzen AI Max+ 395 with Radeon 8060S (`gfx1151`). The upstream Strata release is v0.2.27, and the engine reports `strata 0.1.74.2`. The branch is `tiercel/flash-next-loop-hip-v0.2.27`. [Upstream source at 117c554](https://github.com/Niko1221/Strata/tree/117c554a849ee34b46be7055de552d32fb1aa2b1) · [Fork binaries and SHA256SUMS](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/tiercel-flash-next-v0.2.27)
 
 | Binary | When to use it |
 | --- | --- |

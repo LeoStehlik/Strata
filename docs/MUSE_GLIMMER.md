@@ -1,8 +1,8 @@
-# Muse Glimmer 1.5 on Skeptikal Techie Strata
+# Muse Glimmer 1.5 on Skeptikal Strata
 
 **Experimental Linux x86-64 build for the Radeon 8060S (gfx1151).** This preview runs Meta’s Muse Glimmer 1.5 30B INT4 on Skeptikal Techie Strata v0.2.34. It uses its own worker, separate from the Qwen downloads. I tested it on a Ryzen AI Max+ 395 with 128 GB of unified memory.
 
-[Download the preview](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151) · [Hardware results and raw data](https://github.com/LeoStehlik/Strata/tree/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151/docs/bench-results/2026-12-19-glimmer-gfx1151) · [Two small OpenCode exercises](https://github.com/LeoStehlik/Strata/tree/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151/docs/bench-results/2026-12-19-glimmer-gfx1151/opencode)
+[Download the preview](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151) · [Hardware results and raw data](https://github.com/LeoStehlik/skeptikal-strata/tree/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151/docs/bench-results/2026-12-19-glimmer-gfx1151) · [Two small OpenCode exercises](https://github.com/LeoStehlik/skeptikal-strata/tree/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151/docs/bench-results/2026-12-19-glimmer-gfx1151/opencode)
 
 ## Install the Linux binary
 
@@ -12,7 +12,7 @@ The archive contains the HIP worker, Strata server, launcher, benchmark data, ch
 
 ```bash
 set -eo pipefail
-release=https://github.com/LeoStehlik/Strata/releases/download/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151
+release=https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151
 pkg=skeptikal-strata-v0.2.34-gfx1151-glimmer-1.5-int4
 curl -fLO "$release/$pkg.tar.gz"
 curl -fLO "$release/SHA256SUMS"
@@ -57,7 +57,7 @@ Use a Linux x86-64 machine with Radeon 8060S, a working ROCm 7 development envir
 For the source route, use this release tag to reproduce the preview. From an existing clean checkout of this fork, check out the same tag and start at `export ROCM_PATH`.
 
 ```bash
-git clone --depth 1 --branch skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151 https://github.com/LeoStehlik/Strata.git strata-glimmer
+git clone --depth 1 --branch skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151 https://github.com/LeoStehlik/skeptikal-strata.git strata-glimmer
 cd strata-glimmer
 export ROCM_PATH=/opt/rocm
 export LD_LIBRARY_PATH="$ROCM_PATH/lib:$ROCM_PATH/lib/rocm_sysdeps/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
