@@ -31,7 +31,7 @@ grep -F "  $pkg.tar.gz" SHA256SUMS | sha256sum --check -
 tar -xzf "$pkg.tar.gz"
 cd "$pkg"
 sha256sum --check --quiet SHA256SUMS
-python3 tools/tiercel/glimmer_report.py --package
+python3 -ISB tools/tiercel/glimmer_report.py --package
 ```
 
 2. Use a ROCm 7 installation with `libamdhip64.so.7` and permission to access `/dev/kfd` and the render node. The executable references glibc through `GLIBC_2.38`, `GLIBCXX_3.4.32` and OpenSSL 3. Your ROCm libraries can add their own requirements. The system tested was Ubuntu 26.04.1 with ROCm 7.14.1. Set `ROCM_PATH` to your installation.

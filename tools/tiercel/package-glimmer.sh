@@ -105,7 +105,7 @@ if build["prefill"] == "gfx1151-r3-mixed":
 pathlib.Path("BUILD.json").write_text(json.dumps(build, indent=2) + "\n")
 PY
     if $publish; then
-        python3 tools/tiercel/glimmer_report.py --package
+        python3 -ISB tools/tiercel/glimmer_report.py --package
     fi
     find . -type d -exec chmod 0755 {} +
     find . -type f -perm /111 -exec chmod 0755 {} +

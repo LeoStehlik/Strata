@@ -279,7 +279,7 @@ def verify(folder=REPORT, package=None, prefill=PREFILL):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--package", action="store_true", help="also check BUILD.json and the extracted worker")
+    parser.add_argument("--package", action="store_true", help="also check BUILD.json and the extracted workers")
     args = parser.parse_args()
     try:
         lines = verify(package=ROOT if args.package else None)
@@ -290,4 +290,7 @@ def main():
 
 
 if __name__ == "__main__":
+    # Isolated Python omits the script directory. Import the two bundled
+    # report helpers from beside this entry point, regardless of the cwd.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
     main()

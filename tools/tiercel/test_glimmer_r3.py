@@ -4,6 +4,7 @@ import io
 import json
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -32,6 +33,13 @@ class ReleaseTests(unittest.TestCase):
         output = "\n".join(verify())
         for marker in ("973.53", "1013.08", "844.50", "31.272", "4,839", "21/24", "761.34"):
             self.assertIn(marker, output)
+
+    def test_isolated_python(self):
+        run = subprocess.run([sys.executable, "-ISB", Path(glimmer.__file__).with_name("glimmer_report.py")],
+                             cwd=self.root, capture_output=True, text=True, timeout=30)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn("Glimmer R3 mixed", run.stdout)
+        self.assertIn("Checked the recorded data only.", run.stdout)
 
     def test_declared_worker_choice(self):
         normal = self.root / "build-glimmer" / glimmer.WORKER
