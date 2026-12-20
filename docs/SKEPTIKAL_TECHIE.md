@@ -14,7 +14,7 @@ Both report `strata 0.1.84`. Check the geometry and binary digest in `BUILD.json
 
 Extract each archive into its own directory. Keep the old profiles and state directories for rollback. The examples below use Bash in the extracted folder. Load one model at a time on a 128 GB APU.
 
-**Looking for Muse Glimmer 1.5?** [Download the experimental Linux HIP build](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r2) and use [its own setup guide](MUSE_GLIMMER.md#install-the-linux-binary). It loads the packed INT4 safetensors directly. The commands below apply to the two Qwen archives.
+**Looking for Muse Glimmer 1.5?** [Download the experimental Linux HIP build](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r3) and use [its own setup guide](MUSE_GLIMMER.md#install-the-linux-binary). It loads the packed INT4 safetensors directly. The commands below apply to the two Qwen archives.
 
 ## Changes in this build
 

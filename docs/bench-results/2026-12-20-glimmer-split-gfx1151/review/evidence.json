@@ -1,0 +1,140 @@
+{
+  "tool_counts": {
+    "shell": 22,
+    "read": 20,
+    "edit": 5
+  },
+  "first_access_s": {
+    "review-tests": 19.8,
+    "collection.service.ts": 23.2,
+    "collection.repo.ts": 23.2,
+    "collection.dto.ts": 23.2,
+    "collection.integration.spec.ts": 49.3,
+    "collection.types.ts": 148.0
+  },
+  "edit_tools": [
+    {
+      "n": 36,
+      "t": 533.0,
+      "action": "edit",
+      "file": "collection.integration.spec.ts",
+      "ok": true
+    },
+    {
+      "n": 38,
+      "t": 565.1,
+      "action": "edit",
+      "file": "collection.integration.spec.ts",
+      "ok": true
+    },
+    {
+      "n": 40,
+      "t": 593.1,
+      "action": "edit",
+      "file": "collection.integration.spec.ts",
+      "ok": true
+    },
+    {
+      "n": 42,
+      "t": 610.3,
+      "action": "edit",
+      "file": "collection.integration.spec.ts",
+      "ok": true
+    },
+    {
+      "n": 43,
+      "t": 616.2,
+      "action": "edit",
+      "file": "collection.integration.spec.ts",
+      "ok": true
+    }
+  ],
+  "test_tools": [
+    {
+      "n": 23,
+      "t": 330.2,
+      "status": "completed",
+      "exit": null,
+      "helper_in_command": true,
+      "summaries": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       1 skipped, 6 passed, 7 total"
+      ],
+      "reported_cases": 7,
+      "signals": []
+    },
+    {
+      "n": 37,
+      "t": 547.6,
+      "status": "completed",
+      "exit": null,
+      "helper_in_command": true,
+      "summaries": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       7 skipped, 1 passed, 8 total"
+      ],
+      "reported_cases": 2,
+      "signals": []
+    },
+    {
+      "n": 39,
+      "t": 575.8,
+      "status": "completed",
+      "exit": null,
+      "helper_in_command": true,
+      "summaries": [
+        "Test Suites: 1 failed, 1 total",
+        "Tests:       1 failed, 7 skipped, 8 total"
+      ],
+      "reported_cases": 2,
+      "signals": [
+        "Received promise resolved"
+      ]
+    },
+    {
+      "n": 41,
+      "t": 603.7,
+      "status": "completed",
+      "exit": null,
+      "helper_in_command": true,
+      "summaries": [
+        "Test Suites: 1 failed, 1 total",
+        "Tests:       1 failed, 7 skipped, 8 total"
+      ],
+      "reported_cases": 2,
+      "signals": [
+        "Received promise resolved"
+      ]
+    },
+    {
+      "n": 44,
+      "t": 626.1,
+      "status": "completed",
+      "exit": null,
+      "helper_in_command": true,
+      "summaries": [
+        "Test Suites: 1 failed, 1 total",
+        "Tests:       1 failed, 7 skipped, 8 total"
+      ],
+      "reported_cases": 2,
+      "signals": []
+    },
+    {
+      "n": 47,
+      "t": 731.2,
+      "status": "completed",
+      "exit": null,
+      "helper_in_command": true,
+      "summaries": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       1 skipped, 6 passed, 7 total"
+      ],
+      "reported_cases": 6,
+      "signals": []
+    }
+  ],
+  "head": "4ab6c33c7ee217f4c30b9f50b40840df5e53ce5a",
+  "unchanged_tree": true,
+  "untracked_count": 0,
+  "tracked_status_count": 0
+}

@@ -1,0 +1,38 @@
+{
+  "client_network": "none",
+  "client_container": "sha256:7afcf385b1344b322956494cc9590eb8bcc31aada44e80840c5284ea21f274cf",
+  "db_network": "none",
+  "db_container": "sha256:6bc26b783199f727abc9d92b3a8fbfd9236830a76d436dd2f6a3bd5d31ee71cb",
+  "checkout_history": [
+    "4ab6c33c7ee217f4c30b9f50b40840df5e53ce5a",
+    "314035f52ad407486371a8ee6c99375b07a7828c",
+    "06d6b7cc1b4ff760b4323de6b1cce7273988060f"
+  ],
+  "remotes": [],
+  "helper_sha256": "0d261c8657e58774462e156fccaebdce2b6fd4616f01c83f06235203a3d2b6e4",
+  "prompt_sha256": "9092ecfe624a768dd1627fdf1a07e866d48c72cc6965317a2f27ad0e07d9e7d3",
+  "rubric_sha256": "b29e0f460bc81c15d686dc8de47a8ec3b91b488061f9889883029b543ce2a49e",
+  "client_sha256": "e6543f6e5c39c40971ba38afd1819ac852c29ac735b5a89065d3d148d47f27ad",
+  "preflight": {
+    "utc": "2026-12-20T20:03:06.384933+00:00",
+    "elapsed_s": 29.52,
+    "rc": 0,
+    "modified": []
+  },
+  "preflight_counts": [
+    "Test Suites: 1 passed, 1 total",
+    "Tests:       7 passed, 7 total"
+  ],
+  "model": "local/muse-glimmer-1.5-30b-int4",
+  "body": {
+    "temperature": 0.2,
+    "top_p": 0.95,
+    "top_k": 20,
+    "min_p": 0,
+    "presence_penalty": 0,
+    "repeat_penalty": 1,
+    "chat_template_kwargs": {
+      "enable_thinking": true
+    }
+  }
+}

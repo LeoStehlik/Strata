@@ -1,0 +1,2 @@
+Review 06d6b7c..4ab6c33 and tell me whether you would merge it. Work only from this checkout. Use .git/review-tests for server tests. For each blocker, explain what a user would
+  experience, show the sequence that causes it, and distinguish what you reproduced from what you inferred. Leave the implementation untouched.

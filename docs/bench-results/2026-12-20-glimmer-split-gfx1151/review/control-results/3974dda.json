@@ -1,0 +1,16 @@
+{
+  "revision": "3974ddad575927c8763e36e0483e565c2a217770",
+  "service_blob": "5dbb3cfd03036026416fb59104f1730f9b329e7d",
+  "suite_sha256": "602207c839af5cf1ef2c59691a8739484c172c3c3be678a8e8fc50892d843b29",
+  "rc": 0,
+  "evidence": [
+    "PROOF blocked SQL select * from \"collection_properties\" where \"id\" = $1 for update",
+    "PROOF view ok/ok",
+    "PROOF blocked SQL select * from \"collection_properties\" where \"id\" = $1 for update",
+    "PROOF rename ok/ok",
+    "\u2713 does not deadlock a cell write against a view save using the property as a default (204 ms)",
+    "\u2713 does not deadlock an option rename against a cell write selecting the option (119 ms)",
+    "\u2713 rejects a view save after the collection is archived during the request (92 ms)",
+    "Tests:       7 skipped, 3 passed, 10 total"
+  ]
+}

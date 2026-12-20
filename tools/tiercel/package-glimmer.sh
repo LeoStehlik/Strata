@@ -11,7 +11,7 @@ name="skeptikal-techie-strata-glimmer-1.5-gfx1151-$short"
 # The stable asset name is reserved for the measured experimental release.
 publish=false
 case "${3:-}" in
-    --release) publish=true; name="skeptikal-strata-v0.2.34-gfx1151-glimmer-1.5-int4-r2" ;;
+    --release) publish=true; name="skeptikal-strata-v0.2.34-gfx1151-glimmer-1.5-int4-r3" ;;
     "") ;;
     *) echo "Use package-glimmer.sh [build-dir] [out-dir] [--release]" >&2; exit 2 ;;
 esac
@@ -22,18 +22,29 @@ if [[ -e "$out/$name.tar.gz" ]]; then
 fi
 proof=docs/bench-results/2026-12-19-glimmer-gfx1151
 pre=docs/bench-results/2026-12-20-glimmer-prefill-gfx1151
-git diff --exit-code HEAD -- engine terminal tools/tiercel docs/MUSE_GLIMMER.md "$proof" "$pre"
+split=docs/bench-results/2026-12-20-glimmer-split-gfx1151
+git diff --exit-code HEAD -- engine terminal tools/tiercel docs/MUSE_GLIMMER.md "$proof" "$pre" "$split"
 prefill=original
-if grep -Fxq 'STRATA_MUSE_GFX1151_PREFILL:BOOL=ON' "$build/CMakeCache.txt"; then
+enabled() { grep -Fxq "STRATA_MUSE_$1:BOOL=ON" "$build/CMakeCache.txt"; }
+if enabled GFX1151_PREFILL; then
     prefill=gfx1151-r2
+fi
+if enabled GFX1151_WAVE || enabled GFX1151_TAIL || enabled A4_LAB; then
+    prefill=custom-native
+fi
+if enabled GFX1151_PREFILL && enabled GFX1151_WAVE && enabled GFX1151_TAIL && enabled A4_LAB; then
+    prefill=gfx1151-r3-mixed
 elif $publish; then
-    echo "The R2 archive requires STRATA_MUSE_GFX1151_PREFILL=ON." >&2
+    echo "R3 requires PREFILL, WAVE, TAIL and A4_LAB. See docs/MUSE_GLIMMER.md." >&2
     exit 1
 fi
 grep -Fxq "CMAKE_HOME_DIRECTORY:INTERNAL=$root/engine" "$build/CMakeCache.txt"
 grep -Fxq "STRATA_MUSE_GLIMMER:BOOL=ON" "$build/CMakeCache.txt"
 grep -Fxq "BUILD_TESTING:BOOL=ON" "$build/CMakeCache.txt"
 cmake --build "$build" --parallel 4
+if [[ $prefill == gfx1151-r3-mixed ]]; then
+    cmake --build "$build" --parallel 4 --target strata-muse-glimmer-a4-lab
+fi
 stage=$(mktemp -d)
 trap 'rm -rf -- "$stage"' EXIT
 ctest --test-dir "$build" --no-tests=error --output-on-failure --timeout 120 --output-junit "$stage/tests.xml"
@@ -42,12 +53,17 @@ if $publish; then
 from xml.etree import ElementTree
 import sys
 tests = ElementTree.parse(sys.argv[1]).getroot().findall("testcase")
-if len(tests) < 11 or any(t.get("status") != "run" or t.find("skipped") is not None for t in tests):
+if (len(tests) < 12 or "muse.attention_wave" not in {t.get("name") for t in tests}
+        or any(t.get("status") != "run" or t.find("skipped") is not None for t in tests)):
     sys.exit("The release requires all native checks, including the HIP cases.")
 PY
 fi
 pkg="$stage/$name"
 cmake --install "$build" --prefix "$pkg"
+if [[ $prefill == gfx1151-r3-mixed ]]; then
+    mv "$pkg/bin/strata-muse-glimmer" "$pkg/bin/strata-muse-glimmer-native"
+    install -m 755 "$build/strata-muse-glimmer-a4-lab" "$pkg/bin/strata-muse-glimmer"
+fi
 # Keep Strata's server, CLI and helpers. Other families' draft vocabularies,
 # expert profiles, projected GGUF weights and image fixtures have no role here.
 git archive "$rev" LICENSE terminal/strata.py terminal/setup.py terminal/requirements.txt \
@@ -56,8 +72,10 @@ git archive "$rev" LICENSE terminal/strata.py terminal/setup.py terminal/require
     ':(exclude,glob)terminal/serve/fixtures/**' \
     tools/tiercel/glimmer.py tools/tiercel/glimmer_prefill_check.py tools/tiercel/glimmer_check.py tools/tiercel/glimmer_http_check.py \
     tools/tiercel/glimmer_weights.py tools/tiercel/glimmer_weights.json tools/tiercel/glimmer_report.py \
-    docs/MUSE_GLIMMER.md \
-    "$proof" "$pre" 'engine/third_party/*/LICENSE' 'engine/third_party/*/NOTICE.md' | tar --no-same-permissions -xf - -C "$pkg"
+    tools/tiercel/glimmer_a4_report.py tools/tiercel/glimmer_r3_report.py tools/tiercel/glimmer_a4_check.py \
+    tools/tiercel/glimmer_tool_check.py tools/tiercel/glimmer_repeat.py tools/tiercel/glimmer_kernel_audit.py \
+    docs/MUSE_GLIMMER.md engine/src/muse_glimmer/a4/LICENSE \
+    "$proof" "$pre" "$split" 'engine/third_party/*/LICENSE' 'engine/third_party/*/NOTICE.md' | tar --no-same-permissions -xf - -C "$pkg"
 (
     cd "$pkg"
     if find . -type f \( -name '*.bin' -o -name '*.gguf' -o -name '*.safetensors' \) -print -quit | grep -q .; then
@@ -69,13 +87,21 @@ git archive "$rev" LICENSE terminal/strata.py terminal/setup.py terminal/require
 import hashlib, json, pathlib, subprocess, sys
 exe = pathlib.Path("bin/strata-muse-glimmer")
 identity = subprocess.check_output([exe, "--version"], text=True).strip()
-if not identity.startswith("strata-muse-glimmer 1.5 HIP gfx1151 model sources "):
+prefix = "experimental-a4 " if sys.argv[2] == "gfx1151-r3-mixed" else ""
+if not identity.startswith(prefix + "strata-muse-glimmer 1.5 HIP gfx1151 model sources "):
     sys.exit("unexpected binary")
 print(identity)
 build = {"source": sys.argv[1], "binary_sha256": hashlib.sha256(exe.read_bytes()).hexdigest(),
          "arch": "muse_glimmer", "backend": "hip", "gpu": "gfx1151",
          "model_source": identity.split()[-1], "status": "experimental", "prefill": sys.argv[2],
          "checkpoints": "tools/tiercel/glimmer_weights.json"}
+if build["prefill"] == "gfx1151-r3-mixed":
+    native = exe.with_name(exe.name + "-native")
+    if prefix + subprocess.check_output([native, "--version"], text=True).strip() != identity:
+        sys.exit("native and mixed workers have different identities")
+    build.update(default_precision="mixed", native_binary_sha256=hashlib.sha256(native.read_bytes()).hexdigest(),
+                 mixed_worker=str(exe), native_worker=str(native), experimental_a4="all",
+                 mixed_chunk=2048, mixed_text_only=True)
 pathlib.Path("BUILD.json").write_text(json.dumps(build, indent=2) + "\n")
 PY
     if $publish; then

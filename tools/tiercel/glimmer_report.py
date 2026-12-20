@@ -258,12 +258,21 @@ def verify(folder=REPORT, package=None, prefill=PREFILL):
     current, r2 = verify_prefill(prefill, digest, shared)
     if package is not None:
         build = read(package / "BUILD.json")
-        binary = (package / "bin/strata-muse-glimmer").read_bytes()
-        require(hashlib.sha256(binary).hexdigest() == build["binary_sha256"] == current,
-                "packaged worker differs from the measured worker")
-        require(build.get("prefill") == "gfx1151-r2", "unexpected Glimmer prefill build")
+        if build.get("prefill") == "gfx1151-r3-mixed":
+            from glimmer_r3_report import verify_release
+            r2 = verify_release(current, digest, package, build) + [""] + r2
+        else:
+            binary = (package / "bin/strata-muse-glimmer").read_bytes()
+            require(hashlib.sha256(binary).hexdigest() == build["binary_sha256"] == current,
+                    "packaged worker differs from the measured worker")
+            require(build.get("prefill") == "gfx1151-r2", "unexpected Glimmer prefill build")
+            require(not (package / "bin/strata-muse-glimmer-native").exists(),
+                    "unexpected second worker in R2 archive")
         require((build["arch"], build["backend"], build["gpu"]) == ("muse_glimmer", "hip", "gfx1151"),
                 "unexpected package profile")
+    elif folder == REPORT and prefill == PREFILL:
+        from glimmer_r3_report import verify_release
+        r2 = verify_release(current, digest) + [""] + r2
 
     return r2 + ["", "Original Glimmer preview, 19 Dec 2026"] + results
 

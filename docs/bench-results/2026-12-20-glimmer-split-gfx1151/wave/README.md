@@ -6,7 +6,7 @@
 
 Most of the gain comes from using fewer bits for most activations early in the prompt. That can change the answer. The new attention schedule saved another 1.58 seconds at 64K against the previous split worker. It kept the same generated tokens on 58 paired requests. Only that last comparison uses the same activation precision on both sides.
 
-**Keep R2 as the default.** The [precision checks and sample answers](../README.md#what-happened-to-the-answers) and [232 comparisons of layer and prompt precision](../sweep/README.md) show why. This experiment builds a separate, text-only executable. It has no effect on a running service or on the published R2 archive.
+**Release update.** [R3](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r3) ships this text experiment and a native companion. The [answer comparison](../precision/README.md) covers both. The normal source build without extra flags still reproduces R2. The [earlier precision checks](../README.md#what-happened-to-the-answers) and [232 layer and prompt comparisons](../sweep/README.md) explain the trade-off.
 
 ## What the three workers measured
 

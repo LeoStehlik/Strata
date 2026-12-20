@@ -1,0 +1,234 @@
+{
+  "20_requests_vs_r2": {
+    "count": 20,
+    "matching_sequences": 20,
+    "matching_token_ids": 4031,
+    "cache_counts_match": true,
+    "differences": {}
+  },
+  "all-direct": {
+    "count": 24,
+    "matching_sequences": 21,
+    "matching_token_ids": 71,
+    "cache_counts_match": true,
+    "differences": {
+      "sum-1": [
+        "sha256",
+        "success",
+        "answer_sha256"
+      ],
+      "tool-name-1": [
+        "sha256",
+        "tokens",
+        "success",
+        "answer_sha256"
+      ],
+      "boundary-3": [
+        "sha256",
+        "answer_sha256"
+      ]
+    },
+    "correct": 14,
+    "lost": [
+      "sum-1"
+    ],
+    "gained": [
+      "tool-name-1"
+    ],
+    "cases": {
+      "sum-1": [
+        "62",
+        "124"
+      ],
+      "tool-name-1": [
+        "inspect_bin",
+        "inspect_bin"
+      ],
+      "boundary-3": [
+        "6",
+        "12"
+      ]
+    },
+    "prompt_seconds": 81.599,
+    "prompt_tokens": 81848,
+    "prior_split_matching_sequences": 24
+  },
+  "wave-direct": {
+    "count": 24,
+    "matching_sequences": 24,
+    "matching_token_ids": 79,
+    "cache_counts_match": true,
+    "differences": {},
+    "correct": 14,
+    "lost": [],
+    "gained": [],
+    "cases": {
+      "sum-1": [
+        "124",
+        "124"
+      ],
+      "tool-name-1": [
+        "scan_rack",
+        "inspect_bin"
+      ],
+      "boundary-3": [
+        "5",
+        "12"
+      ]
+    },
+    "prompt_seconds": 110.957,
+    "prompt_tokens": 81848,
+    "prior_split_matching_sequences": 21
+  },
+  "21_requests_vs_r2": {
+    "count": 21,
+    "matching_sequences": 21,
+    "matching_token_ids": 729,
+    "cache_counts_match": true,
+    "differences": {}
+  },
+  "timing_vs_earlier_r2": {
+    "8192": {
+      "input_tokens": 8192,
+      "reference_s": [
+        11.388,
+        11.451
+      ],
+      "trial_s": [
+        11.019
+      ],
+      "time_saved_s": 0.401,
+      "throughput_percent": 3.63,
+      "reference_tps": 717.38,
+      "trial_tps": 743.46
+    },
+    "32768": {
+      "input_tokens": 32768,
+      "reference_s": [
+        49.553,
+        49.609
+      ],
+      "trial_s": [
+        47.587
+      ],
+      "time_saved_s": 1.994,
+      "throughput_percent": 4.19,
+      "reference_tps": 660.89,
+      "trial_tps": 688.59
+    },
+    "65536": {
+      "input_tokens": 65536,
+      "reference_s": [
+        108.838,
+        108.915
+      ],
+      "trial_s": [
+        103.431
+      ],
+      "time_saved_s": 5.445,
+      "throughput_percent": 5.26,
+      "reference_tps": 601.93,
+      "trial_tps": 633.62
+    }
+  },
+  "21_requests_vs_same_session_r2": {
+    "count": 21,
+    "matching_sequences": 21,
+    "matching_token_ids": 729,
+    "cache_counts_match": true,
+    "differences": {}
+  },
+  "timing_vs_same_session_r2": {
+    "8192": {
+      "input_tokens": 8192,
+      "reference_s": [
+        11.366
+      ],
+      "trial_s": [
+        11.019
+      ],
+      "time_saved_s": 0.347,
+      "throughput_percent": 3.15,
+      "reference_tps": 720.76,
+      "trial_tps": 743.46
+    },
+    "32768": {
+      "input_tokens": 32768,
+      "reference_s": [
+        49.575
+      ],
+      "trial_s": [
+        47.587
+      ],
+      "time_saved_s": 1.988,
+      "throughput_percent": 4.18,
+      "reference_tps": 660.98,
+      "trial_tps": 688.59
+    },
+    "65536": {
+      "input_tokens": 65536,
+      "reference_s": [
+        108.874
+      ],
+      "trial_s": [
+        103.431
+      ],
+      "time_saved_s": 5.442,
+      "throughput_percent": 5.26,
+      "reference_tps": 601.95,
+      "trial_tps": 633.62
+    }
+  },
+  "wave-budget": [
+    {
+      "label": "sum-1",
+      "expected": "124",
+      "tokens": 2397,
+      "success": true,
+      "finish": "eos",
+      "answered": true,
+      "reference_prefix_matches": true,
+      "reference_length": 2397,
+      "reference_success": true,
+      "wall_s": 27.6234
+    },
+    {
+      "label": "tool-name-1",
+      "expected": "inspect_bin",
+      "tokens": 6879,
+      "success": true,
+      "finish": "eos",
+      "answered": true,
+      "reference_prefix_matches": true,
+      "reference_length": 4096,
+      "reference_success": false,
+      "wall_s": 174.9215
+    }
+  ],
+  "all-budget": [
+    {
+      "label": "sum-1",
+      "expected": "124",
+      "tokens": 4785,
+      "success": true,
+      "finish": "eos",
+      "answered": true,
+      "reference_prefix_matches": true,
+      "reference_length": 4096,
+      "reference_success": false,
+      "wall_s": 85.7497
+    },
+    {
+      "label": "tool-name-1",
+      "expected": "inspect_bin",
+      "tokens": 6485,
+      "success": true,
+      "finish": "eos",
+      "answered": true,
+      "reference_prefix_matches": true,
+      "reference_length": 4096,
+      "reference_success": false,
+      "wall_s": 99.3885
+    }
+  ]
+}

@@ -18,7 +18,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "terminal"), str(ROOT / "terminal/tools")]
-from glimmer import DEFAULT_EXE
+from glimmer import DEFAULT_EXE, mixed_worker
 from serve import muse_glimmer as g
 from serve.frontend import ChatTemplate
 
@@ -253,7 +253,9 @@ def main():
     try:
         if args.fixtures:
             report["fixtures"] = fixtures(args.fixtures, tok, template)
-        command = [str(args.exe.resolve()), "--serve", "--model", str(args.model), "--vision"]
+        command = [str(args.exe.resolve()), "--serve", "--model", str(args.model)]
+        if not mixed_worker(args.exe):
+            command.append("--vision")
         if args.draft:
             command.extend(["--dflash-model", str(args.draft)])
         with Worker(command, report) as worker:

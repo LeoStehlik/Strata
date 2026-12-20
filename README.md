@@ -2,33 +2,38 @@
 
 **v0.2.34 · Linux x86-64 · Radeon 8060S (gfx1151)**
 
-[**Qwen builds and checksums**](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-gfx1151) · [**Muse Glimmer R2 and checksums**](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r2) · [Qwen setup](docs/SKEPTIKAL_TECHIE.md#runtime) · [Glimmer setup](docs/MUSE_GLIMMER.md#install-the-linux-binary)
+[**Qwen builds and checksums**](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-gfx1151) · [**Muse Glimmer R3 and checksums**](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r3) · [Qwen setup](docs/SKEPTIKAL_TECHIE.md#runtime) · [Glimmer setup](docs/MUSE_GLIMMER.md#install-the-linux-binary)
 
 I’m Leo, the Skeptikal Techie. I maintain this independent fork of [Niko Veit’s Strata](https://github.com/Niko1221/Strata) for the Radeon 8060S in AMD’s Strix Halo. I build and test it on Tiercel, my Ryzen AI Max+ 395 with 128 GB of unified memory.
 
 I care about how long an agent takes to get the job done. That includes reading a long prompt, calling tools and picking up a conversation again. Below you’ll find the binaries I tested, the numbers and the checks you can run yourself.
 
-**Choose one Linux build.** Qwen4 and Flash-Next are stable. Muse Glimmer 1.5 is a preview. Each archive has its own executable and launch settings. You supply the weights and ROCm runtime.
+**Choose one Linux build.** Qwen4 and Flash-Next are stable. Muse Glimmer 1.5 is a preview. Each archive has its own launch settings. You supply the weights and ROCm runtime.
 
 | Linux download | Model | What's enabled |
 | --- | --- | --- |
 | [Qwen4 Q8_0 + BF16](https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-gfx1151/skeptikal-strata-v0.2.34-gfx1151-qwen4-q8-bf16.tar.gz) | Qwen4-35B-A3B, Q8_0 backbone and BF16 per-layer embeddings | One pass, MTP depth 3, 8 GiB for parked conversations, GDSF eviction and short prefix checkpoints |
 | [Flash-Next T2](https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-gfx1151/skeptikal-strata-v0.2.34-gfx1151-flash-next-t2.tar.gz) | Qwen3.8 Flash-Next UD-Q4_K_XL with Alexey Fateev’s loop adapter | Two passes, DFlash2 up to eight tokens. Adaptive windows are opt-in with `--hybridspec`. |
-| [Muse Glimmer 1.5 R2 preview](https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r2/skeptikal-strata-v0.2.34-gfx1151-glimmer-1.5-int4-r2.tar.gz) | Meta Muse Glimmer 1.5 30B INT4, packed safetensors | Native HIP worker, 131,072-token context, xhigh reasoning, optional DFlash-2 and still images |
+| [Muse Glimmer 1.5 R3 preview](https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r3/skeptikal-strata-v0.2.34-gfx1151-glimmer-1.5-int4-r3.tar.gz) | Meta Muse Glimmer 1.5 30B INT4, packed safetensors | Mixed prompt precision for text, native option for text and images. 131,072 tokens, xhigh reasoning, optional DFlash-2. |
 
 ## Muse Glimmer 1.5 on Strix Halo
 
-**Reading 65,536 tokens of source code took 108 seconds on [Glimmer R2](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r2), down from 139 seconds on the first preview.** That saves half a minute before the model starts writing. I kept the same INT4 weights, DFlash-2 assistant, FP16 KV cache and 2,048-token chunks.
+**Another 31 seconds off the same 65,536 tokens of source code.** R2 took 108.88 seconds to read them. R3 took 77.60. Both numbers are averages of two uncached reads on my Ryzen AI Max+ 395. The clock stops before generation.
 
-| Cold prompt | First preview | R2 | Time saved |
-| --- | ---: | ---: | ---: |
-| 8,192 tokens of code, first request after loading | 542.3 tok/s | **717.6 tok/s** | 3.69 s |
-| 32,768 tokens of code | 506.2 tok/s | **665.5 tok/s** | 15.49 s |
-| 65,536 tokens of code | 471.4 tok/s | **606.7 tok/s** | 31.00 s |
+| Fresh source tokens | R2 tok/s | R3 mixed tok/s | Seconds saved | Reads R2 / R3 |
+| --- | ---: | ---: | ---: | ---: |
+| 8,192, first request after loading | 717.39 | 973.53 | 3.00 | 2 / 1 |
+| 8,192, worker already warm | 710.14 | **1,013.08** | 3.45 | 3 / 3 |
+| 32,768 | 660.89 | 944.52 | 14.89 | 2 / 2 |
+| 65,536 | 601.93 | **844.50** | **31.27** | 2 / 2 |
 
-I ran the first row twice per build, reversing the order for the second pair. Each longer prompt has one matched pair. All the cold prompts reused zero tokens. On a separate 8,137-token synthetic prompt, six reads per build averaged **533.6 → 708.5 tok/s**, up 32.8%. All **4,031 generated token IDs** in the release checks matched the first preview. [Measurements, limits and reproduction steps](docs/bench-results/2026-12-20-glimmer-prefill-gfx1151/README.md)
+The weights are the same. We changed how the Radeon 8060S handles attention and how many bits it uses while reading a long prompt. [The GPU work and timing records](docs/bench-results/2026-12-20-glimmer-split-gfx1151/wave/README.md) include all three builds and the cost of loading them.
 
-We build [Francesco Moca’s Gufo model code and HIP kernels](https://github.com/franzmoca/muse-glimmer-gufo-extension/tree/ba4ba6727473771e0e7956dd0dfa69ec6d1c5caf) into the Strata worker. The [R2 patch](engine/src/muse_glimmer/gfx1151-prefill.patch) changes how the Radeon 8060S processes batches. Strata handles sampling, prompt reuse, tool calls and serving.
+**R3 gives you a choice.** The download starts in mixed precision. That can change the answer even with sampling off. On 24 short questions it got one more right and one more wrong than R2. Both scored 14/24. For native activation precision, add `--precision native`. That worker matched all 4,839 generated token IDs in 65 R2 comparisons. [See the answers and limits](docs/bench-results/2026-12-20-glimmer-split-gfx1151/precision/README.md).
+
+**A real task.** I gave Glimmer a blind code review in OpenCode. It said **do not merge** in 12m41s. The December 19 preview took 21m14s. The new run used 22 fewer model calls, found one of four target issues and reproduced an extra bug. Both missed two deadlocks. [What the model checked and where the 513 seconds went](docs/bench-results/2026-12-20-glimmer-split-gfx1151/review/README.md).
+
+[Download R3](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r3) · [Setup and source builds](docs/MUSE_GLIMMER.md) · [R2 vs the first preview](docs/bench-results/2026-12-20-glimmer-prefill-gfx1151/README.md) · [Original Glimmer kernels by Francesco Moca](https://github.com/franzmoca/muse-glimmer-gufo-extension/tree/ba4ba6727473771e0e7956dd0dfa69ec6d1c5caf)
 
 ### Generation with DFlash-2 on the original preview
 

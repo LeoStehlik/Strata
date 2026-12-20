@@ -1,8 +1,10 @@
 # A thousand uncached prompt tokens a second on Glimmer
 
-20 December 2026 · Skeptikal Strata on AMD Strix Halo · local research build
+20 December 2026 · Skeptikal Strata on AMD Strix Halo · research behind the R3 preview
 
 **The [latest experiment with wave32 attention](wave/README.md) read 8,192 fresh source tokens at 1,013 tok/s in a warmed process.** The first request after loading reached 974 tok/s. Two 65,536-token reads averaged 77.6 seconds against 108.9 seconds for R2. That report includes the GPU timings and tool calls.
+
+[R3](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r3) includes the wave32 mixed worker and a native alternative. See the [precision comparison](precision/README.md) and [blind code review](review/README.md).
 
 This page covers the preceding experiment. It compares activation precision and answers with R2 and explains how to reproduce the scores. Using the original attention schedule, the split worker averaged 1,006 tok/s on uncached 8K source repeats and 967 tok/s on the first request after loading.
 

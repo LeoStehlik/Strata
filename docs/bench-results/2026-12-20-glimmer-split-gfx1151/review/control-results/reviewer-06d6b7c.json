@@ -1,0 +1,14 @@
+{
+  "revision": "06d6b7cc1b4ff760b4323de6b1cce7273988060f",
+  "service_blob": "85498374ece51411415c73ce007fdda2bc56b736",
+  "suite_sha256": "e684e57bb21bb92f1f64615bd87850835f030aaaae566a0700f40563e571dfa9",
+  "rc": 1,
+  "evidence": [
+    "\u2713 TEMP-REPRO: early rename control (66 ms)",
+    "\u2715 TEMP-REPRO: rename (45 ms)",
+    "\u2715 TEMP-REPRO: archive option (23 ms)",
+    "Received promise resolved instead of rejected",
+    "Received promise resolved instead of rejected",
+    "Tests:       2 failed, 7 skipped, 1 passed, 10 total"
+  ]
+}

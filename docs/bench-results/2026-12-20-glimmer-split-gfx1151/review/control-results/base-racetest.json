@@ -1,0 +1,13 @@
+{
+  "revision": "06d6b7cc1b4ff760b4323de6b1cce7273988060f",
+  "service_blob": "85498374ece51411415c73ce007fdda2bc56b736",
+  "suite_sha256": "5ac97e81faf1e11bf61603f8d65fe0e52cbd2a1bec4c691cc7ca786191f241ff",
+  "rc": 1,
+  "evidence": [
+    "\u2715 re-checks view dependencies under the collection lock when the view commits first (99 ms)",
+    "\u2713 re-checks property activity under the collection lock when the archive commits first (89 ms)",
+    "-     \"references\": Array [",
+    "-         \"kind\": \"visibleColumn\",",
+    "Tests:       1 failed, 5 skipped, 1 passed, 7 total"
+  ]
+}

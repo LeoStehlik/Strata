@@ -1,0 +1,20 @@
+{
+  "when": "2026-12-20T20:03:11.741+00:00",
+  "binary_sha256": "aad5a173eec87870755c4d0f2ba7ac3a0818c9cc1154b98f2923b0873658621d",
+  "profile": {
+    "max_context": 131072,
+    "model": "muse-glimmer-1.5-30b-int4",
+    "family": "muse_glimmer",
+    "images": false,
+    "loaded": true,
+    "engine": {
+      "experimental_a4": "all",
+      "drafter": "dflash2",
+      "backend": "hip",
+      "gdsf": 1,
+      "chunk": 2048,
+      "conversation_cache_mib": 4096
+    }
+  },
+  "ace_temporarily_unloaded": true
+}

@@ -11,9 +11,27 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 MODEL_ID = "muse-glimmer-1.5-30b-int4"
-DEFAULT_EXE = ROOT / "bin/strata-muse-glimmer"
-if not DEFAULT_EXE.is_file():
-    DEFAULT_EXE = ROOT / "build-glimmer/strata-muse-glimmer"
+WORKER = "strata-muse-glimmer"
+
+
+def worker_paths(root):
+    """Source builds stay native. The R3 archive explicitly ships both workers."""
+    manifest = root / "BUILD.json"
+    if manifest.is_file():
+        main = root / "bin" / WORKER
+        if json.loads(manifest.read_text(encoding="utf-8")).get("prefill") == "gfx1151-r3-mixed":
+            return main, main.with_name(WORKER + "-native"), main
+    main = root / "bin" / WORKER
+    if not main.is_file():
+        main = root / "build-glimmer" / WORKER
+    return main, main, main.with_name(WORKER + "-a4-lab")
+
+
+DEFAULT_EXE, NATIVE_EXE, MIXED_EXE = worker_paths(ROOT)
+
+
+def mixed_worker(exe):
+    return exe.resolve() == MIXED_EXE.resolve() or exe.name == WORKER + "-a4-lab"
 
 
 def profile(args):
@@ -23,9 +41,12 @@ def profile(args):
         if not lo <= getattr(args, name) <= hi:
             raise ValueError(f"--{name.replace('_', '-')} must be in {lo}..{hi}")
     model = args.model.resolve()
-    exe = args.exe.resolve()
+    exe = (args.exe or {"native": NATIVE_EXE, "mixed": MIXED_EXE, None: DEFAULT_EXE}[args.precision]).resolve()
     if not exe.is_file() or not os.access(exe, os.X_OK):
         raise ValueError(f"missing executable {exe}")
+    if mixed_worker(exe) and (args.vision or args.chunk != 2048 or args.context < 2048):
+        raise ValueError("Mixed prefill requires text, --chunk 2048 and --context >= 2048. "
+                         "For images or other chunk sizes select --precision native.")
     if not (model / "config.json").is_file():
         raise ValueError(f"missing model config in {model}")
     worker = ["--model", str(model), "--ctx", str(args.context), "--chunk", str(args.chunk),
@@ -49,7 +70,10 @@ def main(argv=None):
     cli.add_argument("--model", type=Path, required=True, help="directory with the official packed INT4 target")
     cli.add_argument("--draft", type=Path, help="optional official INT4-assistant directory for DFlash-2")
     cli.add_argument("--vision", action="store_true", help="enable the model's built-in still-image encoder")
-    cli.add_argument("--exe", type=Path, default=DEFAULT_EXE)
+    worker = cli.add_mutually_exclusive_group()
+    worker.add_argument("--exe", type=Path, help="path to a custom worker")
+    worker.add_argument("--precision", choices=("mixed", "native"),
+                        help="prompt activations, mixed in the R3 download and native in source builds")
     cli.add_argument("--context", type=int, default=131072)
     cli.add_argument("--chunk", type=int, default=2048)
     cli.add_argument("--cache-mib", type=int, default=4096)
