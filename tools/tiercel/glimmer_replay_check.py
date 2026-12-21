@@ -14,7 +14,7 @@ import re
 import tempfile
 
 from glimmer_a4_check import encode
-from glimmer_check import ChatTemplate, DATE, PROMPTS, ROOT, Worker, check, g
+from glimmer_check import ChatTemplate, DATE, PROMPTS, ROOT, Worker, check, g, project_prompt
 from glimmer_prefill_check import SOURCE, source_prompt
 
 
@@ -25,11 +25,18 @@ def compare(control, trial):
     check(len(control["runs"]) == len(trial["runs"]), "request count changed")
     count = 0
     for a, b in zip(control["runs"], trial["runs"]):
-        for field in ("label", "request", "prompt", "prompt_sha256", "fresh", "reused", "finish"):
+        keys = ("label", "request", "prompt", "prompt_sha256", "finish")
+        # Cache residency is the measured outcome under pressure.
+        if control["suite"] != "pressure":
+            keys += ("fresh", "reused")
+        for field in keys:
             check(a[field] == b[field], f"{a['label']} differs on {field}")
         # A STOP reaches the worker between verification batches. Compare
         # subsequent replays in full, never grade a timing-dependent tail.
         if a["finish"] == "stop":
+            require_stop = a["request"]["stop"]
+            check(require_stop and all(require_stop <= r["tokens"] < a["request"]["cap"] for r in (a, b)),
+                  "unexpected stop or invalid interrupt count")
             continue
         check(a["tokens"] == b["tokens"] > 0 and a["sha256"] == b["sha256"],
               f"{a['label']} output token IDs changed")
@@ -72,6 +79,21 @@ def exercise(args, worker, tok, template):
                 check(not row["offered"], "dflash2=0 allowed speculation")
         return out
 
+    if args.suite == "pressure":
+        # At 640 MiB the two representations straddle the third snapshot.
+        codes = ("ORANGE", "PURPLE", "YELLOW")
+        previous = {}
+        for step in range(3):
+            for code in codes:
+                ids = project_prompt(tok, direct, code, 8192)
+                out, reused = worker.run(f"{code}-{step}", ids, 16, "temperature=0 dflash2=1")
+                row = worker.report["runs"][-1]
+                row["request"] = dict(cap=16, options="temperature=0 dflash2=1", stop=None)
+                check(reused == 0 or (step and reused == len(ids)), "partial or stale match")
+                answer = tok.decode([i for i in out if i not in g.STOP]).strip()
+                check(answer == code and previous.setdefault(code, out) == out, "incorrect branch under pressure")
+                row["correct"] = True
+        return
     edit = direct(edit_prompt())
     if args.suite == "lookup":
         for style, opts in (("greedy", "temperature=0"), ("seeded", "temperature=0.8 seed=1717 top_p=0.95")):
@@ -106,7 +128,7 @@ def main():
     cli.add_argument("--model", type=Path, required=True)
     cli.add_argument("--draft", type=Path)
     cli.add_argument("--prompt-lookup", action="store_true")
-    cli.add_argument("--suite", choices=["source", "lookup", "branch"], required=True)
+    cli.add_argument("--suite", choices=["source", "lookup", "branch", "pressure"], required=True)
     cli.add_argument("--size", type=int, default=65536, help="length of the source prompt")
     cli.add_argument("--context", type=int, choices=[131072, 262144], default=131072)
     cli.add_argument("--out", type=Path, required=True)
@@ -117,8 +139,9 @@ def main():
     control = json.loads(args.reference.read_text()) if args.reference else None
     tok = g.tokenizer(args.model)
     template = ChatTemplate(args.model / "chat_template.jinja")
+    cache = 640 if args.suite == "pressure" else 2048
     cmd = [str(args.exe.resolve()), "--serve", "--model", str(args.model), "--ctx", str(args.context),
-           "--conversation-cache-mib", "2048", "--min-free-mib", "32768"]
+           "--conversation-cache-mib", str(cache), "--min-free-mib", "32768"]
     if args.draft:
         cmd.extend(["--dflash-model", str(args.draft)])
     if args.prompt_lookup:

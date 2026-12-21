@@ -41,6 +41,15 @@ class ReplayTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             replay.compare(self.base, trial)
 
+    def test_pressure_can_change_reuse_but_must_preserve_outputs(self):
+        self.base["suite"] = "pressure"
+        trial = copy.deepcopy(self.base)
+        trial["runs"][0].update(fresh=0, reused=8192)
+        self.assertEqual(replay.compare(self.base, trial), 20)
+        trial["runs"][0]["sha256"] = "other"
+        with self.assertRaises(RuntimeError):
+            replay.compare(self.base, trial)
+
     def test_request_counters(self):
         w = Worker([], {"runs": []})
         emitted = []

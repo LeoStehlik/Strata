@@ -169,6 +169,18 @@ def compare_target(reference, trial):
     return count
 
 
+def project_prompt(tok, direct, code, size):
+    filler = tok.encode(" Grey stone and a quiet sea.", parse_special=False)
+    marker = "FILLER"
+    ids = direct(f"The only project code is {code}. Here are unrelated notes. {marker}\n"
+                 "What was the project code? Answer with only that word in uppercase.")
+    needle = tok.encode(" " + marker, parse_special=False)
+    idx = next(i for i in range(len(ids)) if ids[i:i+len(needle)] == needle)
+    count = size - len(ids) + len(needle)
+    check(count > 0, "prefill length too small")
+    return ids[:idx] + (filler * (count // len(filler) + 1))[:count] + ids[idx+len(needle):]
+
+
 def exercise(worker, tok, template, args):
     def direct(prompt):
         # The throughput measurements use an explicit answer header to isolate
@@ -208,16 +220,8 @@ def exercise(worker, tok, template, args):
         reference = json.loads(args.control.read_text(encoding="utf-8"))
         worker.report["matched_target_tokens"] = compare_target(reference, worker.report)
     # Reuse a prompt substantially longer than the 2,048-token sliding window.
-    filler = tok.encode(" Grey stone and a quiet sea.", parse_special=False)
     def document(code):
-        marker = "FILLER"
-        ids = direct(f"The only project code is {code}. Here are unrelated notes. {marker}\n"
-                     "What was the project code? Answer with only that word in uppercase.")
-        needle = tok.encode(" " + marker, parse_special=False)
-        idx = next(i for i in range(len(ids)) if ids[i:i+len(needle)] == needle)
-        count = args.prefill - len(ids) + len(needle)
-        check(count > 0, "prefill length too small")
-        return ids[:idx] + (filler * (count // len(filler) + 1))[:count] + ids[idx+len(needle):]
+        return project_prompt(tok, direct, code, args.prefill)
 
     a, b = document("ORANGE"), document("PURPLE")
     cold, n = worker.run("A_cold", a, 16)
@@ -253,6 +257,8 @@ def main():
     parser.add_argument("--tokens", type=int, default=256)
     parser.add_argument("--prefill", type=int, default=8192)
     args = parser.parse_args()
+    if args.target_only and args.prompt_lookup:
+        parser.error("--target-only is a baseline without speculation")
     if args.control and (args.target_only or args.out and args.control.resolve() == args.out.resolve()):
         parser.error("use --control with --draft and a separate output file")
     if not (16 <= args.tokens <= 4096 and 4096 <= args.prefill <= 130000):
