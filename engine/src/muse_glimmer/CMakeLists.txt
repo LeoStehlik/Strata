@@ -28,10 +28,10 @@ function(muse_source name url sha)
     message(FATAL_ERROR "Unexpected hash for ${dst}. Expected ${sha}")
   endif()
 endfunction()
-set(muse_revision ba4ba6727473771e0e7956dd0dfa69ec6d1c5caf)
-muse_source(muse.tar.gz
+set(muse_revision e20264e9bd7e83f6d5d21172192ebee177dca139)
+muse_source("muse-${muse_revision}.tar.gz"
   "https://codeload.github.com/franzmoca/muse-glimmer-gufo-extension/tar.gz/${muse_revision}"
-  880071c2ca548a276bf7fe7b84578ae739d4df6d0a1f8d67eae641014a412ee2)
+  297beef42eec8a62e4f809f9798dbd1f369e3b8354c6e07ac1da8320e781256d)
 muse_source(json.hpp
   "https://raw.githubusercontent.com/nlohmann/json/v3.12.0/single_include/nlohmann/json.hpp"
   aaf127c04cb31c406e5b04a63f1ae89369fccde6d8fa7cdda1ed4f32dfc5de63)
@@ -39,7 +39,7 @@ muse_source(json.LICENSE "https://raw.githubusercontent.com/nlohmann/json/v3.12.
   46a65cffd1ea955132d95a8dd921640714a8d6b537d2e4e482d31145ae95b603)
 # Re-extract with current timestamps. Otherwise Ninja can reuse an old
 # patched object when an OFF build restores the older archive sources.
-file(ARCHIVE_EXTRACT INPUT "${STRATA_MUSE_SOURCES}/muse.tar.gz" DESTINATION "${CMAKE_CURRENT_BINARY_DIR}" TOUCH)
+file(ARCHIVE_EXTRACT INPUT "${STRATA_MUSE_SOURCES}/muse-${muse_revision}.tar.gz" DESTINATION "${CMAKE_CURRENT_BINARY_DIR}" TOUCH)
 set(m "${CMAKE_CURRENT_BINARY_DIR}/muse-glimmer-gufo-extension-${muse_revision}")
 
 # The archive above stays pristine and hash-pinned. Each configure unpacks
