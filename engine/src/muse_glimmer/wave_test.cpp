@@ -1,4 +1,4 @@
-// Compare the compiled gfx1151 attention kernel with the original R2 kernel
+// Compare the compiled gfx1151 attention kernel before and after the wave patch
 // on the same buffers before rounding the output to the next layer's inputs.
 #include <hip/hip_runtime.h>
 
@@ -57,7 +57,7 @@ struct Event {
 struct Case {
   unsigned rows, first, window, tiles;
 };
-constexpr unsigned heads = 2, max_rows = 2048, depth = 65536;
+constexpr unsigned heads = 2, max_rows = 2048, depth = 262144;
 constexpr KeySegments segment{256, 256, 0};
 constexpr std::size_t width = heads * kShare * kHeadDim;
 
@@ -73,8 +73,8 @@ void bench(const AttentionArgs& a) {
       check(hipEventSynchronize(stop.ev));
       float ms = 0;
       check(hipEventElapsedTime(&ms, start.ev, stop.ev));
-      std::printf("%s %u %u %u %.6f\n", ref ? "r2" : "wave", a.first_position,
-                  a.window, n, ms);
+      std::printf("%s %u %u %u %u %d %.6f\n", ref ? "ref" : "wave", a.first_position,
+                  a.window, a.rows, unsigned(a.cache.packed), n, ms);
     }
   }
 }
@@ -84,7 +84,8 @@ int run(bool timing) {
   constexpr unsigned full = depth / kKeyTile;
   Device<std::uint16_t> q(max_rows * width), k(size), v(size);
   Device<float> gate(max_rows * width), out(max_rows * width);
-  Device<float> scratch(AttentionPartialFloats(heads, depth, segment));
+  const auto partials = AttentionPartialFloats(heads, depth, segment);
+  Device<float> scratch(partials);
   std::mt19937 rng(375);
   auto sample = [&](float mag) {
     return (static_cast<int>(rng() % 65535) - 32767) * mag / 32767;
@@ -100,16 +101,38 @@ int run(bool timing) {
   gate.write(std::move(g));
   std::size_t total = 0;
   unsigned cases = 0;
-  auto compare = [&](Case c) {
+  // The FP16 test data also supplies arbitrary 4-bit patterns. Give
+  // every 32-value group its own finite packed scale and offset.
+  Device<std::uint32_t> km(size / kKvGroup), vm(size / kKvGroup);
+  auto meta = [&](float scale) {
+    std::vector<std::uint32_t> words(size / kKvGroup);
+    for (auto &w : words) {
+      auto bits = [](float x) { return std::bit_cast<std::uint16_t>(static_cast<_Float16>(x)); };
+      w = bits(scale + sample(scale * .25f)) |
+          (std::uint32_t{bits(-8.0f + sample(.5f))} << 16);
+    }
+    return words;
+  };
+  km.write(meta(.03f));
+  vm.write(meta(.3f));
+  auto compare = [&](Case c, bool packed = false) {
     const std::size_t n = c.rows * width;
     AttentionArgs a{q.p,    gate.p,    {k.p, v.p, c.tiles},
                     out.p,  scratch.p, c.rows,
                     heads,  c.first,   c.window,
-                    segment};
+                    c.window ? kSlidingSegments : kGlobalSegments};
+    if (packed) {
+      a.cache.packed = true;
+      a.cache.k_meta = km.p;
+      a.cache.v_meta = vm.p;
+    }
     check(hipMemset(out.p, 0xCE, n * sizeof(float)));
+    // A missing write must not inherit the other kernel's partial results.
+    check(hipMemset(scratch.p, 0xFF, partials * sizeof(float)));
     ReferenceAttention(a, nullptr);
     auto want = out.read(n);
     check(hipMemset(out.p, 0x55, n * sizeof(float)));
+    check(hipMemset(scratch.p, 0xCC, partials * sizeof(float)));
     Attention(a, nullptr);
     auto got = out.read(n);
     for (std::size_t j = 0; j < n; ++j) {
@@ -123,7 +146,9 @@ int run(bool timing) {
     }
     ++cases;
     total += n;
-    if (timing && c.rows == max_rows) bench(a);
+    if (timing && ((c.rows == max_rows && c.first <= 65536) ||
+                   (packed && (c.rows == 1 || c.rows == 8 || c.rows == 16) &&
+                    (c.first == 96682 || c.first == 65520)))) bench(a);
   };
   k.write(half(size, .24f));
   v.write(half(size, 2.4f));
@@ -138,14 +163,58 @@ int run(bool timing) {
                   Case{max_rows, 6144, 0, full}, Case{max_rows, 32768, 0, full},
                   Case{max_rows, depth - max_rows, 0, full}})
     compare(c);
+  // Decode and speculative verification. Include empty partials, wrapped
+  // rings and both sides of the short-batch dispatch threshold.
+  for (unsigned rows = 1; rows <= 16; ++rows) {
+    for (unsigned start : {0u, 253u, 2047u, 32511u, 32512u, 65520u}) {
+      compare({rows, start, 0, full});
+      compare({rows, start, 2048, 274});
+    }
+    for (unsigned start : {0u, 254u, 8189u, 8447u, 16126u, 16127u, 16128u,
+                           16383u, 32512u, 65520u, 96682u, 131056u, depth - 16u})
+      compare({rows, start, 0, full}, true);
+    compare({rows, 255, 1, 3});
+  }
+  for (unsigned rows : {17u, 33u, 257u, max_rows})
+    for (unsigned start : {0u, 15u, 4095u, 32768u, 65536u})
+      compare({rows, start, 0, full}, true);
   // Tied scores force unit decay, with both signs of zero in the values.
   q.write(std::vector<std::uint16_t>(63 * width, 0));
   std::vector<std::uint16_t> zeros(8 * kKeyTile * heads * kHeadDim, 0);
   for (std::size_t i = 0; i < zeros.size(); i += 3) zeros[i] = 0x8000;
   v.write(std::move(zeros));
   compare({63, 2031, 60, 8});
+  compare({15, 2031, 60, 8});
   v.write(half(8 * kKeyTile * heads * kHeadDim, 2.4f));
   compare({63, 2031, 60, 8});
+  compare({15, 2031, 60, 8});
+  // Test Gufo #5 on the GPU. Two implementations can agree on the
+  // same bad value. A single position with zero gate must return V / 2.
+  // The small non-zero span makes low / (span / 15) overflow binary16.
+  Device<float> raw(heads * kHeadDim);
+  std::vector<float> near(heads * kHeadDim);
+  for (std::size_t i = 0; i < near.size(); ++i)
+    near[i] = (i / kKvGroup % 2 ? -100.0f : 100.0f) + (i % kKvGroup) * 1e-4f;
+  raw.write(near);
+  q.write(std::vector<std::uint16_t>(width));
+  gate.write(std::vector<float>(width));
+  for (bool packed : {false, true}) {
+    KvView kv{k.p, v.p, full, km.p, vm.p, packed};
+    PrepareAttention({.q = nullptr, .k = raw.p, .v = raw.p, .q_out = nullptr,
+                      .cache = kv, .rows = 1, .heads = 0, .kv_heads = heads,
+                      .first_position = 0, .eps = 1e-6f, .qk_scale = 1.0f,
+                      .q_gain = nullptr, .k_gain = nullptr, .turns = nullptr,
+                      .int4_kv = true}, nullptr);
+    check(hipMemset(out.p, 0xFF, width * sizeof(float)));
+    Attention({q.p, gate.p, kv, out.p, scratch.p, 1, heads, 0, 0,
+               kGlobalSegments}, nullptr);
+    auto got = out.read(width);
+    for (std::size_t j = 0; j < width; ++j) {
+      const auto target = 0.5f * near[j % kHeadDim];
+      if (!std::isfinite(got[j]) || std::abs(got[j] - target) > 0.05f)
+        throw std::runtime_error("nearly constant KV group lost magnitude");
+    }
+  }
   std::fprintf(stderr,
                "%u paired cases, %zu attention values matched byte for byte\n",
                cases, total);

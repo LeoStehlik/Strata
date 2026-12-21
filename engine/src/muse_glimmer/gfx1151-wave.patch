@@ -129,3 +129,189 @@
        }
      }
    }
+--- a/hip/attention.hip.cpp
++++ b/hip/attention.hip.cpp
+@@ -158,9 +158,14 @@
+       score[l] = -INFINITY;
+     top = fmaxf(top, score[l]);
+   }
+-  top = fmaxf(top, __shfl_xor(top, 16, 32));
++  top = fmaxf(top, __int_as_float(AcrossHead<true>(__float_as_int(top))));
+   const float decay = __builtin_amdgcn_exp2f(st->top - top);
+   st->top = top;
++  if (!__all(decay == 1.0F)) {
++#pragma unroll
++    for (unsigned d = 0; d < kSlices; ++d)
++      st->values[d] *= decay;
++  }
+   _Float16 mine[8];
+   float sum = 0.0F;
+ #pragma unroll
+@@ -169,19 +174,18 @@
+     sum += p;
+     mine[l] = static_cast<_Float16>(p);
+   }
+-  sum += __shfl_xor(sum, 16, 32);
++  sum += __int_as_float(AcrossHead<true>(__float_as_int(sum)));
+   st->sum = fmaf(st->sum, decay, sum);
+   v16h weights;
+ #pragma unroll
+   for (std::uint32_t n = 0; n < 4; ++n) {
+     std::uint32_t own;
+     __builtin_memcpy(&own, &mine[2 * n], 4);
+-    const auto other =
+-        static_cast<std::uint32_t>(__shfl_xor(static_cast<int>(own), 16, 32));
+-    const std::uint32_t even = half == 0 ? own : other;
+-    const std::uint32_t odd = half == 0 ? other : own;
+-    const std::uint32_t words[2] = {(even & 0xFFFFU) | (odd << 16),
+-                                    (even >> 16) | (odd & 0xFFFF0000U)};
++    const auto other = static_cast<std::uint32_t>(AcrossHead<true>(static_cast<int>(own)));
++    const unsigned order = half == 0 ? 0x05040100U : 0x01000504U;
++    const std::uint32_t words[2] = {
++        __builtin_amdgcn_perm(other, own, order),
++        __builtin_amdgcn_perm(other, own, order + 0x02020202U)};
+     _Float16 four[4];
+     __builtin_memcpy(four, words, 8);
+ #pragma unroll
+@@ -192,7 +196,7 @@
+ #pragma unroll
+     for (std::uint32_t d = 0; d < kSlices; ++d)
+       st->values[d] = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(
+-          Load(s_v[d * 16 + sub]), weights, st->values[d] * decay);
++          Load(s_v[d * 16 + sub]), weights, st->values[d]);
+   } else {
+     v8u keep;
+ #pragma unroll
+@@ -206,7 +210,7 @@
+       const v16h kept = __builtin_bit_cast(
+           v16h, __builtin_bit_cast(v8u, Load(s_v[d * 16 + sub])) & keep);
+       st->values[d] = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(
+-          kept, weights, st->values[d] * decay);
++          kept, weights, st->values[d]);
+     }
+   }
+ }
+@@ -233,6 +237,8 @@
+                        kPartialFloats;
+   const std::uint32_t sub = lane % 16;
+   if (from >= to) {
++    for (unsigned i = lane; i < kShare * kHeadDim; i += kLanes)
++      out[kPartialHead + i] = 0.0F;
+     if (lane < 16) {
+       out[sub] = -INFINITY;
+       out[kShare + sub] = 0.0F;
+@@ -288,6 +294,10 @@
+                      kPartialFloats
+            : nullptr;
+   if (block_from >= block_to) {
++    if (live) {
++      for (unsigned i = lane; i < kShare * kHeadDim; i += kLanes)
++        out[kPartialHead + i] = 0.0F;
++    }
+     if (live && lane < 16) {
+       out[sub] = -INFINITY;
+       out[kShare + sub] = 0.0F;
+@@ -340,6 +350,8 @@
+   if (!live)
+     return;
+   if (!active) {
++    for (unsigned i = lane; i < kShare * kHeadDim; i += kLanes)
++      out[kPartialHead + i] = 0.0F;
+     if (lane < 16) {
+       out[sub] = -INFINITY;
+       out[kShare + sub] = 0.0F;
+@@ -357,6 +369,59 @@
+       out[kPartialHead + sub * kHeadDim + d * 16 + 2 * l + half] =
+           st.values[d][l];
+   }
++}
++
++/// One wave per (row, KV head, query head). Lanes own four adjacent
++/// components. Only the maximum is parallel. The denominator and each
++/// component keep the same ascending-segment FMA order as the reference.
++__global__ void __launch_bounds__(kLanes)
++    WaveMergeKernel(AttentionArgs a, std::uint32_t segments) {
++  constexpr unsigned width = 4;
++  constexpr unsigned batch = 8;
++  static_assert(kLanes * width == kHeadDim);
++  const unsigned lane = threadIdx.x;
++  const unsigned head = blockIdx.x % kShare;
++  const unsigned dim = lane * width;
++  const float* in = a.partials + std::size_t{blockIdx.x / kShare} *
++                                    segments * kPartialFloats;
++  float top = -INFINITY;
++#pragma unroll 4
++  for (unsigned s = lane; s < segments; s += kLanes)
++    top = fmaxf(top, in[s * kPartialFloats + head]);
++#pragma unroll
++  for (unsigned d = kLanes / 2; d; d >>= 1)
++    top = fmaxf(top, __shfl_xor(top, d, kLanes));
++
++  float sum = 0.0F;
++  float value[width] = {};
++  for (unsigned start = 0; start < segments; start += batch) {
++    // Separate loads from their consumers so several reads can be in flight.
++    // The final batch repeats the last legal address but consumes it once.
++    float maximum[batch], partial[batch], data[batch][width];
++#pragma unroll
++    for (unsigned i = 0; i < batch; ++i) {
++      const auto s = min(start + i, segments - 1);
++      const float* part = in + s * kPartialFloats;
++      maximum[i] = part[head];
++      partial[i] = part[kShare + head];
++      const float* src = part + kPartialHead + head * kHeadDim + dim;
++      __builtin_memcpy(data[i], src,
++                       width * sizeof(float));
++    }
++#pragma unroll
++    for (unsigned i = 0; i < batch; ++i) {
++      if (start + i >= segments || partial[i] == 0.0F) continue;
++      const float weight = __builtin_amdgcn_exp2f(maximum[i] - top);
++      sum = fmaf(partial[i], weight, sum);
++#pragma unroll
++      for (unsigned j = 0; j < width; ++j)
++        value[j] = fmaf(data[i][j], weight, value[j]);
++    }
++  }
++  const auto at = std::size_t{blockIdx.x} * kHeadDim + dim;
++#pragma unroll
++  for (unsigned i = 0; i < width; ++i)
++    a.out[at + i] = value[i] / sum * Sigmoid(a.gate[at + i]);
+ }
+
+ /// One block per (row, kv head); a thread owns 8 components of one head.
+@@ -586,6 +651,8 @@
+   CheckLaunch("Attention partials");
+   if (a.out_act.codes != nullptr && a.kv_heads == 2) {
+     MergeQuantizeKernel<<<a.rows, kThreads, 0, stream>>>(a, segments);
++  } else if (segments >= kWaveMergeSegments) {
++    WaveMergeKernel<<<a.rows * a.kv_heads * kShare, kLanes, 0, stream>>>(a, segments);
+   } else {
+     MergeKernel<<<a.rows * a.kv_heads, kThreads, 0, stream>>>(a, segments);
+   }
+--- a/hip/executor.cpp
++++ b/hip/executor.cpp
+@@ -235,7 +235,9 @@
+   std::size_t row = 0;
+   bool fused_quantize = c.num_kv_heads == 2;
+   for (const Run& run : runs) {
+-    if (run.rows > kMaxGemvRows)
++    if (run.rows > kMaxGemvRows ||
++        (!sliding && kGlobalSegments.Of(run.first_position + run.rows - 1) + 1 >=
++                         kWaveMergeSegments))
+       fused_quantize = false;
+   }
+   for (const Run& run : runs) {
+--- a/hip/layers.hpp
++++ b/hip/layers.hpp
+@@ -109,6 +109,10 @@
+ };
+ void PrepareAttention(const PrepareArgs& args, hipStream_t stream);
+
++/// Long-context merge trades a separate quantization launch for waves
++/// that reduce one query head at a time in the original FMA order.
++inline constexpr std::uint32_t kWaveMergeSegments = 64;
++
+ /// How keys are split into partials: `near` positions each before position
+ /// `near_keys`, a multiple of it, and `far` each from there on. `near` and
+ /// `far` are multiples of 16. A key's partial depends on its position alone,
