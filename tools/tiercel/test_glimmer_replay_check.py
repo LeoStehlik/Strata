@@ -1,0 +1,68 @@
+"""Offline checks for the cross-build Glimmer replay."""
+import copy
+from pathlib import Path
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import glimmer_replay_check as replay
+from glimmer_check import Worker
+
+
+class ReplayTests(unittest.TestCase):
+    def setUp(self):
+        row = dict(label="cold", request={"cap": 64, "stop": None}, prompt=8192,
+                   prompt_sha256="input", fresh=8192, reused=0, finish="eos",
+                   tokens=20, sha256="output")
+        self.base = dict(passed=True, suite="source", date_in_template="date", source="fixture",
+                         profile="all", context=131072, runs=[row], binary_sha256="A")
+
+    def test_comparison(self):
+        trial = dict(self.base, binary_sha256="B")
+        self.assertEqual(replay.compare(self.base, trial), 20)
+        for key in ("context", "profile", "date_in_template", "suite", "source", "runs"):
+            with self.subTest(key=key), self.assertRaises(RuntimeError):
+                replay.compare(self.base, dict(trial, **{key: []}))
+        for key in self.base["runs"][0]:
+            edited = copy.deepcopy(trial)
+            edited["runs"][0][key] = -1
+            with self.subTest(key=key), self.assertRaises(RuntimeError):
+                replay.compare(self.base, edited)
+        with self.assertRaises(RuntimeError):
+            replay.compare(dict(self.base, passed=False), trial)
+
+    def test_cancelled_batch_is_not_a_scored_answer(self):
+        row = self.base["runs"][0]
+        row.update(finish="stop", request={"cap": 512, "stop": 17})
+        trial = copy.deepcopy(self.base)
+        trial["runs"][0].update(tokens=23, sha256="other")
+        self.assertEqual(replay.compare(self.base, trial), 0)
+        trial["runs"][0].update(finish="length")
+        with self.assertRaises(RuntimeError):
+            replay.compare(self.base, trial)
+
+    def test_request_counters(self):
+        w = Worker([], {"runs": []})
+        emitted = []
+        w.send = emitted.append
+        seq = iter(["T 1", "T 2", "T 3",
+                    "DONE 3 2 3.5 1.5 stop 2 4 2 0 0 0 0 0 0 0 chunk=2048 lookup_offered=3 lookup_accepted=1"])
+        w.line = lambda: next(seq)
+        tokens, n = w.run("cancel", [77, 42], 100, stop_after=2)
+        self.assertEqual((tokens, n), ([1, 2, 3], 2))
+        self.assertEqual(emitted[1:], ["STOP"])
+        row = w.report["runs"][0]
+        self.assertEqual((row["lookup_offered"], row["lookup_accepted"]), (3, 1))
+
+    def test_cache_events_have_one_record_per_turn(self):
+        log = "unrelated\nmuse: cache entries=1 bytes=345 evictions=2\n"
+        rows = [{}]
+        replay.attach_sizes(rows, log)
+        self.assertEqual(rows[0], {"entries": 1, "cache_bytes": 345, "evictions": 2})
+        for bad in (log + log, "", log.replace("345", "-1")):
+            with self.assertRaises(RuntimeError):
+                replay.attach_sizes(rows, bad)
+
+
+if __name__ == "__main__":
+    unittest.main()

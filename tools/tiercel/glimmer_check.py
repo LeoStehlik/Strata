@@ -61,13 +61,13 @@ def fixtures(folder, tok, template):
 
 
 class Worker:
-    def __init__(self, command, report):
-        self.command, self.report = command, report
+    def __init__(self, command, report, *, stderr=None):
+        self.command, self.report, self.stderr = command, report, stderr
 
     def __enter__(self):
         started = time.monotonic()
         self.process = subprocess.Popen(self.command, text=True, bufsize=1,
-                                        stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.stderr,
                                         env={**os.environ, "STRATA_CONV_CACHE_GDSF": "1"})
         try:
             self.report["info"] = self.line()
@@ -103,7 +103,7 @@ class Worker:
     def __exit__(self, *exc):
         self.close()
 
-    def run(self, label, ids, count, opts="", *, cancel=False):
+    def run(self, label, ids, count, opts="", *, cancel=False, stop_after=None):
         tokens, ttft = [], None
         start = time.monotonic()
         self.send(f"GEN {count} {opts} " + ",".join(map(str, ids)))
@@ -114,6 +114,9 @@ class Worker:
                 if ttft is None:
                     ttft = round(time.monotonic() - start, 4)
                 tokens.append(int(fields[1]))
+                if stop_after is not None and len(tokens) == stop_after:
+                    self.send("STOP")
+                    cancelled = True
             elif fields[0] == "PP" and cancel and not cancelled:
                 self.send("STOP")
                 cancelled = True
@@ -123,7 +126,10 @@ class Worker:
         check(int(fields[1]) == len(tokens) and int(fields[2]) == len(ids), "wrong token accounting")
         read, decode = float(fields[3]), float(fields[4])
         fresh, reused = int(fields[14]), int(fields[8])
-        if not cancel:
+        if stop_after is not None:
+            check(cancelled and fields[5] == "stop" and stop_after <= len(tokens) < count, "decode STOP failed")
+            check(fresh + reused == len(ids), "invalid accounting on decode STOP")
+        elif not cancel:
             check(fresh + reused == len(ids) and 0 < len(tokens) <= count, "invalid response length")
         else:
             check(cancelled and fields[5] == "stop" and not tokens, "early STOP failed")
@@ -243,6 +249,7 @@ def main():
     parser.add_argument("--exe", type=Path, default=DEFAULT_EXE)
     parser.add_argument("--out", type=Path)
     parser.add_argument("--fixtures", type=Path)
+    parser.add_argument("--prompt-lookup", action="store_true", help="enable verified text lookup")
     parser.add_argument("--tokens", type=int, default=256)
     parser.add_argument("--prefill", type=int, default=8192)
     args = parser.parse_args()
@@ -258,6 +265,8 @@ def main():
         if args.fixtures:
             report["fixtures"] = fixtures(args.fixtures, tok, template)
         command = [str(args.exe.resolve()), "--serve", "--model", str(args.model)]
+        if args.prompt_lookup:
+            command.append("--prompt-lookup")
         if not mixed_worker(args.exe):
             command.append("--vision")
         if args.draft:
