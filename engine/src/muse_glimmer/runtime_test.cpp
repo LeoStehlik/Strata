@@ -1,6 +1,7 @@
 #include "decode.hpp"
 #include "pictures.hpp"
 #include "tests/check.hpp"
+#include <tuple>
 #include "tests/tiny_model.hpp"
 #include <gufo/ext/json.hpp>
 #include <gufo/ext/safetensors.hpp>
@@ -127,7 +128,7 @@ static void test_prefix() {
     CHECK(cache.restore(*s, longer, {}) == a.size());
     append(longer);
     CHECK(suffix_logits == s->logits);
-    auto generate = [&](bool use_draft, float temperature) {
+    auto generate = [&](bool use_draft, float temperature, bool penalties) {
         CHECK(cache.restore(*s, longer, {}) == a.size());
         append(longer);
         Request req;
@@ -135,6 +136,12 @@ static void test_prefix() {
         req.has_seed = true;
         req.sampling = {.temperature = temperature, .top_p = 0.94f, .seed = 4255};
         req.draft = use_draft;
+        if (penalties) {
+            req.repeat = 1.05f;
+            req.presence = 0.1f;
+            req.frequency = 0.03f;
+            req.penalty_window = 32;
+        }
         Ids history = longer;
         Decoder decoder;
         Commands commands;
@@ -145,9 +152,16 @@ static void test_prefix() {
         CHECK(result.count == req.max_new);
         CHECK((result.offered > 0) == use_draft);
         CHECK(history.size() == s->position);
-        return stream.str();
+        CHECK(history.size() == longer.size() + req.max_new - 1);
+        // Same committed prefix, including the logits that the next turn
+        // samples, whether a draft hits, misses or reaches the token cap.
+        return std::tuple(stream.str(), history, s->logits);
     };
-    for (float t : {0.f, 0.8f}) CHECK(generate(true, t) == generate(false, t));
+    for (float t : {0.f, 0.8f})
+        for (bool penalties : {false, true}) {
+            const auto plain = generate(false, t, penalties);
+            CHECK(generate(true, t, penalties) == plain);
+        }
     CHECK(cache.restore(*s, longer, {}) == a.size());
     append(longer);
     CHECK(cache.save(*s, longer, {}));

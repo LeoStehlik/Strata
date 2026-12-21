@@ -20,10 +20,10 @@ class Decoder {
 
     // Target sampling is authoritative for every emitted token. The draft
     // policy can ignore penalties without changing results, only acceptance.
-    std::int32_t sample(const Request &r, const Ids &history, const mg::Session &session,
+    std::int32_t sample(const Request &r, const Ids &history, std::span<const float> logits,
                         gufo::sampling::SamplerState &sampler, HeaderChoices &headers) {
-        if (r.repeat == 1 && r.presence == 0 && r.frequency == 0) return headers.sample(session.logits, sampler);
-        adjusted_ = session.logits;
+        if (r.repeat == 1 && r.presence == 0 && r.frequency == 0) return headers.sample(logits, sampler);
+        adjusted_.assign(logits.begin(), logits.end());
         std::unordered_map<std::int32_t, int> counts;
         const auto start = history.size() - std::min(history.size(), r.penalty_window);
         for (auto i = start; i < history.size(); ++i) ++counts[history[i]];
@@ -56,7 +56,7 @@ public:
         std::optional<std::int32_t> pending;
         while (stats.count < r.max_new) {
             if (commands.cancelled()) { stats.finish = "stop"; break; }
-            const auto anchor = pending ? *pending : sample(r, history, s, sampler, headers);
+            const auto anchor = pending ? *pending : sample(r, history, s.logits, sampler, headers);
             pending.reset();
             if (!emit(anchor)) break;
             const auto room = std::min<std::size_t>(mg::Engine::kMaxDrafts, r.max_new - stats.count);
@@ -80,20 +80,27 @@ public:
             // neither the random stream nor the cache advances twice.
             mg::Engine::Sequence seq{&s, batch};
             engine.Verify(std::span(&seq, 1));
-            engine.Accept(s, 0);
+            // The verification buffer remains live until the next forward.
+            // Read its rows directly, as in Gufo E19. Only the last committed
+            // row is needed when resuming this prefix on the next step.
+            bool done = false;
             history.push_back(anchor);
             std::size_t kept = 1;
             for (std::size_t i = 1; i < batch.size(); ++i) {
-                const auto token = sample(r, history, s, sampler, headers);
+                const auto token = sample(r, history, engine.VerifiedLogits(i - 1), sampler, headers);
                 const bool ok = token == batch[i];
                 calibration.Observe(chain.confidence[i - 1], ok);
                 if (!ok) { pending = token; break; }
                 ++stats.accepted;
+                // The terminal token is sent but has not entered the KV cache,
+                // just like the last anchor in target-only decoding.
+                if (!emit(token)) { done = true; break; }
                 ++kept;
-                if (!emit(token)) return stats;
-                engine.Accept(s, i);
                 history.push_back(token);
             }
+            engine.Accept(s, kept - 1);
+            s.position += static_cast<std::uint32_t>(kept - 1);
+            if (done) return stats;
             if (drafting) backoff.Observe(kept, 1, batch.size());
         }
         return stats;
