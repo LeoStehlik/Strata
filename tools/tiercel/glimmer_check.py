@@ -132,6 +132,10 @@ class Worker:
                      accepted=int(fields[6]), offered=int(fields[7]), sha256=digest(tokens),
                      prefill_tps=round(fresh * 1000 / read, 2) if fresh and read else None,
                      decode_tps=round(len(tokens) * 1000 / decode, 2) if decode and tokens else None)
+        for field in fields[16:]:
+            name, sep, value = field.partition("=")
+            if sep and name in ("lookup_offered", "lookup_accepted"):
+                entry[name] = int(value)
         self.report["runs"].append(entry)
         print(label, f"fresh={fresh} cached={reused} tokens={len(tokens)} "
                      f"decode={entry['decode_tps']} tok/s first={ttft}s", flush=True)

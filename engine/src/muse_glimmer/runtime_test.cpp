@@ -1,8 +1,8 @@
 #include "decode.hpp"
 #include "pictures.hpp"
 #include "tests/check.hpp"
-#include <tuple>
 #include "tests/tiny_model.hpp"
+#include <tuple>
 #include <gufo/ext/json.hpp>
 #include <gufo/ext/safetensors.hpp>
 #include <sstream>
@@ -49,7 +49,43 @@ static void test_headers() {
     must_reject([] { Request::parse("GEN 1 header=33 1", 10, 32); });
 }
 
+static void test_lookup() {
+    Ids prompt;
+    for (int id = 0; id < 24; ++id) prompt.push_back(id);
+    const auto test = [&](Ids ids, bool sampled = false, bool assistant = true) {
+        PromptLookup index(sampled, assistant);
+        auto copy = index.propose(ids, 23, mg::Engine::kMaxDrafts);
+        return Ids(copy.begin(), copy.end());
+    };
+    Ids repeated = prompt;
+    repeated.insert(repeated.end(), {55, 96, 7, 42, 200023, 33});
+    repeated.insert(repeated.end(), prompt.begin(), prompt.end() - 1);
+    CHECK(test(repeated) == Ids({55, 96, 7, 42}));
+    auto edited = repeated;
+    edited[7] = 92; // different source, same beginning and end
+    CHECK(test(edited).empty());
+    CHECK(test(edited, true, false).empty());
+    CHECK(test(edited, false, false) == Ids({55, 96, 7, 42}));
+    for (int id : {200000, 200001, 200007, 200008, 200022, 200023, 200092}) {
+        auto framed = repeated;
+        framed[24] = id;
+        CHECK(test(framed).empty());
+        framed = repeated;
+        framed[4] = framed[34] = id;
+        CHECK(test(framed).empty());
+    }
+    PromptLookup index(false, true);
+    CHECK(index.propose(prompt, 23, 4).empty());
+    CHECK(index.propose(repeated, 23, 2).size() == 2);
+    CHECK(index.propose(repeated, 23, 0).empty());
+    CHECK(index.propose(repeated, 200022, 2).empty());
+    repeated.insert(repeated.end(), {23, 55, 96});
+    auto next = index.propose(repeated, 7, 15);
+    CHECK(next.size() == 1 && next.front() == 42);
+}
+
 static void test_input() {
+    test_lookup();
     test_headers();
     for (auto line : {"GEN 1 -1", "GEN 1 32", "GEN 1 1,", "GEN 1 1,2 more",
                       "GEN -1 1", "GEN 1 temperature=nan 1", "GEN 1 bad=1 1",
@@ -178,6 +214,48 @@ static void test_prefix() {
             const auto plain = generate(false, t, penalties);
             CHECK(generate(true, t, penalties) == plain);
         }
+    // Make every possible first target draw a lookup hit. No synthetic
+    // logits or forced samples: use this model's entire 16-token vocabulary.
+    Ids copy_prompt, suffix(a.begin(), a.begin() + 23);
+    for (int id = 0; id < 16; ++id) {
+        copy_prompt.insert(copy_prompt.end(), suffix.begin(), suffix.end());
+        copy_prompt.insert(copy_prompt.end(), {id, 15 - id, 9});
+    }
+    copy_prompt.insert(copy_prompt.end(), suffix.begin(), suffix.end());
+    PrefixCache copies(engine, 4 * MiB, 2, 1, 0);
+    CHECK(!copies.restore(*s, copy_prompt, {}));
+    append(copy_prompt);
+    CHECK(copies.save(*s, copy_prompt, {}));
+    auto repeat = [&](bool lookup, bool draft, float temperature, bool image) {
+        CHECK(copies.restore(*s, copy_prompt, {}) == copy_prompt.size());
+        Request req;
+        req.max_new = 15;
+        req.has_seed = true;
+        req.sampling = {.temperature = temperature, .top_p = 0.94f, .seed = 4255};
+        req.draft = draft;
+        if (image) req.images.emplace_back(); // Speculative text lookup must stay off.
+        Ids history = copy_prompt;
+        Decoder decoder;
+        Commands commands;
+        std::ostringstream stream;
+        auto *out = std::cout.rdbuf(stream.rdbuf());
+        const auto result = decoder.run(engine, *s, req, commands, history, lookup);
+        std::cout.rdbuf(out);
+        CHECK(result.count == req.max_new);
+        CHECK((result.lookup_offered > 0) == (lookup && draft && !image));
+        CHECK(result.lookup_accepted <= result.lookup_offered);
+        CHECK(result.lookup_accepted <= result.accepted);
+        CHECK(result.lookup_offered <= result.offered);
+        CHECK(history.size() == s->position);
+        CHECK(history.size() == copy_prompt.size() + req.max_new - 1);
+        return std::tuple(stream.str(), history, s->logits);
+    };
+    for (float t : {0.f, 0.8f}) {
+        const auto plain = repeat(false, false, t, false);
+        CHECK(repeat(true, false, t, false) == plain);
+        CHECK(repeat(true, true, t, true) == plain);
+        CHECK(repeat(true, true, t, false) == plain);
+    }
     CHECK(cache.restore(*s, longer, {}) == a.size());
     append(longer);
     CHECK(cache.save(*s, longer, {}));

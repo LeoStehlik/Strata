@@ -100,6 +100,11 @@ class WeightTests(unittest.TestCase):
         self.assertEqual(cfg["muse_reasoning_effort"], "xhigh")
         self.assertEqual(cfg["env"]["STRATA_CONV_CACHE_GDSF"], "1")
         self.assertIn("--vision", cfg["args"])
+        self.assertNotIn("--prompt-lookup", cfg["args"])
+        requested = io.StringIO()
+        with contextlib.redirect_stdout(requested):
+            self.assertEqual(glimmer.main(params + ["--plan", "--prompt-lookup"]), 0)
+        self.assertIn("--prompt-lookup", json.loads(requested.getvalue())["args"])
         self.assertIn("--dflash-model", cfg["args"])
         with contextlib.redirect_stderr(io.StringIO()):
             with patch.dict(os.environ, STRATA_API_KEY="none"), self.assertRaises(SystemExit):

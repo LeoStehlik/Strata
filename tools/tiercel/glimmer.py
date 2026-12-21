@@ -58,6 +58,8 @@ def profile(args):
         worker += ["--dflash-model", str(args.draft.resolve())]
     if args.vision:
         worker.append("--vision")
+    if args.prompt_lookup:
+        worker.append("--prompt-lookup")
     return {"arch": "muse_glimmer", "model_name": MODEL_ID, "tokenizer": str(model), "exe": str(exe),
             "backend": "hip", "gpu": 0, "parallel": 1, "args": worker,
             "env": {"STRATA_CONV_CACHE_GDSF": "0" if args.lru else "1"},
@@ -70,6 +72,8 @@ def main(argv=None):
     cli.add_argument("--model", type=Path, required=True, help="directory with the official packed INT4 target")
     cli.add_argument("--draft", type=Path, help="optional official INT4-assistant directory for DFlash-2")
     cli.add_argument("--vision", action="store_true", help="enable the model's built-in still-image encoder")
+    cli.add_argument("--prompt-lookup", action="store_true",
+                     help="propose exact text continuations before DFlash-2 and verify every token")
     worker = cli.add_mutually_exclusive_group()
     worker.add_argument("--exe", type=Path, help="path to a custom worker")
     worker.add_argument("--precision", choices=("mixed", "native"),

@@ -21,12 +21,13 @@ struct Options {
     std::string model, draft;
     std::uint32_t context = 131072, chunk = 2048;
     unsigned cache_mib = 4096, slots = 4, minimum = 256, floor_mib = 16384;
-    bool vision = false, serve = false, inspect = false;
+    bool vision = false, serve = false, inspect = false, prompt_lookup = false;
 
     Options(int argc, char **argv) {
         for (int i = 1; i < argc; ++i) {
             const std::string key = argv[i];
             if (key == "--serve") { serve = true; continue; }
+            if (key == "--prompt-lookup") { prompt_lookup = true; continue; }
             if (key == "--vision") { vision = true; continue; }
             if (key == "--inspect") { inspect = true; continue; }
             if (++i == argc) throw std::invalid_argument("missing value for " + key);
@@ -130,6 +131,7 @@ static int start(const Options &o) {
               << "INFO engine=strata-muse-glimmer arch=muse_glimmer backend=hip model=muse-glimmer-1.5-30b"
               << " layers=52 vocab=202048 parallel=1 batch_slots=0 kv_dtype=int4_global_f16_window chunk=" << o.chunk
               << " drafter=" << (engine.has_drafter() ? "dflash2" : "none")
+              << " prompt_lookup=" << o.prompt_lookup
               << " images=" << bool(vision) << " weight_bytes=" << engine.WeightBytes()
 #ifdef STRATA_MUSE_A4_LAB
               << " experimental_a4=" << o.a4 << " calibration_ms=" << setup_ms
@@ -220,12 +222,15 @@ static int start(const Options &o) {
             Decoded result;
             if (cancelled) result.finish = "stop";
             else if (r.prefill) result.finish = "prefill";
-            else result = decoder.run(engine, *session, r, commands, live);
+            else result = decoder.run(engine, *session, r, commands, live, o.prompt_lookup);
             if (!r.cache || !r.checkpoint) { live.clear(); live_images.clear(); }
             std::cout << "DONE " << result.count << ' ' << r.ids.size() << ' ' << read << ' '
                       << elapsed(began) << ' ' << result.finish << ' ' << result.accepted << ' '
                       << result.offered << ' ' << reused << " 0 0 0 0 0 " << (cancelled ? session->position - reused : r.ids.size() - reused)
-                      << " 0 chunk=" << o.chunk << '\n' << std::flush;
+                      << " 0 chunk=" << o.chunk;
+            if (o.prompt_lookup)
+                std::cout << " lookup_offered=" << result.lookup_offered << " lookup_accepted=" << result.lookup_accepted;
+            std::cout << '\n' << std::flush;
             std::cerr << "muse: cache entries=" << cache.count() << " bytes=" << cache.bytes()
                       << " evictions=" << cache.evictions() << '\n';
         } catch (const std::invalid_argument &e) {
@@ -243,7 +248,7 @@ int main(int argc, char **argv) {
 #ifdef STRATA_MUSE_A4_LAB
             std::cout << "Experimental mixed precision. --a4-profile hybrid|all|ffn|gate|control (text only)\n";
 #endif
-            std::cout << "strata-muse-glimmer --inspect|--serve --model DIR [--dflash-model DIR] [--vision]\n"
+            std::cout << "strata-muse-glimmer --inspect|--serve --model DIR [--dflash-model DIR] [--vision] [--prompt-lookup]\n"
                          "  [--ctx 131072] [--chunk 2048] [--min-free-mib 16384]\n"
                          "  [--conversation-cache-mib 4096] [--conversation-cache-slots 4]\n"
                          "  [--conversation-cache-min-tokens 256]\n"

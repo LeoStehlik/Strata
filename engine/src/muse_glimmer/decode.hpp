@@ -2,6 +2,7 @@
 
 #include "prefix.hpp"
 #include "protocol.hpp"
+#include "prompt_lookup.hpp"
 #include "headers.hpp"
 #include "draft_policy.hpp"
 #include <optional>
@@ -11,6 +12,7 @@ namespace strata::muse {
 
 struct Decoded {
     std::size_t count = 0, accepted = 0, offered = 0;
+    std::size_t lookup_accepted = 0, lookup_offered = 0;
     const char *finish = "length";
 };
 
@@ -35,12 +37,16 @@ class Decoder {
     }
 
 public:
-    Decoded run(mg::Engine &engine, mg::Session &s, const Request &r, Commands &commands, Ids &history) {
+    Decoded run(mg::Engine &engine, mg::Session &s, const Request &r, Commands &commands, Ids &history,
+                bool prompt_lookup = false) {
         auto cfg = r.sampling;
         if (!r.has_seed && cfg.temperature > 0) cfg.seed = std::random_device{}();
         gufo::sampling::SamplerState sampler(cfg);
         auto &calibration = cfg.temperature > 0 ? sampled_ : greedy_;
         mg::DraftBackoff backoff;
+        std::optional<PromptLookup> lookup;
+        if (prompt_lookup && r.draft && r.images.empty())
+            lookup.emplace(cfg.temperature > 0, engine.has_drafter());
         Decoded stats;
         HeaderChoices headers(r.headers, history);
         auto emit = [&](std::int32_t token) {
@@ -62,7 +68,13 @@ public:
             const auto room = std::min<std::size_t>(mg::Engine::kMaxDrafts, r.max_new - stats.count);
             std::vector<std::int32_t> batch{anchor};
             mg::DraftChain chain;
-            const bool drafting = r.draft && engine.has_drafter() && room && backoff.Draft();
+            if (lookup && !headers.active()) {
+                const auto copy = lookup->propose(history, anchor, room);
+                if (!copy.empty()) batch.insert(batch.end(), copy.begin(), copy.end());
+                stats.lookup_offered += copy.size();
+            }
+            const bool copying = batch.size() > 1;
+            const bool drafting = !copying && r.draft && engine.has_drafter() && room && backoff.Draft();
             if (drafting) {
                 const mg::Engine::DraftRequest request{&s, anchor};
                 engine.Draft(std::span(&request, 1));
@@ -73,8 +85,8 @@ public:
                 const auto width = mg::ChooseWidths(std::span(&chain, 1), calibration,
                                                     mg::Engine::kMaxVerifyRows).front();
                 batch.insert(batch.end(), chain.tokens.begin(), chain.tokens.begin() + width);
-                stats.offered += width;
             }
+            stats.offered += batch.size() - 1;
             // Verify leaves the cursor still. Commit only the longest accepted
             // prefix. A mismatching target draw becomes the *next* anchor, so
             // neither the random stream nor the cache advances twice.
@@ -89,9 +101,10 @@ public:
             for (std::size_t i = 1; i < batch.size(); ++i) {
                 const auto token = sample(r, history, engine.VerifiedLogits(i - 1), sampler, headers);
                 const bool ok = token == batch[i];
-                calibration.Observe(chain.confidence[i - 1], ok);
+                if (drafting) calibration.Observe(chain.confidence[i - 1], ok);
                 if (!ok) { pending = token; break; }
                 ++stats.accepted;
+                if (copying) ++stats.lookup_accepted;
                 // The terminal token is sent but has not entered the KV cache,
                 // just like the last anchor in target-only decoding.
                 if (!emit(token)) { done = true; break; }
