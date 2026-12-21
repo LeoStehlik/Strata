@@ -134,8 +134,8 @@ def main():
     cli.add_argument("--out", type=Path, required=True)
     cli.add_argument("--reference", type=Path, help="compare IDs against another run")
     args = cli.parse_args()
-    if args.out.exists() or not 1024 <= args.size <= 65536:
-        cli.error("choose a new output file and a source length of 1024..65536")
+    if args.out.exists() or not 1024 <= args.size <= 98304:
+        cli.error("choose a new output file and a source length of 1024..98304")
     control = json.loads(args.reference.read_text()) if args.reference else None
     tok = g.tokenizer(args.model)
     template = ChatTemplate(args.model / "chat_template.jinja")

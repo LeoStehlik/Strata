@@ -15,7 +15,7 @@ SIZES = {"start": 8192, "code-32k": 32768, "code-64k": 65536}
 WIDTHS = (16, 17, 31, 32, 33, 42, 63, 64, 65, 82, 127, 128, 129, 256)
 
 
-def source_text(repo):
+def source_text(repo, *, min_chars=360000):
     """Use a fixed source revision so changes to the checkout cannot change the measured input."""
     def git(*args):
         return subprocess.check_output(["git", *args], cwd=repo).decode("utf-8")
@@ -25,7 +25,7 @@ def source_text(repo):
         for name in git("ls-tree", "-r", "--name-only", SOURCE, "--", folder).splitlines():
             if name.endswith((".cpp", ".hpp", ".c", ".h")):
                 parts.append("\nFile " + name + "\n" + git("show", SOURCE + ":" + name))
-                if sum(map(len, parts)) > 360000:
+                if sum(map(len, parts)) > min_chars:
                     return "".join(parts)
     return "".join(parts)
 
@@ -39,7 +39,10 @@ def source_prompt(repo, size, direct, encode):
     key = encode(marker)
     index = next(i for i in range(len(template)) if template[i:i+len(key)] == key)
     count = size - len(template) + len(key)
-    ids = template[:index] + encode(source_text(repo))[:count] + template[index+len(key):]
+    # Preserve the original input on the published <= 64K comparisons.
+    # Longer prompts continue into the next files in the same pinned tree.
+    text = source_text(repo, min_chars=max(360000, 5 * size))
+    ids = template[:index] + encode(text)[:count] + template[index+len(key):]
     check(len(ids) == size, "unexpected size for source prompt")
     return ids
 
