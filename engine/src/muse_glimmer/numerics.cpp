@@ -4,6 +4,9 @@
 #include "prefix.hpp"
 #include "reference.hpp"
 
+#include <openssl/sha.h>
+
+#include <algorithm>
 #include <cmath>
 #include <iomanip>
 #include <span>
@@ -13,6 +16,19 @@ using Logits = std::vector<float>;
 
 static void insist(bool ok, const std::string &detail) {
     if (!ok) throw std::runtime_error(detail);
+}
+
+// Compare each implementation across independent builds. The CPU
+// reference and the HIP worker do not use identical arithmetic.
+static void log_digest(const char *name, const Logits &rows) {
+    insist(std::all_of(rows.begin(), rows.end(), [](float v) { return std::isfinite(v); }),
+           std::string(name) + " produced non-finite logits");
+    unsigned char hash[SHA256_DIGEST_LENGTH];
+    insist(SHA256(reinterpret_cast<const unsigned char *>(rows.data()),
+                  rows.size() * sizeof(float), hash) != nullptr, "SHA256 failed");
+    std::cout << name << " logits=" << rows.size() << " sha256=";
+    for (unsigned char b : hash) std::cout << std::hex << std::setw(2) << std::setfill('0') << unsigned(b);
+    std::cout << std::dec << std::setfill(' ') << std::endl;
 }
 
 static double normalizer(std::span<const float> row) {
@@ -108,6 +124,8 @@ static int run(const char *model_path, const char *draft_path, const char *input
         measure(assisted, width, false);
     }
     const auto reference = mg::ReferenceLogits(*model, ids, {});
+    log_digest("native", control);
+    log_digest("cpu", reference);
     compare(ids, vocab, reference, control);
     return 0;
 }
