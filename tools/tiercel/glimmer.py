@@ -15,11 +15,11 @@ WORKER = "strata-muse-glimmer"
 
 
 def worker_paths(root):
-    """Source builds stay native. The R3 archive explicitly ships both workers."""
+    """Source builds stay native. R3 and R4 dual-worker archives default to mixed."""
     manifest = root / "BUILD.json"
     if manifest.is_file():
         main = root / "bin" / WORKER
-        if json.loads(manifest.read_text(encoding="utf-8")).get("prefill") == "gfx1151-r3-mixed":
+        if json.loads(manifest.read_text(encoding="utf-8")).get("prefill") in ("gfx1151-r3-mixed", "gfx1151-r4-mixed"):
             return main, main.with_name(WORKER + "-native"), main
     main = root / "bin" / WORKER
     if not main.is_file():
@@ -77,7 +77,7 @@ def main(argv=None):
     worker = cli.add_mutually_exclusive_group()
     worker.add_argument("--exe", type=Path, help="path to a custom worker")
     worker.add_argument("--precision", choices=("mixed", "native"),
-                        help="prompt activations, mixed in the R3 download and native in source builds")
+                        help="prompt activations, mixed in dual-worker archives and native in source builds")
     cli.add_argument("--context", type=int, default=131072)
     cli.add_argument("--chunk", type=int, default=2048)
     cli.add_argument("--cache-mib", type=int, default=4096)

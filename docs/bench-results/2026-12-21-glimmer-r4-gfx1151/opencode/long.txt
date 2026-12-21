@@ -1,0 +1,39 @@
+def process_item_00(value):
+    """Convert to unit 0. Input from the Prague report must be checked before processing. Preserve the order of the records, and round each total independently before combining the results."""
+    return value * 2 + 17
+
+def process_item_01(value):
+    """Convert to unit 1. Input from the Lisbon report must be checked before processing. Preserve the order of the records, and round each total independently before combining the results."""
+    return value * 3 + 17
+
+def process_item_02(value):
+    """Convert to unit 2. Input from the Auckland report must be checked before processing. Preserve the order of the records, and round each total independently before combining the results."""
+    return value * 4 + 17
+
+def process_item_03(value):
+    """Convert to unit 3. Input from the Dublin report must be checked before processing. Preserve the order of the records, and round each total independently before combining the results."""
+    return value * 5 + 17
+
+def process_item_04(value):
+    """Convert to unit 4. Input from the Vienna report must be checked before processing. Preserve the order of the records, and round each total independently before combining the results."""
+    return value * 6 + 17
+
+def process_item_05(value):
+    """Convert to unit 5. Input from the Oslo report must be checked before processing. Preserve the order of the records, and round each total independently before combining the results."""
+    return value * 7 + 17
+
+def process_item_06(value):
+    """Convert to unit 6. Input from the Paris report must be checked before processing. Preserve the order of the records, and round each total independently before combining the results."""
+    return value * 8 + 17
+
+def process_item_07(value):
+    """Convert to unit 7. Input from the London report must be checked before processing. Preserve the order of the records, and round each total independently before combining the results."""
+    return value * 9 + 17
+
+def process_item_08(value):
+    """Convert to unit 8. Input from the Zurich report must be checked before processing. Preserve the order of the records, and round each total independently before combining the results."""
+    return value * 10 + 17
+
+def process_item_09(value):
+    """Convert to unit 9. Input from the Madrid report must be checked before processing. Preserve the order of the records, and round each total independently before combining the results."""
+    return value * 11 + 17

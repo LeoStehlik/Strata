@@ -1,0 +1,97 @@
+{
+  "client_sha256": "e6543f6e5c39c40971ba38afd1819ac852c29ac735b5a89065d3d148d47f27ad",
+  "image": "sha256:7afcf385b1344b322956494cc9590eb8bcc31aada44e80840c5284ea21f274cf",
+  "elapsed_s": 31.887,
+  "rc": 0,
+  "tools": [
+    [
+      "read",
+      "completed"
+    ],
+    [
+      "write",
+      "completed"
+    ]
+  ],
+  "events": {
+    "step_start": 3,
+    "text": 2,
+    "tool_use": 2,
+    "step_finish": 3
+  },
+  "original_ok": true,
+  "expected_sha256": "de78a3d899d220826eacf3423a0b18df17b060e95b5550005e8e8c13a9fc4239",
+  "actual_sha256": "de78a3d899d220826eacf3423a0b18df17b060e95b5550005e8e8c13a9fc4239",
+  "actual_bytes": 2307,
+  "expected_bytes": 2307,
+  "exact": true,
+  "no_extra_files": true,
+  "prompt_sha256": "d2c1fde7eeb7db16fcdada7c33930d52109189a2ac93224142a77cbd7e3e92d2",
+  "source_sha256": "a19048e9ec626e07195c3f869bac04e18ad9028bf8bdbcf8c2aaf4cfea5fe423",
+  "source_bytes": 2313,
+  "body": {
+    "temperature": 0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "min_p": 0,
+    "presence_penalty": 0,
+    "repeat_penalty": 1,
+    "chat_template_kwargs": {
+      "enable_thinking": true
+    }
+  },
+  "stderr_bytes": 0,
+  "read_shape": {
+    "numbered_rows": 109,
+    "rows_in_file": 109,
+    "max_exact_read_to_write": 10,
+    "max_exact_source_to_write": 415,
+    "edited_ids": 657
+  },
+  "lookup": false,
+  "effort": "xhigh",
+  "worker_sha256": "9a84774275d36ba8145172774e8b5b522900d7de444fc4d29ca6f3f4cb4765b1",
+  "profile": "INFO engine=strata-muse-glimmer arch=muse_glimmer backend=hip model=muse-glimmer-1.5-30b layers=52 vocab=202048 parallel=1 batch_slots=0 kv_dtype=int4_global_f16_window chunk=2048 drafter=dflash2 prompt_lookup=0 images=0 weight_bytes=16118050816 experimental_a4=all calibration_ms=852.865 correction_bytes=1568936448 state_bytes=916455424 conversation_cache_mib=2048 conversation_cache_slots=4 gdsf=1",
+  "runs": [
+    {
+      "prompt": 656,
+      "cached": 0,
+      "generated": 489,
+      "read_ms": 937.827,
+      "decode_ms": 7200.145,
+      "finish": "eos",
+      "accepted": 400,
+      "offered": 1152
+    },
+    {
+      "prompt": 7479,
+      "cached": 0,
+      "generated": 212,
+      "read_ms": 7382.834,
+      "decode_ms": 2653.617,
+      "finish": "eos",
+      "accepted": 180,
+      "offered": 394
+    },
+    {
+      "prompt": 8619,
+      "cached": 7168,
+      "generated": 1001,
+      "read_ms": 1747.566,
+      "decode_ms": 8387.25,
+      "finish": "eos",
+      "accepted": 902,
+      "offered": 1286
+    },
+    {
+      "prompt": 9645,
+      "cached": 8320,
+      "generated": 13,
+      "read_ms": 1637.003,
+      "decode_ms": 84.949,
+      "finish": "eos",
+      "accepted": 11,
+      "offered": 15
+    }
+  ]
+}

@@ -28,6 +28,10 @@ Both profiles enable Wave32 INT8 attention and split selection across workgroups
 
 ## Muse Glimmer 1.5 on Strix Halo
 
+**R4 in source.** With a deliberately tight 640 MiB cache, R3 missed all six returns across three 8,192-token conversations. R4 hit all six. This checkout integrates [Gufo 0.1.1](https://github.com/franzmoca/muse-glimmer-gufo-extension/tree/e88cc56961804482520df82a85ec7bebe83a6dea) with our HIP kernels, numerical safeguards and packed snapshots. [Measurements and reproduction steps](docs/bench-results/2026-12-21-glimmer-r4-gfx1151/README.md). The download below is R3.
+
+### R3 preview
+
 **Another 31 seconds off the same 65,536 tokens of source code.** R2 took 108.88 seconds to read them. R3 took 77.60. Both numbers are averages of two uncached reads on my Ryzen AI Max+ 395. The clock stops before generation.
 
 | Fresh source tokens | R2 tok/s | R3 mixed tok/s | Seconds saved | Reads R2 / R3 |

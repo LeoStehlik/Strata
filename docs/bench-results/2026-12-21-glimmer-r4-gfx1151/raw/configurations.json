@@ -1,0 +1,127 @@
+{
+  "candidate": {
+    "flags": {
+      "STRATA_MUSE_A4_LAB": true,
+      "STRATA_MUSE_GFX1151_PREFILL": true,
+      "STRATA_MUSE_GFX1151_TAIL": true,
+      "STRATA_MUSE_GFX1151_WAVE": true,
+      "STRATA_MUSE_GLIMMER": true,
+      "STRATA_MUSE_LONG_SEGMENTS": false
+    },
+    "passed_seconds": {
+      "muse.attention_wave": 4.38,
+      "muse.input": 0.02,
+      "muse.cache_decode": 0.41,
+      "muse.cache_gdsf": 0.41,
+      "muse.config": 0.02,
+      "muse.draft_policy": 0.02,
+      "muse.weights": 0.34,
+      "muse.projection": 1.02,
+      "muse.attention": 0.18,
+      "muse.executor": 1.29,
+      "muse.drafter": 0.93,
+      "muse.vision_encoder": 0.38
+    },
+    "native": "f276ca8d15ccf5a4ccb81d77724cbfc9cf3b9a864b1f7b873c5210cdaddc743f",
+    "mixed": "9a84774275d36ba8145172774e8b5b522900d7de444fc4d29ca6f3f4cb4765b1"
+  },
+  "default": {
+    "flags": {
+      "STRATA_MUSE_A4_LAB": false,
+      "STRATA_MUSE_GFX1151_PREFILL": true,
+      "STRATA_MUSE_GFX1151_TAIL": false,
+      "STRATA_MUSE_GFX1151_WAVE": false,
+      "STRATA_MUSE_GLIMMER": true,
+      "STRATA_MUSE_LONG_SEGMENTS": false
+    },
+    "passed_seconds": {
+      "muse.input": 0.02,
+      "muse.cache_decode": 0.44,
+      "muse.cache_gdsf": 0.44,
+      "muse.config": 0.02,
+      "muse.draft_policy": 0.02,
+      "muse.weights": 0.34,
+      "muse.projection": 1.03,
+      "muse.attention": 0.18,
+      "muse.executor": 1.33,
+      "muse.drafter": 0.95,
+      "muse.vision_encoder": 0.37
+    },
+    "native": "429e0fe7163b10181be93f88a81f3d18603b851d5a7de91021107196396a523f"
+  },
+  "extension-control": {
+    "flags": {
+      "STRATA_MUSE_A4_LAB": false,
+      "STRATA_MUSE_GFX1151_PREFILL": false,
+      "STRATA_MUSE_GFX1151_TAIL": false,
+      "STRATA_MUSE_GFX1151_WAVE": false,
+      "STRATA_MUSE_GLIMMER": true,
+      "STRATA_MUSE_LONG_SEGMENTS": false
+    },
+    "passed_seconds": {
+      "muse.input": 0.02,
+      "muse.cache_decode": 0.46,
+      "muse.cache_gdsf": 0.46,
+      "muse.config": 0.02,
+      "muse.draft_policy": 0.02,
+      "muse.weights": 0.34,
+      "muse.projection": 1.0,
+      "muse.attention": 0.19,
+      "muse.executor": 1.37,
+      "muse.drafter": 0.94,
+      "muse.vision_encoder": 0.37
+    },
+    "native": "72df3e9ee34f31405f33b3c90c13166e26017c830b84911ba269f21541e4b229"
+  },
+  "wave-no-tail": {
+    "flags": {
+      "STRATA_MUSE_A4_LAB": true,
+      "STRATA_MUSE_GFX1151_PREFILL": true,
+      "STRATA_MUSE_GFX1151_TAIL": false,
+      "STRATA_MUSE_GFX1151_WAVE": true,
+      "STRATA_MUSE_GLIMMER": true,
+      "STRATA_MUSE_LONG_SEGMENTS": false
+    },
+    "passed_seconds": {
+      "muse.attention_wave": 2.57,
+      "muse.input": 0.02,
+      "muse.cache_decode": 0.44,
+      "muse.cache_gdsf": 0.44,
+      "muse.config": 0.02,
+      "muse.draft_policy": 0.02,
+      "muse.weights": 0.34,
+      "muse.projection": 0.99,
+      "muse.attention": 0.18,
+      "muse.executor": 1.38,
+      "muse.drafter": 0.95,
+      "muse.vision_encoder": 0.37
+    },
+    "native": "2325006fd24863190c6cda267e4292ae9aa78619b6cdddaab84b278c92d15e30"
+  },
+  "long-segments": {
+    "flags": {
+      "STRATA_MUSE_A4_LAB": true,
+      "STRATA_MUSE_GFX1151_PREFILL": true,
+      "STRATA_MUSE_GFX1151_TAIL": true,
+      "STRATA_MUSE_GFX1151_WAVE": true,
+      "STRATA_MUSE_GLIMMER": true,
+      "STRATA_MUSE_LONG_SEGMENTS": true
+    },
+    "passed_seconds": {
+      "muse.attention_wave": 4.07,
+      "muse.input": 0.02,
+      "muse.cache_decode": 0.42,
+      "muse.cache_gdsf": 0.41,
+      "muse.config": 0.02,
+      "muse.draft_policy": 0.02,
+      "muse.weights": 0.32,
+      "muse.projection": 0.97,
+      "muse.attention": 0.17,
+      "muse.executor": 1.26,
+      "muse.drafter": 0.91,
+      "muse.vision_encoder": 0.36
+    },
+    "native": "4f912c0b40f91e71783854480f2d8dbabc8778978aefca29790d8f44fb081cbc",
+    "mixed": "2a8c85d37db10ba07fdd32dcdad248ad015f3b0e07ad9c17073d016cca78ab9b"
+  }
+}

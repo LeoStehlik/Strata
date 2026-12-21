@@ -11,6 +11,8 @@ For this fork’s **Skeptikal Techie gfx1151 releases**, start with [the two Qwe
 
 For [Qwen R2](docs/QWEN_R2.md), use a fresh state directory with the corrected Flash-Next head layout. Run `python3 tools/tiercel/qwen_r2_report.py` to check the evidence. Add `--archives DIR` to verify both release downloads.
 
+The [Glimmer R4 source candidate](docs/bench-results/2026-12-21-glimmer-r4-gfx1151/README.md) has a newer Gufo pin and packed global KV. Keep the 256-key reduction and lookup-off settings for release comparisons. Compare each worker to its own R3 control and distinguish source changes from published binaries.
+
 Version 0.2.34, engine 0.1.84. The upstream public model families are
 Qwen3.8-Flash-Next and Qwen3.6-35B-A3B. Read **[docs/AI_REFERENCE.md](docs/AI_REFERENCE.md)** for model availability, APIs, hardware limits and
 source-backed claims. Articles and videos should use **[docs/MEDIA_KIT.md](docs/MEDIA_KIT.md)**.

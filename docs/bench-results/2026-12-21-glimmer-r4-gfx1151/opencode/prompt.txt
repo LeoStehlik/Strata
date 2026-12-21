@@ -1,0 +1,1 @@
+Use exactly one read tool call to read inventory.py and exactly one write tool call to create renamed.py. Copy the file byte for byte, changing only the single function name process_item_08 to calculate. Keep all whitespace, quotes, blank lines and the final newline. Do not edit the original, run a shell, or use other tools. Reply with DONE after writing.

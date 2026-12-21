@@ -1,0 +1,477 @@
+{
+  "base-1": {
+    "binary_sha256": "aad5a173eec87870755c4d0f2ba7ac3a0818c9cc1154b98f2923b0873658621d",
+    "runs": [
+      {
+        "label": "source",
+        "prompt": 8192,
+        "prompt_sha256": "202ee553c83711c67360f2a201cd1e2b0221d64a9b1880723b29cb7e4c723d83",
+        "tokens": 64,
+        "sha256": "8b222871e4276e69ca077f3a3048de736043e8c2b450d71a4eb90902341e4e54",
+        "settings": [
+          64,
+          "temperature=0",
+          1,
+          1
+        ],
+        "reused": 0,
+        "finish": "length"
+      },
+      {
+        "label": "replay",
+        "prompt": 8192,
+        "prompt_sha256": "202ee553c83711c67360f2a201cd1e2b0221d64a9b1880723b29cb7e4c723d83",
+        "tokens": 64,
+        "sha256": "8b222871e4276e69ca077f3a3048de736043e8c2b450d71a4eb90902341e4e54",
+        "settings": [
+          64,
+          "temperature=0",
+          1,
+          1
+        ],
+        "reused": 8192,
+        "finish": "length"
+      },
+      {
+        "label": "code",
+        "prompt": 176,
+        "prompt_sha256": "b1bf394cc16ace7cd7eb87cef46920e5731af7c024d2ea5a6cd017140ea66fb4",
+        "tokens": 96,
+        "sha256": "b92f23a718121259e2fe35e37ef2b0a08f1808594546ac20ce7f56b732bd2b6e",
+        "settings": [
+          96,
+          "temperature=0",
+          0,
+          1
+        ],
+        "reused": 0,
+        "finish": "length"
+      },
+      {
+        "label": "math",
+        "prompt": 199,
+        "prompt_sha256": "cf9a600d94e9ce4649aa040e333b9a5dd0c7e8ba6a9782399b2805e4e965bf56",
+        "tokens": 96,
+        "sha256": "3298450b173dfc1207250ead6cecb826bb2ea3340ded32ad5865aeed8c49b47d",
+        "settings": [
+          96,
+          "temperature=0",
+          0,
+          1
+        ],
+        "reused": 0,
+        "finish": "length"
+      },
+      {
+        "label": "sampling",
+        "prompt": 172,
+        "prompt_sha256": "d4302818647eb3910a08cd2c2cdf2c42b1064186d0e2499d1f76c5b39098cafa",
+        "tokens": 96,
+        "sha256": "be5c16a2042dbc3bb1bc7948d21291dd053f1498467d7289aed95fc0137da554",
+        "settings": [
+          96,
+          "temperature=0.8 seed=1717 top_p=0.95 penalty_last_n=64 penalty_freq=0.15 penalty_present=0.1 penalty_repeat=1.05",
+          0,
+          1
+        ],
+        "reused": 0,
+        "finish": "length"
+      },
+      {
+        "label": "edit",
+        "prompt": 846,
+        "prompt_sha256": "065bc9dea7e95d3eaebb177630006f4c5184c15046dfaebacdceb59659671b56",
+        "tokens": 256,
+        "sha256": "90ba996ca42fc1acf19ad00ebe0464a0eebe4eaef87984788478ed5bcaae1011",
+        "settings": [
+          256,
+          "temperature=0",
+          0,
+          1
+        ],
+        "reused": 0,
+        "finish": "length"
+      }
+    ]
+  },
+  "safe-1": {
+    "binary_sha256": "2280bdebca45e64423710bb772d21298ea4547e71b85fd434e742563ddd23d39",
+    "runs": [
+      {
+        "label": "source",
+        "prompt": 8192,
+        "prompt_sha256": "202ee553c83711c67360f2a201cd1e2b0221d64a9b1880723b29cb7e4c723d83",
+        "tokens": 64,
+        "sha256": "8b222871e4276e69ca077f3a3048de736043e8c2b450d71a4eb90902341e4e54",
+        "settings": [
+          64,
+          "temperature=0",
+          1,
+          1
+        ],
+        "reused": 0,
+        "finish": "length"
+      },
+      {
+        "label": "replay",
+        "prompt": 8192,
+        "prompt_sha256": "202ee553c83711c67360f2a201cd1e2b0221d64a9b1880723b29cb7e4c723d83",
+        "tokens": 64,
+        "sha256": "8b222871e4276e69ca077f3a3048de736043e8c2b450d71a4eb90902341e4e54",
+        "settings": [
+          64,
+          "temperature=0",
+          1,
+          1
+        ],
+        "reused": 8192,
+        "finish": "length"
+      },
+      {
+        "label": "code",
+        "prompt": 176,
+        "prompt_sha256": "b1bf394cc16ace7cd7eb87cef46920e5731af7c024d2ea5a6cd017140ea66fb4",
+        "tokens": 96,
+        "sha256": "b92f23a718121259e2fe35e37ef2b0a08f1808594546ac20ce7f56b732bd2b6e",
+        "settings": [
+          96,
+          "temperature=0",
+          0,
+          1
+        ],
+        "reused": 0,
+        "finish": "length"
+      },
+      {
+        "label": "math",
+        "prompt": 199,
+        "prompt_sha256": "cf9a600d94e9ce4649aa040e333b9a5dd0c7e8ba6a9782399b2805e4e965bf56",
+        "tokens": 96,
+        "sha256": "3298450b173dfc1207250ead6cecb826bb2ea3340ded32ad5865aeed8c49b47d",
+        "settings": [
+          96,
+          "temperature=0",
+          0,
+          1
+        ],
+        "reused": 0,
+        "finish": "length"
+      },
+      {
+        "label": "sampling",
+        "prompt": 172,
+        "prompt_sha256": "d4302818647eb3910a08cd2c2cdf2c42b1064186d0e2499d1f76c5b39098cafa",
+        "tokens": 96,
+        "sha256": "be5c16a2042dbc3bb1bc7948d21291dd053f1498467d7289aed95fc0137da554",
+        "settings": [
+          96,
+          "temperature=0.8 seed=1717 top_p=0.95 penalty_last_n=64 penalty_freq=0.15 penalty_present=0.1 penalty_repeat=1.05",
+          0,
+          1
+        ],
+        "reused": 0,
+        "finish": "length"
+      },
+      {
+        "label": "edit",
+        "prompt": 846,
+        "prompt_sha256": "065bc9dea7e95d3eaebb177630006f4c5184c15046dfaebacdceb59659671b56",
+        "tokens": 256,
+        "sha256": "90ba996ca42fc1acf19ad00ebe0464a0eebe4eaef87984788478ed5bcaae1011",
+        "settings": [
+          256,
+          "temperature=0",
+          0,
+          1
+        ],
+        "reused": 0,
+        "finish": "length"
+      }
+    ]
+  },
+  "copy-1": {
+    "binary_sha256": "3e460a0117a76b552510850d665a8e90b56b55d1c47beeadc9b2a51fd171c9d3",
+    "runs": [
+      {
+        "label": "source",
+        "prompt": 8192,
+        "prompt_sha256": "202ee553c83711c67360f2a201cd1e2b0221d64a9b1880723b29cb7e4c723d83",
+        "tokens": 64,
+        "sha256": "8b222871e4276e69ca077f3a3048de736043e8c2b450d71a4eb90902341e4e54",
+        "settings": [
+          64,
+          "temperature=0",
+          1,
+          1
+        ],
+        "reused": 0,
+        "finish": "length"
+      },
+      {
+        "label": "replay",
+        "prompt": 8192,
+        "prompt_sha256": "202ee553c83711c67360f2a201cd1e2b0221d64a9b1880723b29cb7e4c723d83",
+        "tokens": 64,
+        "sha256": "8b222871e4276e69ca077f3a3048de736043e8c2b450d71a4eb90902341e4e54",
+        "settings": [
+          64,
+          "temperature=0",
+          1,
+          1
+        ],
+        "reused": 8192,
+        "finish": "length"
+      },
+      {
+        "label": "code",
+        "prompt": 176,
+        "prompt_sha256": "b1bf394cc16ace7cd7eb87cef46920e5731af7c024d2ea5a6cd017140ea66fb4",
+        "tokens": 96,
+        "sha256": "b92f23a718121259e2fe35e37ef2b0a08f1808594546ac20ce7f56b732bd2b6e",
+        "settings": [
+          96,
+          "temperature=0",
+          0,
+          1
+        ],
+        "reused": 0,
+        "finish": "length"
+      },
+      {
+        "label": "math",
+        "prompt": 199,
+        "prompt_sha256": "cf9a600d94e9ce4649aa040e333b9a5dd0c7e8ba6a9782399b2805e4e965bf56",
+        "tokens": 96,
+        "sha256": "3298450b173dfc1207250ead6cecb826bb2ea3340ded32ad5865aeed8c49b47d",
+        "settings": [
+          96,
+          "temperature=0",
+          0,
+          1
+        ],
+        "reused": 0,
+        "finish": "length"
+      },
+      {
+        "label": "sampling",
+        "prompt": 172,
+        "prompt_sha256": "d4302818647eb3910a08cd2c2cdf2c42b1064186d0e2499d1f76c5b39098cafa",
+        "tokens": 96,
+        "sha256": "be5c16a2042dbc3bb1bc7948d21291dd053f1498467d7289aed95fc0137da554",
+        "settings": [
+          96,
+          "temperature=0.8 seed=1717 top_p=0.95 penalty_last_n=64 penalty_freq=0.15 penalty_present=0.1 penalty_repeat=1.05",
+          0,
+          1
+        ],
+        "reused": 0,
+        "finish": "length"
+      },
+      {
+        "label": "edit",
+        "prompt": 846,
+        "prompt_sha256": "065bc9dea7e95d3eaebb177630006f4c5184c15046dfaebacdceb59659671b56",
+        "tokens": 256,
+        "sha256": "90ba996ca42fc1acf19ad00ebe0464a0eebe4eaef87984788478ed5bcaae1011",
+        "settings": [
+          256,
+          "temperature=0",
+          0,
+          1
+        ],
+        "reused": 0,
+        "finish": "length"
+      }
+    ]
+  },
+  "fixed-smoke": {
+    "binary_sha256": "f684edb67c8ddb3808d7e0c63d78ceaa90ab75265ab88b8243f6058de6f65733",
+    "runs": [
+      {
+        "label": "source",
+        "prompt": 8192,
+        "prompt_sha256": "202ee553c83711c67360f2a201cd1e2b0221d64a9b1880723b29cb7e4c723d83",
+        "tokens": 64,
+        "sha256": "8b222871e4276e69ca077f3a3048de736043e8c2b450d71a4eb90902341e4e54",
+        "settings": [
+          64,
+          "temperature=0",
+          1,
+          1
+        ],
+        "reused": 0,
+        "finish": "length"
+      },
+      {
+        "label": "replay",
+        "prompt": 8192,
+        "prompt_sha256": "202ee553c83711c67360f2a201cd1e2b0221d64a9b1880723b29cb7e4c723d83",
+        "tokens": 64,
+        "sha256": "8b222871e4276e69ca077f3a3048de736043e8c2b450d71a4eb90902341e4e54",
+        "settings": [
+          64,
+          "temperature=0",
+          1,
+          1
+        ],
+        "reused": 8192,
+        "finish": "length"
+      },
+      {
+        "label": "code",
+        "prompt": 176,
+        "prompt_sha256": "b1bf394cc16ace7cd7eb87cef46920e5731af7c024d2ea5a6cd017140ea66fb4",
+        "tokens": 96,
+        "sha256": "b92f23a718121259e2fe35e37ef2b0a08f1808594546ac20ce7f56b732bd2b6e",
+        "settings": [
+          96,
+          "temperature=0",
+          0,
+          1
+        ],
+        "reused": 0,
+        "finish": "length"
+      },
+      {
+        "label": "math",
+        "prompt": 199,
+        "prompt_sha256": "cf9a600d94e9ce4649aa040e333b9a5dd0c7e8ba6a9782399b2805e4e965bf56",
+        "tokens": 96,
+        "sha256": "3298450b173dfc1207250ead6cecb826bb2ea3340ded32ad5865aeed8c49b47d",
+        "settings": [
+          96,
+          "temperature=0",
+          0,
+          1
+        ],
+        "reused": 0,
+        "finish": "length"
+      },
+      {
+        "label": "sampling",
+        "prompt": 172,
+        "prompt_sha256": "d4302818647eb3910a08cd2c2cdf2c42b1064186d0e2499d1f76c5b39098cafa",
+        "tokens": 96,
+        "sha256": "be5c16a2042dbc3bb1bc7948d21291dd053f1498467d7289aed95fc0137da554",
+        "settings": [
+          96,
+          "temperature=0.8 seed=1717 top_p=0.95 penalty_last_n=64 penalty_freq=0.15 penalty_present=0.1 penalty_repeat=1.05",
+          0,
+          1
+        ],
+        "reused": 0,
+        "finish": "length"
+      },
+      {
+        "label": "edit",
+        "prompt": 846,
+        "prompt_sha256": "065bc9dea7e95d3eaebb177630006f4c5184c15046dfaebacdceb59659671b56",
+        "tokens": 256,
+        "sha256": "90ba996ca42fc1acf19ad00ebe0464a0eebe4eaef87984788478ed5bcaae1011",
+        "settings": [
+          256,
+          "temperature=0",
+          0,
+          1
+        ],
+        "reused": 0,
+        "finish": "length"
+      }
+    ]
+  },
+  "wave-smoke": {
+    "binary_sha256": "38b673406185c1206c9578431abb1b4d7eb17b85461bd8347d731d4f6c443089",
+    "runs": [
+      {
+        "label": "source",
+        "prompt": 8192,
+        "prompt_sha256": "202ee553c83711c67360f2a201cd1e2b0221d64a9b1880723b29cb7e4c723d83",
+        "tokens": 64,
+        "sha256": "8b222871e4276e69ca077f3a3048de736043e8c2b450d71a4eb90902341e4e54",
+        "settings": [
+          64,
+          "temperature=0",
+          1,
+          1
+        ],
+        "reused": 0,
+        "finish": "length"
+      },
+      {
+        "label": "replay",
+        "prompt": 8192,
+        "prompt_sha256": "202ee553c83711c67360f2a201cd1e2b0221d64a9b1880723b29cb7e4c723d83",
+        "tokens": 64,
+        "sha256": "8b222871e4276e69ca077f3a3048de736043e8c2b450d71a4eb90902341e4e54",
+        "settings": [
+          64,
+          "temperature=0",
+          1,
+          1
+        ],
+        "reused": 8192,
+        "finish": "length"
+      },
+      {
+        "label": "code",
+        "prompt": 176,
+        "prompt_sha256": "b1bf394cc16ace7cd7eb87cef46920e5731af7c024d2ea5a6cd017140ea66fb4",
+        "tokens": 96,
+        "sha256": "b92f23a718121259e2fe35e37ef2b0a08f1808594546ac20ce7f56b732bd2b6e",
+        "settings": [
+          96,
+          "temperature=0",
+          0,
+          1
+        ],
+        "reused": 0,
+        "finish": "length"
+      },
+      {
+        "label": "math",
+        "prompt": 199,
+        "prompt_sha256": "cf9a600d94e9ce4649aa040e333b9a5dd0c7e8ba6a9782399b2805e4e965bf56",
+        "tokens": 96,
+        "sha256": "3298450b173dfc1207250ead6cecb826bb2ea3340ded32ad5865aeed8c49b47d",
+        "settings": [
+          96,
+          "temperature=0",
+          0,
+          1
+        ],
+        "reused": 0,
+        "finish": "length"
+      },
+      {
+        "label": "sampling",
+        "prompt": 172,
+        "prompt_sha256": "d4302818647eb3910a08cd2c2cdf2c42b1064186d0e2499d1f76c5b39098cafa",
+        "tokens": 96,
+        "sha256": "be5c16a2042dbc3bb1bc7948d21291dd053f1498467d7289aed95fc0137da554",
+        "settings": [
+          96,
+          "temperature=0.8 seed=1717 top_p=0.95 penalty_last_n=64 penalty_freq=0.15 penalty_present=0.1 penalty_repeat=1.05",
+          0,
+          1
+        ],
+        "reused": 0,
+        "finish": "length"
+      },
+      {
+        "label": "edit",
+        "prompt": 846,
+        "prompt_sha256": "065bc9dea7e95d3eaebb177630006f4c5184c15046dfaebacdceb59659671b56",
+        "tokens": 256,
+        "sha256": "90ba996ca42fc1acf19ad00ebe0464a0eebe4eaef87984788478ed5bcaae1011",
+        "settings": [
+          256,
+          "temperature=0",
+          0,
+          1
+        ],
+        "reused": 0,
+        "finish": "length"
+      }
+    ]
+  }
+}

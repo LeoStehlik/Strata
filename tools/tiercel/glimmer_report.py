@@ -258,7 +258,11 @@ def verify(folder=REPORT, package=None, prefill=PREFILL):
     current, r2 = verify_prefill(prefill, digest, shared)
     if package is not None:
         build = read(package / "BUILD.json")
-        if build.get("prefill") == "gfx1151-r3-mixed":
+        if build.get("prefill") == "gfx1151-r4-mixed":
+            from glimmer_r3_report import verify_release
+            from glimmer_r4_report import verify_r4
+            r2 = verify_r4(package, build) + [""] + verify_release(current, digest) + [""] + r2
+        elif build.get("prefill") == "gfx1151-r3-mixed":
             from glimmer_r3_report import verify_release
             r2 = verify_release(current, digest, package, build) + [""] + r2
         else:
@@ -272,7 +276,8 @@ def verify(folder=REPORT, package=None, prefill=PREFILL):
                 "unexpected package profile")
     elif folder == REPORT and prefill == PREFILL:
         from glimmer_r3_report import verify_release
-        r2 = verify_release(current, digest) + [""] + r2
+        from glimmer_r4_report import verify_r4
+        r2 = verify_r4() + [""] + verify_release(current, digest) + [""] + r2
 
     return r2 + ["", "Original Glimmer preview, 19 Dec 2026"] + results
 
@@ -290,7 +295,7 @@ def main():
 
 
 if __name__ == "__main__":
-    # Isolated Python omits the script directory. Import the two bundled
+    # Isolated Python omits the script directory. Import the bundled
     # report helpers from beside this entry point, regardless of the cwd.
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     main()

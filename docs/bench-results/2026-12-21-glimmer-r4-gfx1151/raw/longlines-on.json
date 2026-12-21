@@ -1,0 +1,105 @@
+{
+  "client_sha256": "e6543f6e5c39c40971ba38afd1819ac852c29ac735b5a89065d3d148d47f27ad",
+  "image": "sha256:7afcf385b1344b322956494cc9590eb8bcc31aada44e80840c5284ea21f274cf",
+  "elapsed_s": 30.512,
+  "rc": 0,
+  "tools": [
+    [
+      "read",
+      "completed"
+    ],
+    [
+      "write",
+      "completed"
+    ]
+  ],
+  "events": {
+    "step_start": 3,
+    "text": 2,
+    "tool_use": 2,
+    "step_finish": 3
+  },
+  "original_ok": true,
+  "expected_sha256": "fab04f7a1b8c9e22c98cb9894f705324d7242a32090c548136db3ba26a5b3a1f",
+  "actual_sha256": "fab04f7a1b8c9e22c98cb9894f705324d7242a32090c548136db3ba26a5b3a1f",
+  "actual_bytes": 2474,
+  "expected_bytes": 2474,
+  "exact": true,
+  "no_extra_files": true,
+  "prompt_sha256": "d2c1fde7eeb7db16fcdada7c33930d52109189a2ac93224142a77cbd7e3e92d2",
+  "source_sha256": "9509c5d1d2c71d8c914460360041d5637dcb8c66d067236594cee0214b749ec0",
+  "source_bytes": 2480,
+  "body": {
+    "temperature": 0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "min_p": 0,
+    "presence_penalty": 0,
+    "repeat_penalty": 1,
+    "chat_template_kwargs": {
+      "enable_thinking": true
+    }
+  },
+  "stderr_bytes": 0,
+  "read_shape": {
+    "numbered_rows": 39,
+    "rows_in_file": 39,
+    "max_exact_read_to_write": 35,
+    "max_exact_source_to_write": 425,
+    "edited_ids": 527
+  },
+  "lookup": true,
+  "effort": "xhigh",
+  "worker_sha256": "9a84774275d36ba8145172774e8b5b522900d7de444fc4d29ca6f3f4cb4765b1",
+  "profile": "INFO engine=strata-muse-glimmer arch=muse_glimmer backend=hip model=muse-glimmer-1.5-30b layers=52 vocab=202048 parallel=1 batch_slots=0 kv_dtype=int4_global_f16_window chunk=2048 drafter=dflash2 prompt_lookup=1 images=0 weight_bytes=16118050816 experimental_a4=all calibration_ms=847.443 correction_bytes=1568936448 state_bytes=916455424 conversation_cache_mib=2048 conversation_cache_slots=4 gdsf=1",
+  "runs": [
+    {
+      "prompt": 656,
+      "cached": 0,
+      "generated": 489,
+      "read_ms": 943.991,
+      "decode_ms": 7228.484,
+      "finish": "eos",
+      "accepted": 399,
+      "offered": 1163,
+      "lookup_offered": 57,
+      "lookup_accepted": 47
+    },
+    {
+      "prompt": 7479,
+      "cached": 0,
+      "generated": 212,
+      "read_ms": 7355.045,
+      "decode_ms": 2640.965,
+      "finish": "eos",
+      "accepted": 180,
+      "offered": 394,
+      "lookup_offered": 0,
+      "lookup_accepted": 0
+    },
+    {
+      "prompt": 8337,
+      "cached": 7168,
+      "generated": 802,
+      "read_ms": 1502.182,
+      "decode_ms": 7519.598,
+      "finish": "eos",
+      "accepted": 711,
+      "offered": 1211,
+      "lookup_offered": 180,
+      "lookup_accepted": 44
+    },
+    {
+      "prompt": 9164,
+      "cached": 8064,
+      "generated": 13,
+      "read_ms": 1390.873,
+      "decode_ms": 84.918,
+      "finish": "eos",
+      "accepted": 11,
+      "offered": 15,
+      "lookup_offered": 0,
+      "lookup_accepted": 0
+    }
+  ]
+}
