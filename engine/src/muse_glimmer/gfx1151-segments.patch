@@ -1,0 +1,13 @@
+--- a/hip/layers.hpp
++++ b/hip/layers.hpp
+@@ -130,7 +130,7 @@
+   }
+ };
+-/// Short segments give a short context enough waves. Past 8,192 keys there are
+-/// enough, and merging more partials costs more than it gains (E14).
+-inline constexpr KeySegments kGlobalSegments{256, 1024, 8192};
++/// Preserve the original boundaries and the order of the FP32 reductions
++/// for all supported context lengths on the Skeptikal Strata worker.
++inline constexpr KeySegments kGlobalSegments{256, 256, 0};
+ /// A window stays short at any position.
+ inline constexpr KeySegments kSlidingSegments{256, 256, 0};

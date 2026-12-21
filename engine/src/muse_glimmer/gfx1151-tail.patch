@@ -48,7 +48,7 @@
    return {.codes = p.codes + skip * 8,
 --- a/hip/executor.cpp
 +++ b/hip/executor.cpp
-@@ -162,12 +162,43 @@
+@@ -194,12 +194,43 @@
  }
 
  void Executor::Layer(std::span<const Run> runs, std::uint32_t index,
@@ -94,17 +94,17 @@
 +  Project({{w.q, q_}, {w.k, k_}, {w.v, v_}, {w.attn_gate, attn_gate_}}, input,
            rows, stream_);
    std::size_t row = 0;
-   for (const Run& run : runs) {
-@@ -204,7 +235,7 @@
-   }
-   QuantizeActivationRows(attn_, act_, rows, c.QDim(), stream_);
+   bool fused_quantize = c.num_kv_heads == 2;
+@@ -249,7 +280,7 @@
+   if (!fused_quantize)
+     QuantizeActivationRows(attn_, act_, rows, c.QDim(), stream_);
    Project({{w.o, hidden_}}, act_, rows, stream_);
 -  AddNormArgs norm{.x = x_,
 +  AddNormArgs norm{.x = x_ + std::size_t{skip} * c.hidden_size,
                     .add = hidden_,
                     .add_gain = w.post_attn_norm,
                     .add_eps = c.post_norm_eps,
-@@ -290,7 +321,8 @@
+@@ -356,7 +387,8 @@
 
  bool Executor::Forward(std::span<const Run> runs,
                         std::span<const std::int32_t> tokens,
@@ -114,7 +114,7 @@
    const Config& c = model_.config;
    const auto rows = static_cast<std::uint32_t>(tokens.size());
    if (tokens.empty() || tokens.size() > max_rows_ || logit_rows > rows ||
-@@ -338,8 +370,21 @@
+@@ -404,8 +436,21 @@
                     .rows = rows,
                     .cols = c.hidden_size},
                    stream_);
@@ -137,7 +137,7 @@
      if (draft_ != nullptr)
        FuseDraft(runs, i, rows);
      if (tap_)
-@@ -349,8 +394,8 @@
+@@ -415,8 +460,8 @@
        return false;
      }
    }

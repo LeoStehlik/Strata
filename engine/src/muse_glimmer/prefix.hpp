@@ -35,7 +35,22 @@ class PrefixCache {
     struct Slice {
         mg::rocm::StateRows view{};
         std::uint32_t first = 0, count = 0;
-        std::size_t bytes() const { return view.RowBytes() * count; }
+        // The global slice uses the Gufo StateKernel layout: one word
+        // per eight codes plus one scale/offset word per quantization group.
+        // Sliding and draft slices remain FP16. Use the same stride for
+        // sizing, staging, saving and restoring a parked prompt.
+        std::size_t row_bytes() const {
+            if (!view.count || !view.layers[0].packed) return view.RowBytes();
+            constexpr auto words = mg::rocm::kHeadDim / 8 + mg::rocm::kKvGroups;
+            return std::size_t{view.count} * 2 * view.kv_heads * words * sizeof(std::uint32_t);
+        }
+        void add(const mg::rocm::KvView &kv) {
+            if (view.count == mg::rocm::kMaxStateLayers ||
+                (view.count && kv.packed != view.layers[0].packed))
+                throw std::logic_error("inconsistent Muse KV slice");
+            view.layers[view.count++] = kv;
+        }
+        std::size_t bytes() const { return row_bytes() * count; }
     };
     const mg::Engine &engine_;
     core::ConversationCache cache_;
@@ -62,8 +77,8 @@ class PrefixCache {
         local.first = n - local.count;
         global.view.kv_heads = local.view.kv_heads = c.num_kv_heads;
         for (std::uint32_t i = 0; i < c.num_layers; ++i) {
-            auto &rows = c.IsSliding(i) ? local.view : global.view;
-            rows.layers[rows.count++] = session.cache->layers.at(i);
+            auto &part = c.IsSliding(i) ? local : global;
+            part.add(session.cache->layers.at(i));
         }
         if (const auto *d = engine_.draft_config()) {
 #ifdef STRATA_MUSE_A4_LAB
@@ -73,7 +88,7 @@ class PrefixCache {
 #endif
             draft.first = n - draft.count;
             draft.view.kv_heads = d->num_kv_heads;
-            for (const auto &kv : session.cache->draft) draft.view.layers[draft.view.count++] = kv;
+            for (const auto &kv : session.cache->draft) draft.add(kv);
         }
         return parts;
     }
@@ -94,7 +109,7 @@ class PrefixCache {
         bytes += logits_size;
         for (const auto &part : slices(session, n)) {
             if (!part.count || !part.view.count) continue;
-            const auto row = part.view.RowBytes();
+            const auto row = part.row_bytes();
             for (std::uint32_t pos = 0; pos < part.count;) {
                 const auto num = std::min<std::uint32_t>(part.count - pos, staging / row);
                 if (!num) throw std::logic_error("oversized Glimmer cache row");

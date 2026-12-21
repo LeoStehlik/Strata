@@ -128,7 +128,7 @@ static int start(const Options &o) {
     if (available_ram() < floor) throw std::runtime_error("free RAM below reserve after Glimmer load");
     std::cout << std::fixed << std::setprecision(3)
               << "INFO engine=strata-muse-glimmer arch=muse_glimmer backend=hip model=muse-glimmer-1.5-30b"
-              << " layers=52 vocab=202048 parallel=1 batch_slots=0 kv_dtype=f16 chunk=" << o.chunk
+              << " layers=52 vocab=202048 parallel=1 batch_slots=0 kv_dtype=int4_global_f16_window chunk=" << o.chunk
               << " drafter=" << (engine.has_drafter() ? "dflash2" : "none")
               << " images=" << bool(vision) << " weight_bytes=" << engine.WeightBytes()
 #ifdef STRATA_MUSE_A4_LAB

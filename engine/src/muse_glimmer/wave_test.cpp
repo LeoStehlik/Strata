@@ -57,7 +57,8 @@ struct Event {
 struct Case {
   unsigned rows, first, window, tiles;
 };
-constexpr unsigned heads = 2, segment = 256, max_rows = 2048, depth = 65536;
+constexpr unsigned heads = 2, max_rows = 2048, depth = 65536;
+constexpr KeySegments segment{256, 256, 0};
 constexpr std::size_t width = heads * kShare * kHeadDim;
 
 void bench(const AttentionArgs& a) {

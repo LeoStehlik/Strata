@@ -110,6 +110,14 @@ static void test_prefix() {
     append(a);
     const auto expected = s->logits;
     CHECK(cache.save(*s, a, {}));
+    // The tiny target has one packed global layer (320 bytes/token),
+    // three sliding layers (3 positions) and two draft layers (40).
+    const auto parked = a.size() * (320 + sizeof(std::int32_t)) + 3 * 3 * 1024 +
+                        2 * 40 * 4096 + expected.size() * sizeof(float);
+    CHECK(cache.bytes() == parked);
+    PrefixCache tight(engine, parked - 1, 1, 0, 0);
+    CHECK(!tight.save(*s, a, {}));
+    CHECK(!tight.bytes());
     CHECK(cache.restore(*s, b, {{1, 4}}) == 0);
     append(b);
     CHECK(cache.save(*s, b, {{1, 4}}));
@@ -125,6 +133,14 @@ static void test_prefix() {
     longer.insert(longer.end(), {7, 1, 3, 5});
     append(longer);
     const auto suffix_logits = s->logits;
+    // The restored result must also match a fresh device cache. Reading
+    // the same corrupt image twice could otherwise pass a restore test.
+    auto fresh = engine.NewSession();
+    std::swap(s, fresh);
+    append(a);
+    append(longer);
+    CHECK(s->logits == suffix_logits);
+    std::swap(s, fresh);
     CHECK(cache.restore(*s, longer, {}) == a.size());
     append(longer);
     CHECK(suffix_logits == s->logits);

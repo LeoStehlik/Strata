@@ -1,6 +1,9 @@
 --- a/hip/attend.hip.hpp
 +++ b/hip/attend.hip.hpp
-@@ -32,0 +33,10 @@
+@@ -30,6 +30,16 @@
+   float sum;
+   v8f values[kSlices];
+ };
 +
 +// Full-tile prefill owns all 32 lanes. The paired head fragment is always
 +// across the 16-lane boundary. A fixed cross-row permutation can exchange it
@@ -11,7 +14,12 @@
 +    return __builtin_amdgcn_permlanex16(0, x, 0x76543210, 0xfedcba98, false, false);
 +  return __shfl_xor(x, 16, 32);
 +}
-@@ -73,2 +83,13 @@
+
+ /// Attends positions [from, to) of KV head `kv` and those only; `q` is the
+ /// lane's query.
+@@ -71,6 +81,17 @@
+     for (std::uint32_t d = 0; d < kSlices; ++d)
+       score = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(Load(k + d * 16),
                                                           query[d], score);
 +    // Bring two of the eight independent value fragments into registers
 +    // while the query/key WMMA finishes. Delay the rest until after decay
@@ -25,7 +33,11 @@
 +        values[d] = Load(v + d * 16 * kKeyTile);
 +    }
      // Element l is the score of key 2 l + half for head `sub`.
-@@ -97,8 +118,16 @@
+     float top = st.top;
+     if constexpr (whole) {
+@@ -95,12 +116,20 @@
+         top = fmaxf(top, score[l]);
+       }
      }
 -    top = fmaxf(top, __shfl_xor(top, 16, 32));
 -    // Issue the independent value loads before forming the weights.
@@ -48,7 +60,11 @@
 +#pragma unroll
 +      for (unsigned d = early; d < kSlices; ++d)
          values[d] = Load(v + d * 16 * kKeyTile);
-@@ -111,4 +140,7 @@
+     }
+     const auto value_at = [&](unsigned d) {
+@@ -109,8 +138,11 @@
+       else
+         return Load(v + d * 16 * kKeyTile);
      };
 -    const float decay = __builtin_amdgcn_exp2f(st.top - top);
 -    st.top = top;
@@ -58,12 +74,19 @@
 +      return st.values[d] * decay;
 +    };
      _Float16 mine[8];
-@@ -121,3 +153,3 @@
+     float sum = 0.0F;
+ #pragma unroll
+@@ -119,19 +151,27 @@
+       sum += p;
+       mine[l] = static_cast<_Float16>(p);
      }
 -    sum += __shfl_xor(sum, 16, 32);
 +    sum += __int_as_float(AcrossHead<whole>(__float_as_int(sum)));
      st.sum = fmaf(st.sum, decay, sum);
-@@ -128,8 +160,16 @@
+     v16h weights;
+ #pragma unroll
+     for (std::uint32_t n = 0; n < 4; ++n) {
+       std::uint32_t own;
        __builtin_memcpy(&own, &mine[2 * n], 4);
 -      const auto other =
 -          static_cast<std::uint32_t>(__shfl_xor(static_cast<int>(own), 16, 32));
@@ -86,13 +109,23 @@
 +        words[1] = (even >> 16) | (odd & 0xFFFF0000U);
 +      }
        _Float16 four[4];
-@@ -145,3 +185,3 @@
+       __builtin_memcpy(four, words, 8);
+ #pragma unroll
+@@ -143,7 +183,7 @@
+ #pragma unroll
+       for (std::uint32_t d = 0; d < kSlices; ++d)
          st.values[d] = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(
 -            value_at(d), weights, st.values[d] * decay);
 +            value_at(d), weights, prior(d));
      } else {
-@@ -161,3 +201,3 @@
+       // Excluded values must not reach the matrix core: a zero weight times a
+       // negative value adds -0, which changes the last bit of its sums.
+@@ -159,7 +199,7 @@
+         const v16h kept = __builtin_bit_cast(
+             v16h, __builtin_bit_cast(v8u, value_at(d)) & keep);
          st.values[d] = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(
 -            kept, weights, st.values[d] * decay);
 +            kept, weights, prior(d));
        }
+     }
+   }

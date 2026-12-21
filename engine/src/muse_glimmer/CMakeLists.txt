@@ -28,10 +28,10 @@ function(muse_source name url sha)
     message(FATAL_ERROR "Unexpected hash for ${dst}. Expected ${sha}")
   endif()
 endfunction()
-set(muse_revision e20264e9bd7e83f6d5d21172192ebee177dca139)
+set(muse_revision e88cc56961804482520df82a85ec7bebe83a6dea)
 muse_source("muse-${muse_revision}.tar.gz"
   "https://codeload.github.com/franzmoca/muse-glimmer-gufo-extension/tar.gz/${muse_revision}"
-  297beef42eec8a62e4f809f9798dbd1f369e3b8354c6e07ac1da8320e781256d)
+  058b2c2f1cd01a3e6d04ec947b26d63e9b7390d945b77889a6bb5c4d47555dba)
 muse_source(json.hpp
   "https://raw.githubusercontent.com/nlohmann/json/v3.12.0/single_include/nlohmann/json.hpp"
   aaf127c04cb31c406e5b04a63f1ae89369fccde6d8fa7cdda1ed4f32dfc5de63)
@@ -53,8 +53,14 @@ endif()
 if(STRATA_MUSE_GFX1151_TAIL AND NOT STRATA_MUSE_GFX1151_PREFILL)
   message(FATAL_ERROR "STRATA_MUSE_GFX1151_TAIL requires STRATA_MUSE_GFX1151_PREFILL")
 endif()
+# Different partial boundaries change the summation order. Keep the 256-key
+# reduction used by our <= 262144-context workers unless explicitly requested.
+option(STRATA_MUSE_LONG_SEGMENTS "Use Gufo's longer global segments beyond 8192 tokens" OFF)
 if(STRATA_MUSE_GFX1151_PREFILL)
   set(prefill_patches gfx1151-prefill.patch)
+  if(NOT STRATA_MUSE_LONG_SEGMENTS)
+    list(APPEND prefill_patches gfx1151-segments.patch)
+  endif()
   if(STRATA_MUSE_GFX1151_TAIL)
     list(APPEND prefill_patches gfx1151-tail.patch)
   endif()
