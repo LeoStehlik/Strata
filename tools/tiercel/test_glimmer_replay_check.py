@@ -1,8 +1,11 @@
 """Offline checks for the cross-build Glimmer replay."""
+import contextlib
 import copy
+import io
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import glimmer_replay_check as replay
@@ -49,6 +52,16 @@ class ReplayTests(unittest.TestCase):
         trial["runs"][0]["sha256"] = "other"
         with self.assertRaises(RuntimeError):
             replay.compare(self.base, trial)
+
+    def test_budget_override_is_specific_to_pressure(self):
+        for suite, budget in (("source", "640"), ("pressure", "0"), ("pressure", "-1")):
+            args = ["replay", "--model", ".", "--exe", ".", "--suite", suite,
+                    "--pressure-mib", budget, "--out", "never-written.json"]
+            error = io.StringIO()
+            with (self.subTest(suite=suite, budget=budget), patch.object(sys, "argv", args),
+                  contextlib.redirect_stderr(error), self.assertRaises(SystemExit)):
+                replay.main()
+            self.assertIn("--pressure-mib needs", error.getvalue())
 
     def test_request_counters(self):
         w = Worker([], {"runs": []})

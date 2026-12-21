@@ -131,15 +131,18 @@ def main():
     cli.add_argument("--suite", choices=["source", "lookup", "branch", "pressure"], required=True)
     cli.add_argument("--size", type=int, default=65536, help="length of the source prompt")
     cli.add_argument("--context", type=int, choices=[131072, 262144], default=131072)
+    cli.add_argument("--pressure-mib", type=int, help="override the pressure suite cache budget (default 640 MiB)")
     cli.add_argument("--out", type=Path, required=True)
     cli.add_argument("--reference", type=Path, help="compare IDs against another run")
     args = cli.parse_args()
     if args.out.exists() or not 1024 <= args.size <= 98304:
         cli.error("choose a new output file and a source length of 1024..98304")
+    if args.pressure_mib is not None and (args.suite != "pressure" or args.pressure_mib <= 0):
+        cli.error("--pressure-mib needs the pressure suite and a positive budget")
     control = json.loads(args.reference.read_text()) if args.reference else None
     tok = g.tokenizer(args.model)
     template = ChatTemplate(args.model / "chat_template.jinja")
-    cache = 640 if args.suite == "pressure" else 2048
+    cache = (args.pressure_mib or 640) if args.suite == "pressure" else 2048
     cmd = [str(args.exe.resolve()), "--serve", "--model", str(args.model), "--ctx", str(args.context),
            "--conversation-cache-mib", str(cache), "--min-free-mib", "32768"]
     if args.draft:
@@ -154,6 +157,7 @@ def main():
             with Worker(cmd, report, stderr=log) as worker:
                 fields = dict(s.split("=", 1) for s in report["info"].split() if "=" in s)
                 report["profile"] = fields.get("experimental_a4", "native")
+                check(fields["conversation_cache_mib"] == str(cache), "cache budget ignored")
                 check(fields["drafter"] == ("dflash2" if args.draft else "none"), "unexpected draft model")
                 check(fields.get("prompt_lookup", "0") == str(int(args.prompt_lookup)), "lookup flag ignored")
                 exercise(args, worker, tok, template)
