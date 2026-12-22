@@ -1,4 +1,4 @@
-"""Offline gates for the two published gfx1151 profiles. No GPU or weights required."""
+"""Offline gates for the two Qwen gfx1151 profiles. No GPU or weights required."""
 import contextlib
 import hashlib
 import importlib.util
@@ -36,7 +36,7 @@ class Profiles(unittest.TestCase):
         for meta in (self.qwen, self.flash):
             self.assertEqual(meta["upstream"], "v0.2.34")
             self.assertEqual(meta["engine_version"], "0.1.84")
-            self.assertNotIn("revision", meta)
+            self.assertEqual(meta["revision"], "r2")
             for pin in ("engine_source", "control_source"):
                 self.assertRegex(meta[pin], "^[0-9a-f]{40}$")
             self.assertRegex(meta["binary_sha256"], "^[0-9a-f]{64}$")
@@ -99,6 +99,67 @@ class Profiles(unittest.TestCase):
                 binary.write_bytes(name.encode())
                 START.check_policy_binary(binary, {name: "1"})
 
+    def test_wave32_policy_and_t2_loader(self):
+        for meta, threshold in ((self.flash, "131072"), (self.qwen, "65536")):
+            is_flash = meta is self.flash
+            args = ["start.py", "--check", "--runtime", "rt", "--pack", "pack", "--native", "model"]
+            args += ["--adapter", "a", "--draft", "d"] if is_flash else ["--ple", "p", "--mtp", "mtp"]
+            env = meta["launch"]["env"]
+            self.assertEqual(env.get("STRATA_TOPK_MULTI_N"), "16" if is_flash else None)
+            self.assertEqual(env["STRATA_SELECT_LONG_AT"], threshold)
+            self.assertEqual(env["STRATA_SELECT_LONG"], "1")
+            self.assertEqual(env["STRATA_ATTN_V3"], "1")
+            if is_flash:
+                self.assertEqual(env["STRATA_LOOP_VHEAD_ORDER"], "tiled")
+                self.assertNotIn("STRATA_HALO_Q4_DOWN_EXACT", env)
+            else:
+                self.assertEqual(env["STRATA_HALO_Q4_DOWN_EXACT"], "1")
+                self.assertNotIn("STRATA_LOOP_VHEAD_ORDER", env)
+            wrong = ["--hc-down", "verify"] if is_flash else ["--loop-vhead-order", "asis"]
+            with mock.patch.object(sys, "argv", args + wrong), contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit):
+                    START.cli(meta)
+            for extra, expected in (([], ("1", "1")), (["--no-attn-v3"], ("1", "0")),
+                                    (["--no-select-long"], ("0", "1"))):
+                cfg = {"env": env.copy()}
+                with mock.patch.object(sys, "argv", args + extra):
+                    START.policy_settings(cfg, START.cli(meta))
+                self.assertEqual((cfg["env"]["STRATA_SELECT_LONG"], cfg["env"]["STRATA_ATTN_V3"]), expected)
+                groups = "16" if is_flash and expected[0] == "1" else None
+                self.assertEqual(cfg["env"].get("STRATA_TOPK_MULTI_N"), groups)
+                self.assertEqual(cfg["env"]["STRATA_SELECT_LONG_AT"], threshold)
+            if is_flash:
+                cfg = {"env": env.copy()}
+                with mock.patch.object(sys, "argv", args + ["--loop-vhead-order", "asis"]):
+                    START.policy_settings(cfg, START.cli(meta))
+                self.assertEqual(cfg["env"]["STRATA_LOOP_VHEAD_ORDER"], "asis")
+
+    def test_engine_markers_for_identical_version_rebuilds(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            binary = Path(tmp) / "strata"
+            for name, value, marker, hint in (
+                    ("STRATA_SELECT_LONG", "1", b"STRATA_SELECT_LONG_AT", "SELECT_LONG_AT"),
+                    ("STRATA_ATTN_V3", "1", b"STRATA_ATTN_V3", "ATTN_V3"),
+                    ("STRATA_TOPK_MULTI_N", "16", b"STRATA_TOPK_MULTI_N", "TOPK_MULTI_N"),
+                    ("STRATA_LOOP_VHEAD_ORDER", "tiled", b"gdn-vhead-tiled-v1", "corrected Flash-Next")):
+                binary.write_bytes(b"old engine")
+                with self.assertRaisesRegex(SystemExit, hint):
+                    START.check_policy_binary(binary, {name: value})
+                binary.write_bytes(marker)
+                START.check_policy_binary(binary, {name: value})
+            binary.write_bytes(b"old engine")
+            START.check_policy_binary(binary, {"STRATA_LOOP_VHEAD_ORDER": "asis"})
+            START.check_qwen4_binary(binary, {"STRATA_HALO_Q4_DOWN_EXACT": "0"})
+            with self.assertRaisesRegex(SystemExit, "exact HC down"):
+                START.check_qwen4_binary(binary, {"STRATA_HALO_Q4_DOWN_EXACT": "2"})
+
+    def test_down_mode_independent_of_injection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for mode, value in (("library", "0"), ("exact", "1"), ("verify", "2")):
+                _, env = self.cache_config(Path(tmp), "--hc-down", mode, "--hc-inject", "verify")
+                self.assertEqual(env["STRATA_HALO_Q4_DOWN_EXACT"], value)
+                self.assertEqual(env["STRATA_HALO_Q4_INJECT_EXACT"], "2")
+
     def test_qwen4(self):
         cfg = self.qwen["launch"]
         self.assertEqual(self.qwen["geometry"], "q4_lite")
@@ -148,7 +209,7 @@ class Profiles(unittest.TestCase):
                                "--pack", "packs/qwen", "--native", "model", "--ple", "ple", "--mtp", "mtp",
                                *options]):
             args = START.cli(self.qwen)
-        self.assertEqual(args.state_dir.name, "v0.2.34")
+        self.assertEqual(args.state_dir.name, "v0.2.34-r2")
         cfg = START.resolve(self.qwen["launch"], dict.fromkeys(
             ("pack", "native", "ple", "state", "mtp", "runtime"), "test"))
         START.qwen4_settings(cfg, args, state)
@@ -219,7 +280,7 @@ class Profiles(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "engine"
             env = self.cache_config(Path(tmp), "--persist-conversations")[1]
-            path.write_bytes(b"STRATA_HALO_Q4_INJECT_EXACT STRATA_HALO_Q4_ROUTE_PLAN")
+            path.write_bytes(b"STRATA_HALO_Q4_INJECT_EXACT STRATA_HALO_Q4_ROUTE_PLAN strata halo_down_check")
             with self.assertRaisesRegex(SystemExit, "fused routing"):
                 START.check_qwen4_binary(path, env)
             path.write_bytes(path.read_bytes() + b" gfx1151 wave32 fused 256x8 router enabled")

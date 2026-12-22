@@ -66,11 +66,17 @@ def cli(meta):
     p.add_argument("--runtime", type=Path, required=True, help="directory with the Halo ROCm libraries")
     p.add_argument("--pack", type=Path, required=True, help="iq_pack output directory")
     p.add_argument("--native", type=Path, required=True, help="Flash-Next shard 1" if flash else "split 40-layer GGUF")
+    p.add_argument("--select-long", action=argparse.BooleanOptionalAction, default=None,
+                   help="use multi-block QSA selection at the profile's long-context threshold")
+    p.add_argument("--attn-v3", action=argparse.BooleanOptionalAction, default=None,
+                   help="use the Wave32 INT8 KV attention kernel")
     p.add_argument("--gdsf", action=argparse.BooleanOptionalAction, default=None,
                    help="rank parked conversations by the work saved on reuse")
     p.add_argument("--short-prefix", action=argparse.BooleanOptionalAction, default=None,
                    help="checkpoint short repeated system and tool prefixes in eligible prompts")
     if flash:
+        p.add_argument("--loop-vhead-order", choices=("tiled", "asis"),
+                       help="tiled matches Flash-Next GDN. asis reproduces the older loader.")
         p.add_argument("--hybridspec", action=argparse.BooleanOptionalAction, default=None,
                        help="select the DFlash2 verify window from observed cost and acceptance")
         p.add_argument("--draft", type=Path, required=True, help="Strata tuned DFlash2 .pack")
@@ -80,6 +86,8 @@ def cli(meta):
         p.add_argument("--mtp", type=Path, required=True, help="native Qwen4 MTP directory")
         p.add_argument("--hc-inject", choices=("exact", "library", "verify"),
                        help="Qwen4 HC projection: guarded fast path (default), library, or compare every eligible call")
+        p.add_argument("--hc-down", choices=("exact", "library", "verify"),
+                       help="choose HC down for 1024, 4089 or 4096 rows, use the library, or check every eligible call")
         p.add_argument("--no-fused-router", action="store_true",
                        help="use the original Qwen4 expert router")
         p.add_argument("--conversation-cache-mib", type=int, metavar="MIB",
@@ -118,17 +126,30 @@ def agent_settings(cfg, a):
 
 def policy_settings(cfg, a):
     """The launcher clears inherited engine settings. Apply explicit options to this profile only."""
-    for name, setting in (("gdsf", "STRATA_CONV_CACHE_GDSF"),
+    if getattr(a, "loop_vhead_order", None):
+        cfg["env"]["STRATA_LOOP_VHEAD_ORDER"] = a.loop_vhead_order
+    for name, setting in (("select_long", "STRATA_SELECT_LONG"),
+                          ("attn_v3", "STRATA_ATTN_V3"),
+                          ("gdsf", "STRATA_CONV_CACHE_GDSF"),
                           ("short_prefix", "STRATA_CACHE_SHORT_PREFIX"),
                           ("hybridspec", "STRATA_HYBRIDSPEC")):
         selected = getattr(a, name, None)
         if selected is not None:
             cfg["env"][setting] = "1" if selected else "0"
+    if cfg["env"].get("STRATA_SELECT_LONG") == "0":
+        cfg["env"].pop("STRATA_TOPK_MULTI_N", None)
 
 
 def check_policy_binary(exe, env):
     with exe.open("rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as binary:
-        for name in ("STRATA_CONV_CACHE_GDSF", "STRATA_CACHE_SHORT_PREFIX", "STRATA_HYBRIDSPEC"):
+        if env.get("STRATA_LOOP_VHEAD_ORDER") == "tiled" and binary.find(b"gdn-vhead-tiled-v1") == -1:
+            raise SystemExit("This --exe lacks the corrected Flash-Next loop layout. Use the packaged engine.")
+        if env.get("STRATA_TOPK_MULTI_N") and binary.find(b"STRATA_TOPK_MULTI_N") == -1:
+            raise SystemExit("This --exe lacks STRATA_TOPK_MULTI_N. Use the packaged engine or --no-select-long.")
+        if env.get("STRATA_SELECT_LONG") == "1" and binary.find(b"STRATA_SELECT_LONG_AT") == -1:
+            raise SystemExit("This --exe lacks STRATA_SELECT_LONG_AT. Use the packaged engine or --no-select-long.")
+        for name in ("STRATA_CONV_CACHE_GDSF", "STRATA_CACHE_SHORT_PREFIX", "STRATA_HYBRIDSPEC",
+                     "STRATA_SELECT_LONG", "STRATA_ATTN_V3"):
             if env.get(name) == "1" and binary.find(name.encode()) == -1:
                 raise SystemExit(f"This --exe lacks {name}. Use the packaged engine or disable that option.")
 
@@ -142,8 +163,10 @@ def private_directory(path):
 
 def qwen4_settings(cfg, a, state):
     args, env = cfg["args"], cfg["env"]
-    if a.hc_inject:
-        env["STRATA_HALO_Q4_INJECT_EXACT"] = {"library": "0", "exact": "1", "verify": "2"}[a.hc_inject]
+    for setting, mode in (("STRATA_HALO_Q4_INJECT_EXACT", a.hc_inject),
+                          ("STRATA_HALO_Q4_DOWN_EXACT", a.hc_down)):
+        if mode is not None:
+            env[setting] = {"library": "0", "exact": "1", "verify": "2"}[mode]
     if a.no_fused_router:
         env["STRATA_HALO_Q4_ROUTE_PLAN"] = "0"
     if a.conversation_cache_mib is not None:
@@ -166,6 +189,7 @@ def check_qwen4_binary(exe, env):
     """The version and geometry alone cannot identify a compatible local rebuild."""
     checks = [
         ("STRATA_HALO_Q4_INJECT_EXACT", b"STRATA_HALO_Q4_INJECT_EXACT", "exact HC injection", "--hc-inject library"),
+        ("STRATA_HALO_Q4_DOWN_EXACT", b"strata halo_down_check", "exact HC down", "--hc-down library"),
         ("STRATA_HALO_Q4_ROUTE_PLAN", b"gfx1151 wave32 fused 256x8 router enabled", "fused routing", "--no-fused-router"),
         ("STRATA_HALO_Q4_DEFER_IDLE_SAVE", b"idle saves deferred to shutdown", "deferred saves", "omit --persist-conversations"),
     ]

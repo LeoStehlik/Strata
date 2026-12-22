@@ -13,7 +13,7 @@ flash=$(realpath -e "$2")
 mkdir "$3"
 out=$(cd "$3" && pwd)
 cd "$root"
-base=skeptikal-strata-v0.2.34-gfx1151
+base=skeptikal-strata-v0.2.34-gfx1151-r2
 python3 tools/settings_register.py --check
 work=$(mktemp -d)
 trap 'rm -r -- "$work"' EXIT
@@ -24,9 +24,12 @@ for name in qwen4-q8-bf16 flash-next-t2; do
     mkdir -p "$dir/bin"
     install -m 0644 "$src/$name.json" "$dir/BUILD.json"
     install -m 0755 "$src/start.py" "$dir/"
-    install -m 0644 docs/SKEPTIKAL_TECHIE.md "$dir/README.md"
+    # The source report verifies the archive hashes, so it lives outside
+    # the archives. Spell out source-only references for offline readers.
+    sed -E 's/\[([^]]+)\]\((MUSE_GLIMMER\.md|QWEN_R2\.md)(#[^)]+)?\)/\1 (`docs\/\2` in the source checkout)/g' \
+        docs/SKEPTIKAL_TECHIE.md >"$dir/README.md"
+    install -m 0644 docs/QWEN4_TIERCEL_CACHE.md "$dir/"
     if [[ $name == qwen4-q8-bf16 ]]; then
-        install -m 0644 docs/QWEN4_TIERCEL_CACHE.md "$dir/"
         mkdir -p "$dir/tools/tiercel"
         install -m 0644 tools/tiercel/{replay_cache,test_replay_cache}.py "$dir/tools/tiercel/"
     fi
