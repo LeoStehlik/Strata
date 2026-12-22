@@ -15,7 +15,7 @@ import tempfile
 
 from glimmer_a4_check import encode
 from glimmer_check import ChatTemplate, DATE, PROMPTS, ROOT, Worker, check, g, project_prompt
-from glimmer_prefill_check import SOURCE, source_prompt
+from glimmer_prefill_check import SOURCE, source_prompt, source_text
 
 
 def compare(control, trial):
@@ -61,6 +61,48 @@ def edit_prompt(name="calculate"):
             "other changes. Preserve all whitespace and comments, no markdown.\n" + src)
 
 
+# One synthetic long-context probe. The labels in the question are permuted
+# relative to the six records, and the query never repeats a value.
+STATIONS = (("Heron", "834127"), ("Kestrel", "935712"), ("Cormorant", "481926"),
+            ("Skylark", "172633"), ("Sparrow", "614573"), ("Raven", "259844"))
+QUERY = (3, 0, 5, 2, 4, 1)
+DEPTHS = (1, 20, 40, 60, 80, 98)
+
+
+def retrieval_prompt(size, direct, raw, filler):
+    marker = "MUSE_CODE_CHUNK_X372"
+    template = direct("Six observatory records are interleaved with unrelated source code. Read the records.\n"
+                      + marker + "\nEnd of file. Give the six station codes for "
+                      + ", ".join(STATIONS[i][0] for i in QUERY)
+                      + " in that exact order. Reply with the six numbers on one line separated by spaces. "
+                      "Do not include names or explanations.")
+    key = raw(marker)
+    index = next(i for i in range(len(template)) if template[i:i+len(key)] == key)
+    ids = template[:index]
+    cursor = 0
+    for percent, (name, value) in zip(DEPTHS, STATIONS):
+        count = size * percent // 100 - len(ids)
+        check(count >= 0, "records overlap the template")
+        ids.extend(filler[cursor:cursor + count])
+        cursor += count
+        check(len(ids) == size * percent // 100, "short retrieval filler")
+        ids.extend(raw(f"\n// OBSERVATORY RECORD. Station {name} has code {value}. End record.\n"))
+    suffix = template[index+len(key):]
+    count = size - len(ids) - len(suffix)
+    check(count >= 0, "insufficient space for the question")
+    ids.extend(filler[cursor:cursor + count])
+    ids.extend(suffix)
+    check(len(ids) == size, "unexpected size for retrieval prompt")
+    return ids
+
+
+def retrieval_score(answer):
+    fields = answer.strip().split()
+    if len(fields) != len(QUERY) or not all(re.fullmatch(r"[0-9]{6}", s) for s in fields):
+        return 0
+    return sum(field == STATIONS[i][1] for field, i in zip(fields, QUERY))
+
+
 def exercise(args, worker, tok, template):
     def direct(prompt):
         return encode(tok, template, prompt)
@@ -79,6 +121,20 @@ def exercise(args, worker, tok, template):
                 check(not row["offered"], "dflash2=0 allowed speculation")
         return out
 
+    if args.suite == "retrieval":
+        def raw(text):
+            return tok.encode(text, parse_special=False)
+
+        filler = raw(source_text(ROOT, min_chars=6 * args.size, folders=("engine/src",)))
+        ids = retrieval_prompt(args.size, direct, raw, filler)
+        go("warm", direct("Say yes."), 4, cached=None)
+        result = go("cold", ids, 96)
+        grade = retrieval_score(tok.decode([i for i in result if i not in g.STOP]))
+        worker.report["retrieval"] = {"correct": grade, "total": len(QUERY), "depth_percent": list(DEPTHS)}
+        go("displace", direct("What is 4+2?"), 4, cached=None)
+        check(go("return", ids, 96, cached=len(ids)) == result, "retrieval replay changed")
+        check(grade == len(QUERY), f"retrieved {grade}/{len(QUERY)} station codes in order")
+        return
     if args.suite == "pressure":
         # At 640 MiB the two representations straddle the third snapshot.
         codes = ("ORANGE", "PURPLE", "YELLOW")
@@ -114,6 +170,13 @@ def exercise(args, worker, tok, template):
 
         ids = source_prompt(ROOT, args.size, direct, raw)
         go("warm", direct("Say yes."), 4, cached=None)
+        if args.suite == "source-series":
+            # Use a fixed short answer so a long decode cannot set the clock
+            # or thermal conditions for the next measurement.
+            first = go("read-0", ids, 16, cached=None)
+            for i in range(1, 6):
+                check(go(f"read-{i}", ids, 16, cached=None) == first, "repeated cold output changed")
+            return
         cold = go("cold", ids, 128)
         check(go("repeat", ids, 128, cached=len(ids)) == cold, "replay output changed")
         go("displace", direct("What is 4+2?"), 4, cached=None)
@@ -128,15 +191,18 @@ def main():
     cli.add_argument("--model", type=Path, required=True)
     cli.add_argument("--draft", type=Path)
     cli.add_argument("--prompt-lookup", action="store_true")
-    cli.add_argument("--suite", choices=["source", "lookup", "branch", "pressure"], required=True)
-    cli.add_argument("--size", type=int, default=65536, help="length of the source prompt")
+    cli.add_argument("--suite", choices=["source", "source-series", "lookup", "branch", "pressure", "retrieval"], required=True)
+    cli.add_argument("--size", type=int, default=65536, help="length of the source or retrieval prompt")
     cli.add_argument("--context", type=int, choices=[131072, 262144], default=131072)
     cli.add_argument("--pressure-mib", type=int, help="override the pressure suite cache budget (default 640 MiB)")
     cli.add_argument("--out", type=Path, required=True)
     cli.add_argument("--reference", type=Path, help="compare IDs against another run")
     args = cli.parse_args()
-    if args.out.exists() or not 1024 <= args.size <= 98304:
-        cli.error("choose a new output file and a source length of 1024..98304")
+    lo, hi = (32768, args.context - 128) if args.suite == "retrieval" else (1024, 98304)
+    if args.out.exists() or not lo <= args.size <= hi:
+        cli.error(f"choose a new output file and a prompt length of {lo}..{hi}")
+    if args.prompt_lookup and args.suite in ("retrieval", "source-series"):
+        cli.error("this control runs without prompt lookup")
     if args.pressure_mib is not None and (args.suite != "pressure" or args.pressure_mib <= 0):
         cli.error("--pressure-mib needs the pressure suite and a positive budget")
     control = json.loads(args.reference.read_text()) if args.reference else None

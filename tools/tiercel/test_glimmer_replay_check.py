@@ -20,6 +20,24 @@ class ReplayTests(unittest.TestCase):
         self.base = dict(passed=True, suite="source", date_in_template="date", source="fixture",
                          profile="all", context=131072, runs=[row], binary_sha256="A")
 
+    def test_six_station_records(self):
+        size = 260656
+        encode = lambda x: list(x.encode("ascii"))
+        prompt = replay.retrieval_prompt(size, encode, encode, [32] * size)
+        self.assertEqual(len(prompt), size)
+        text = bytes(prompt).decode()
+        for depth, (name, code) in zip(replay.DEPTHS, replay.STATIONS):
+            self.assertTrue(text[size * depth // 100:].startswith(
+                f"\n// OBSERVATORY RECORD. Station {name} has code {code}."))
+            self.assertEqual(text.count(code), 1)
+        with self.assertRaises(RuntimeError):
+            replay.retrieval_prompt(size, encode, encode, [32] * (size // 2))
+        good = "172633 834127 259844 481926 614573 935712"
+        self.assertEqual(replay.retrieval_score(good), 6)
+        self.assertEqual(replay.retrieval_score(good.replace("259844", "000000")), 5)
+        self.assertEqual(replay.retrieval_score(good + " 123456"), 0)
+        self.assertEqual(replay.retrieval_score(" ".join(reversed(good.split()))), 0)
+
     def test_comparison(self):
         trial = dict(self.base, binary_sha256="B")
         self.assertEqual(replay.compare(self.base, trial), 20)

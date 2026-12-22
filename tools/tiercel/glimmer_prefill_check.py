@@ -15,13 +15,14 @@ SIZES = {"start": 8192, "code-32k": 32768, "code-64k": 65536}
 WIDTHS = (16, 17, 31, 32, 33, 42, 63, 64, 65, 82, 127, 128, 129, 256)
 
 
-def source_text(repo, *, min_chars=360000):
+def source_text(repo, *, min_chars=360000,
+                folders=("engine/src/muse_glimmer", "engine/include/strata/core", "engine/src/prefill")):
     """Use a fixed source revision so changes to the checkout cannot change the measured input."""
     def git(*args):
         return subprocess.check_output(["git", *args], cwd=repo).decode("utf-8")
 
     parts = []
-    for folder in ("engine/src/muse_glimmer", "engine/include/strata/core", "engine/src/prefill"):
+    for folder in folders:
         for name in git("ls-tree", "-r", "--name-only", SOURCE, "--", folder).splitlines():
             if name.endswith((".cpp", ".hpp", ".c", ".h")):
                 parts.append("\nFile " + name + "\n" + git("show", SOURCE + ":" + name))
