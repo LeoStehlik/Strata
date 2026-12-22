@@ -16,7 +16,7 @@
 //           with junk before every call (the contract says no initial value) and must have been written (the new
 //           kernels ran; a forwarded call would leave it untouched).
 //
-//   qsa_select_long_parity [--device N]     exit 0: all cases identical; 77: no GPU or a build without the kernels
+//   qsa_select_long_parity [--device N] [--bench]     exit 0: all cases identical; 77: no GPU or a build without the kernels
 #include "strata/kernels/qsa.hpp"
 #include "strata/kernels/qsa_select.hpp"
 
@@ -107,7 +107,8 @@ void check_scores(const k::QsaShapes& s, int nq, int64_t n_bid0, std::mt19937& r
     for (void* p : {(void*) dp, (void*) dd, (void*) dq, (void*) dst, (void*) a, (void*) b}) cudaFree(p);
 }
 
-void check_topk(const k::QsaShapes& s, int nq, int64_t ctx, int mode, int64_t max_blocks, std::mt19937& rng, bool& multi_ran) {
+void check_topk(const k::QsaShapes& s, int nq, int64_t ctx, int mode, int64_t max_blocks, std::mt19937& rng,
+                bool& multi_ran, bool bench = false) {
     const int64_t cap = k::qsa_selection_width(k::kTopkMaxCells, s);
     const std::vector<int32_t> steps = make_steps(nq, ctx - nq, s);
     std::vector<float> sc((size_t) (nq * max_blocks), -999.0f);
@@ -152,6 +153,37 @@ void check_topk(const k::QsaShapes& s, int nq, int64_t ctx, int mode, int64_t ma
             ok = false;
         }
     }
+    if (bench && !touched) {
+        std::printf("FAIL: no multi-CTA top-k at nq %d ctx %lld\n", nq, (long long) ctx);
+        ok = false;
+    }
+    if (bench && ok) {
+        // Same input and capacity for both implementations. Alternate
+        // which one goes first and record individual event samples.
+        auto call = [&](bool multi) {
+            if (multi) k::qsa_block_topk_long(ds, dst, nq, max_blocks, cap, s, ib, nullptr, -1, scratch);
+            else k::qsa_block_topk(ds, dst, nq, max_blocks, cap, s, ia, nullptr);
+        };
+        cudaEvent_t start, stop;
+        ck(cudaEventCreate(&start), "create start");
+        ck(cudaEventCreate(&stop), "create stop");
+        for (int i = 0; i < 8; ++i) call(i % 2);
+        constexpr int repeats = 20;
+        for (int trial = 0; trial < 10; ++trial) {
+            for (int arm = 0; arm < 2; ++arm) {
+                const int multi = (trial + arm) % 2;
+                ck(cudaEventRecord(start, nullptr), "start");
+                for (int i = 0; i < repeats; ++i) call(multi);
+                ck(cudaEventRecord(stop, nullptr), "stop");
+                ck(cudaEventSynchronize(stop), "sync");
+                float ms = 0;
+                ck(cudaEventElapsedTime(&ms, start, stop), "elapsed");
+                std::printf("usec %d %lld %d %d %.5f\n", nq, (long long) ctx, trial, multi, ms * 1000.0 / repeats);
+            }
+        }
+        ck(cudaEventDestroy(start), "destroy start");
+        ck(cudaEventDestroy(stop), "destroy stop");
+    }
     ++g_cases;
     if (!ok) ++g_failed;
     for (void* p : {(void*) ds, (void*) dst, (void*) ia, (void*) ib, (void*) scratch}) cudaFree(p);
@@ -160,10 +192,12 @@ void check_topk(const k::QsaShapes& s, int nq, int64_t ctx, int mode, int64_t ma
 
 int main(int argc, char** argv) {
     int device = 0;
+    bool bench = false;
     for (int i = 1; i < argc; ++i) {
-        if (std::strcmp(argv[i], "--device") == 0 && i + 1 < argc) device = std::atoi(argv[++i]);
+        if (std::strcmp(argv[i], "--bench") == 0) bench = true;
+        else if (std::strcmp(argv[i], "--device") == 0 && i + 1 < argc) device = std::atoi(argv[++i]);
         else {
-            std::fprintf(stderr, "usage: qsa_select_long_parity [--device N]\n");
+            std::fprintf(stderr, "usage: qsa_select_long_parity [--device N] [--bench]\n");
             return 2;
         }
     }
@@ -212,6 +246,13 @@ int main(int argc, char** argv) {
                 check_topk(s, nq, ctx, mode, max_blocks, rng, multi_ran);
     // a smaller capacity than the context asks for (max_blocks only bounds the row stride)
     for (int nq : {1, 4}) check_topk(s, nq, 40000, 0, 40000 / s.idx_block + 2, rng, multi_ran);
+    if (bench && !g_failed && multi_ran) {
+        std::mt19937 bench_rng(20261026u);
+        const int64_t capacity = 262144 / s.idx_block + 2;
+        for (int nq : {1, 4, 8})
+            for (int64_t ctx : {32768, 65536, 131072, 196608, 262144})
+                check_topk(s, nq, ctx, 0, capacity, bench_rng, multi_ran, true);
+    }
     if (!multi_ran) {
         std::printf("FAIL: the multi-CTA top-k never wrote its scratch: the new kernels did not run\n");
         ++g_failed;

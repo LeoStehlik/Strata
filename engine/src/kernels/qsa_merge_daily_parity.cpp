@@ -23,6 +23,7 @@
 // (a chunk past the width, say) would differ from the other one or produce a NaN.  ~260 MB of VRAM.
 //
 //   qsa_merge_daily_parity [--device N]           the sweep; exit 0 when every case is bit-identical (77: no GPU)
+//   --int8-windows --bench instead times the production INT8 batch dispatch with 1, 2, 4 and 8 queries.
 //   qsa_merge_daily_parity [--device N] --bench   plus each merge's time per call at target/drafter caps2051/32768
 #include "strata/kernels/kv_q4.hpp"
 #include "strata/kernels/kv_q8.hpp"
@@ -285,6 +286,48 @@ struct Harness {
     }
 };
 
+// Compare separate processes with STRATA_ATTN_V3=0 and 1. Unlike the
+// merge-only bench below, this includes the chunk kernel and the merge.
+bool bench_int8_windows(Harness& hx, std::mt19937& rng) {
+    cudaEvent_t start, stop;
+    ck(cudaEventCreate(&start), "create start");
+    ck(cudaEventCreate(&stop), "create stop");
+    bool ok = true;
+    for (int nq : {1, 2, 4, 8}) {
+        for (int width : {600, 2051}) {
+            Case c;
+            c.fmt = kFmtInt8;
+            c.cap = 2051;
+            c.n_q = nq;
+            c.widths.assign(nq, width);
+            hx.prepare(c, rng);
+            long long nonzero = 0;
+            if (!hx.check(c, nonzero) || !nonzero) {
+                ok = false;
+                continue;
+            }
+            auto call = [&] {
+                k::qsa_decode_attn_batch(hx.q, hx.pools.view(c.fmt, hx.table), hx.ids, hx.steps, c.cap, hx.s,
+                                         hx.scratch, hx.attn_new, c.n_q, nullptr);
+            };
+            for (int i = 0; i < 20; ++i) call();
+            constexpr int repeats = 40;
+            for (int trial = 0; trial < 10; ++trial) {
+                ck(cudaEventRecord(start, nullptr), "start");
+                for (int i = 0; i < repeats; ++i) call();
+                ck(cudaEventRecord(stop, nullptr), "stop");
+                ck(cudaEventSynchronize(stop), "sync");
+                float ms = 0;
+                ck(cudaEventElapsedTime(&ms, start, stop), "elapsed");
+                std::printf("usec %d %d %d %.5f\n", nq, width, trial, ms * 1000.0 / repeats);
+            }
+        }
+    }
+    ck(cudaEventDestroy(start), "destroy start");
+    ck(cudaEventDestroy(stop), "destroy stop");
+    return ok;
+}
+
 void bench(Harness& hx, std::mt19937& rng) {
     std::printf("\n--bench: CUDA events over 200 calls per arm, each arm warmed outside timing, same buffers.\n"
                 "chunks BAB: B1(Daily chunk) -> A(upstream chunk) -> B2(Daily chunk); merges on hot partials:\n"
@@ -416,6 +459,9 @@ int main(int argc, char** argv) {
     }
     std::printf("qsa_merge_daily_parity: %lld cases, %lld differ, %lld nonzero output values in all -> %s\n", cases, failed,
                 nonzero_total, failed == 0 && nonzero_total > 0 ? "PASS" : "FAIL");
-    if (do_bench) bench(hx, rng);
+    if (do_bench && !failed && nonzero_total > 0) {
+        if (int8_windows) return bench_int8_windows(hx, rng) ? 0 : 1;
+        bench(hx, rng);
+    }
     return failed == 0 && nonzero_total > 0 ? 0 : 1;
 }
