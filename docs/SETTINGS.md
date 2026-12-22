@@ -10,7 +10,7 @@ debugging and are kept in `terminal/data/settings-register.json`.
 A number or a word is set like any environment variable, for example `STRATA_KVA=1`. In the Terminal, `strata launch --set NAME=value`
 puts it in the model's run configuration.
 
-## Switches you can turn on (734)
+## Switches you can turn on (735)
 
 Off unless you set them. The last column says where each one is described.
 
@@ -138,6 +138,7 @@ Off unless you set them. The last column says where each one is described.
 | `STRATA_GR_V70` | number | NVIDIA and AMD | [NVIDIA_V100.md](NVIDIA_V100.md) |
 | `STRATA_HALO_Q4` | on / off | NVIDIA and AMD | [QWEN4_35B.md](QWEN4_35B.md) |
 | `STRATA_HALO_Q4_DEFER_IDLE_SAVE` | on / off | AMD | [QWEN4_TIERCEL_CACHE.md](QWEN4_TIERCEL_CACHE.md) |
+| `STRATA_HALO_Q4_DOWN_EXACT` | number | AMD | [SKEPTIKAL_TECHIE.md](SKEPTIKAL_TECHIE.md) |
 | `STRATA_HALO_Q4_EXACT` | text | NVIDIA and AMD | [QWEN4_35B.md](QWEN4_35B.md) |
 | `STRATA_HALO_Q4_INJECT_EXACT` | number | AMD | [SKEPTIKAL_TECHIE.md](SKEPTIKAL_TECHIE.md) |
 | `STRATA_HALO_Q4_MTP_VOCAB` | on / off | NVIDIA and AMD | - |
@@ -671,8 +672,8 @@ Off unless you set them. The last column says where each one is described.
 | `STRATA_SCORES_HALVE` | number | NVIDIA and AMD | [DETAILS.md](DETAILS.md), [NVIDIA_V100.md](NVIDIA_V100.md) |
 | `STRATA_SCORES_THREAD_TRACE` | text | AMD | [AMD_HIP.md](AMD_HIP.md), [README.md](bench-results/2026-10-11-gfx1100-qsa-scores/README.md) |
 | `STRATA_SELECT_F16` | on / off | NVIDIA and AMD | [DETAILS.md](DETAILS.md) |
-| `STRATA_SELECT_LONG` | on / off | NVIDIA and AMD | [DETAILS.md](DETAILS.md), [NVIDIA_V100.md](NVIDIA_V100.md), [OLDER_GPUS.md](OLDER_GPUS.md) |
-| `STRATA_SELECT_LONG_AT` | number | NVIDIA and AMD | [OLDER_GPUS.md](OLDER_GPUS.md) |
+| `STRATA_SELECT_LONG` | on / off | NVIDIA and AMD | [release-notes-0.2.7.md](release-notes-0.2.7.md), [DETAILS.md](DETAILS.md), [NVIDIA_V100.md](NVIDIA_V100.md) |
+| `STRATA_SELECT_LONG_AT` | number | NVIDIA and AMD | [SKEPTIKAL_TECHIE.md](SKEPTIKAL_TECHIE.md), [OLDER_GPUS.md](OLDER_GPUS.md) |
 | `STRATA_SELECT_SIMT` | on / off | NVIDIA and AMD | [AMD_HIP.md](AMD_HIP.md), [DETAILS.md](DETAILS.md), [OLDER_GPUS.md](OLDER_GPUS.md) |
 | `STRATA_SELECT_TC_V2` | on / off | NVIDIA and AMD | [DETAILS.md](DETAILS.md) |
 | `STRATA_SELECT_TWO_PASS_CHECK` | on / off | NVIDIA and AMD | [DETAILS.md](DETAILS.md) |
@@ -751,7 +752,7 @@ Off unless you set them. The last column says where each one is described.
 | `STRATA_WATCHDOG_S` | text | NVIDIA and AMD, Intel Arc | [DETAILS.md](DETAILS.md) |
 | `STRATA_WDDM_BUDGET` | number | AMD, Intel Arc | [AMD_HIP.md](AMD_HIP.md) |
 
-## Switches that go back to earlier behaviour (282)
+## Switches that go back to earlier behaviour (283)
 
 These behaviours are on by default. Setting the switch returns the earlier behaviour; the notes in the register say which
 version made it the default.
@@ -759,7 +760,7 @@ version made it the default.
 | Setting | Value | Applies to | Named in the engine since | Described in |
 |---|---|---|---|---|
 | `STRATA_ADAPT_SIGNAL` | on / off | NVIDIA and AMD | v0.2.16 | [DETAILS.md](DETAILS.md) |
-| `STRATA_ATTN_V3` | on / off | NVIDIA and AMD | v0.2.16 | [DETAILS.md](DETAILS.md) |
+| `STRATA_ATTN_V3` | on / off | NVIDIA and AMD | v0.2.16 | [DETAILS.md](DETAILS.md), [SKEPTIKAL_TECHIE.md](SKEPTIKAL_TECHIE.md) |
 | `STRATA_BATCH_GROUPS_AUTO` | number | Intel Arc | v0.2.16 | - |
 | `STRATA_BATCH_GROUPS_NV_SERIAL` | text | NVIDIA and AMD | v0.2.16 | [BATCHING.md](BATCHING.md), [release-notes-0.2.1.md](release-notes-0.2.1.md), [release-notes-0.2.7.md](release-notes-0.2.7.md) |
 | `STRATA_BATCH_MTP_SERIAL` | on / off | NVIDIA and AMD | v0.2.16 | [BATCHING.md](BATCHING.md) |
@@ -902,6 +903,7 @@ version made it the default.
 | `STRATA_L32_TIER_GROUPED_OFF` | on / off | NVIDIA and AMD | v0.2.25 | - |
 | `STRATA_L32_W2_PACK` | number | NVIDIA and AMD | v0.2.25 | - |
 | `STRATA_LOOKUP_MAX_T` | on / off | NVIDIA and AMD | v0.2.16 | [DETAILS.md](DETAILS.md) |
+| `STRATA_LOOP_VHEAD_ORDER` | text | NVIDIA and AMD | - | [SKEPTIKAL_TECHIE.md](SKEPTIKAL_TECHIE.md) |
 | `STRATA_MEM_CREDIT_INACTIVE` | text | NVIDIA and AMD | v0.2.16 | - |
 | `STRATA_METAL_ARENA_FROM_AVAIL` | number | Mac | v0.2.28 | - |
 | `STRATA_METAL_LDB` | on / off | Mac | v0.2.16 | - |

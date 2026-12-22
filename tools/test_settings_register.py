@@ -93,13 +93,17 @@ class SettingsRegister(unittest.TestCase):
         self.assertEqual(found["STRATA_KQP_B70"]["status"], "rollback")                     # X5: the Control's default is on (Windows, kqp_fix packages); =0 turns it off
         self.assertEqual(found["STRATA_KQP_B70_EXACT"]["status"], "opt-in")
 
-    def test_halo_injection_mode(self):
+    def test_skeptikal_projection_modes(self):
         reads, _ = sr.scan_engine()
-        name = "STRATA_HALO_Q4_INJECT_EXACT"
+        for name in ("STRATA_HALO_Q4_INJECT_EXACT", "STRATA_HALO_Q4_DOWN_EXACT"):
+            entry = next(e for e in self.entries if e["name"] == name)
+            self.assertEqual(sr._merge_parse(reads[name]), ("int", None, "0"))
+            self.assertEqual({site["backend"] for site in reads[name]}, {"hip"})
+            self.assertEqual((entry["parse"], entry["code_default"], entry["backends"]), ("int", "0", ["hip"]))
+        name = "STRATA_LOOP_VHEAD_ORDER"
         entry = next(e for e in self.entries if e["name"] == name)
-        self.assertEqual(sr._merge_parse(reads[name]), ("int", None, "0"))
-        self.assertEqual({site["backend"] for site in reads[name]}, {"hip"})
-        self.assertEqual((entry["parse"], entry["code_default"], entry["backends"]), ("int", "0", ["hip"]))
+        self.assertEqual(sr._merge_parse(reads[name]), ("string", None, "tiled"))
+        self.assertEqual((entry["parse"], entry["code_default"]), ("string", "tiled"))
 
     def test_green_context_numbers(self):
         reads, _ = sr.scan_engine()

@@ -208,7 +208,7 @@ def _pp_states(lines):
 def _backend_of(path: str, flavours: set[str]) -> list[str]:
     p = path
     # This include inherits the HIP-only Strix Halo guard from gemm.cu.
-    if p == "engine/src/prefill/halo_inject.inc":
+    if p in ("engine/src/prefill/halo_inject.inc", "engine/src/prefill/halo_down.inc"):
         return ["hip"]
     if p.startswith("engine/sycl/src") or "/sycl/" in p:   # the Inkling 2 Mini and Hy4-Flash SYCL engines live under engine/src/<model>/sycl/
         return ["sycl"]
@@ -255,7 +255,9 @@ def _analyze(lines, i, name, fn, col):
     # arguments of a helper that takes a default: env_int("X", 5)
     argm = re.match(r'[^"]*"' + re.escape(name) + r'"\s*,\s*([^),;]+(?:\([^)]*\))?[^),;]*)\)', first)
     # The kernel compares literal strings to select library, guarded or continuous verification.
-    if name == "STRATA_HALO_Q4_INJECT_EXACT" and short == "getenv":
+    if name == "STRATA_LOOP_VHEAD_ORDER" and short == "getenv":
+        return "string", None, "tiled"
+    if name in ("STRATA_HALO_Q4_INJECT_EXACT", "STRATA_HALO_Q4_DOWN_EXACT") and short == "getenv":
         return "int", None, "0"
     if short in ARCH_FNS:
         if short == "q4_arch_int":   # q4_arch_int("X", default_val, arch_val[, lossy])
@@ -667,7 +669,7 @@ def _merge_parse(sites):
         kind = collections.Counter(kinds).most_common(1)[0][0]
     states = [s["default_state"] for s in sites if s["default_state"]]
     dstate = collections.Counter(states).most_common(1)[0][0] if states else None
-    dflts = [s["code_default"] for s in sites if s["code_default"] and s["parse"] in ("int", "float")]
+    dflts = [s["code_default"] for s in sites if s["code_default"] and s["parse"] in ("int", "float", "string")]
     dflt = collections.Counter(dflts).most_common(1)[0][0] if dflts else None
     return kind, dstate, dflt
 
