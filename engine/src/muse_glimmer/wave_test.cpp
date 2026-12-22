@@ -56,6 +56,11 @@ struct Event {
 };
 struct Case {
   unsigned rows, first, window, tiles;
+#if defined(STRATA_MUSE_CHECK_STAGE)
+  // 0 uses the normal workspace. 1 provides exactly enough. 2 withdraws
+  // a single float to force the original packed implementation.
+  unsigned budget = 0;
+#endif
 };
 constexpr unsigned heads = 2, max_rows = 2048, depth = 262144;
 constexpr KeySegments segment{256, 256, 0};
@@ -85,7 +90,7 @@ int run(bool timing) {
   Device<std::uint16_t> q(max_rows * width), k(size), v(size);
   Device<float> gate(max_rows * width), out(max_rows * width);
   const auto partials = AttentionPartialFloats(heads, depth, segment);
-  Device<float> scratch(partials);
+  Device<float> scratch(partials + 16);
   std::mt19937 rng(375);
   auto sample = [&](float mag) {
     return (static_cast<int>(rng() % 65535) - 32767) * mag / 32767;
@@ -126,15 +131,40 @@ int run(bool timing) {
       a.cache.k_meta = km.p;
       a.cache.v_meta = vm.p;
     }
+#if defined(STRATA_MUSE_CHECK_STAGE)
+    constexpr auto marker = 0xCCCCCCCCu;
+    const auto tiles = (c.first + c.rows + kKeyTile - 1) / kKeyTile;
+    const auto need = std::size_t{tiles} * kKeyTile * kHeadDim * heads;
+    a.partial_floats = c.budget == 0 ? partials : need - (c.budget == 2);
+    const bool stage = packed && !c.window && c.rows >= 1024 &&
+                       tiles <= c.tiles && c.budget != 2;
+    if (StagedKvTiles(a) != (stage ? tiles : 0u))
+      throw std::runtime_error("incorrect KV staging eligibility");
+#endif
     check(hipMemset(out.p, 0xCE, n * sizeof(float)));
     // A missing write must not inherit the other kernel's partial results.
     check(hipMemset(scratch.p, 0xFF, partials * sizeof(float)));
     ReferenceAttention(a, nullptr);
     auto want = out.read(n);
     check(hipMemset(out.p, 0x55, n * sizeof(float)));
-    check(hipMemset(scratch.p, 0xCC, partials * sizeof(float)));
+    check(hipMemset(scratch.p, 0xCC, (partials + 16) * sizeof(float)));
     Attention(a, nullptr);
     auto got = out.read(n);
+#if defined(STRATA_MUSE_CHECK_STAGE)
+    if (packed && c.rows > kMaxGemvRows) {
+      // Check both the actual dispatch and the first words beyond its
+      // write range. The packed fallback must leave scratch untouched.
+      const auto untouched = [&](std::size_t offset) {
+        std::array<unsigned, 16> words;
+        check(hipMemcpy(words.data(), scratch.p + offset, sizeof(words),
+                        hipMemcpyDeviceToHost));
+        return std::all_of(words.begin(), words.end(),
+                           [](unsigned x) { return x == marker; });
+      };
+      if (untouched(0) == stage || !untouched(stage ? need : a.partial_floats))
+        throw std::runtime_error("unexpected staging write extent");
+    }
+#endif
     for (std::size_t j = 0; j < n; ++j) {
       if (!std::isfinite(want[j]) ||
           std::memcmp(&got[j], &want[j], sizeof(float))) {
@@ -163,6 +193,41 @@ int run(bool timing) {
                   Case{max_rows, 6144, 0, full}, Case{max_rows, 32768, 0, full},
                   Case{max_rows, depth - max_rows, 0, full}})
     compare(c);
+#if defined(STRATA_MUSE_CHECK_STAGE)
+  // Exercise an exact fit, one word short, an unaligned final key,
+  // a ring crossing and a short window. Use the same packed codes.
+  {
+    AttentionArgs a{};
+    a.rows = 2048;
+    a.kv_heads = heads;
+    a.cache = {k.p, v.p, full, km.p, vm.p, true};
+    a.partials = scratch.p;
+    a.partial_floats = partials;
+    if (StagedKvTiles(a) != 128) throw std::runtime_error("staging disabled");
+    const auto reject = [&](auto change) {
+      auto x = a;
+      change(x);
+      if (StagedKvTiles(x)) throw std::runtime_error("invalid KV scratch accepted");
+    };
+    reject([](auto& x) { x.partials = nullptr; });
+    reject([](auto& x) { ++x.partials; });
+    reject([](auto& x) { x.partial_floats = 0; });
+    reject([](auto& x) { x.cache.k_meta = nullptr; });
+    reject([](auto& x) { x.cache.v_meta = nullptr; });
+    reject([](auto& x) { x.kv_heads = 1; });
+    reject([](auto& x) { x.rows = 2049; });
+    reject([](auto& x) { x.first_position = depth - x.rows + 1; });
+    reject([](auto& x) { x.first_position = UINT32_MAX; });
+  }
+  for (const auto& c : std::array{
+           Case{1025, 37, 0, full, 1}, Case{1025, 37, 0, full, 2},
+           Case{1024, 1501, 0, 100}, Case{1024, 1501, 512, full},
+           Case{1023, 0, 0, full}, Case{1024, 0, 0, full},
+           Case{1025, 37, 0, full}, Case{1792, 0, 0, full},
+           Case{2048, 6144, 0, full}, Case{2048, 63488, 0, full},
+           Case{2048, depth - 2048, 0, full}})
+    compare(c, true);
+#endif
   // Decode and speculative verification. Include empty partials, wrapped
   // rings and both sides of the short-batch dispatch threshold.
   for (unsigned rows = 1; rows <= 16; ++rows) {
@@ -180,6 +245,9 @@ int run(bool timing) {
       compare({rows, start, 0, full}, true);
   // Tied scores force unit decay, with both signs of zero in the values.
   q.write(std::vector<std::uint16_t>(63 * width, 0));
+#if defined(STRATA_MUSE_CHECK_STAGE)
+  compare({1024, 15, 0, full}, true);
+#endif
   std::vector<std::uint16_t> zeros(8 * kKeyTile * heads * kHeadDim, 0);
   for (std::size_t i = 0; i < zeros.size(); i += 3) zeros[i] = 0x8000;
   v.write(std::move(zeros));

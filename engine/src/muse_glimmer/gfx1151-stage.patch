@@ -1,0 +1,216 @@
+--- a/hip/attention.hip.cpp
++++ b/hip/attention.hip.cpp
+@@ -56,8 +56,10 @@
+         tid(t) {}
+
+   __device__ __forceinline__ void Fetch(std::uint32_t tile) {
+-    const std::size_t base =
+-        (std::size_t{tile % ring_tiles} * kv_heads + kv) * kTileValues;
++    FetchLinear(tile % ring_tiles);
++  }
++  __device__ __forceinline__ void FetchLinear(std::uint32_t tile) {
++    const std::size_t base = (std::size_t{tile} * kv_heads + kv) * kTileValues;
+     k_next = reinterpret_cast<const v4u*>(k_base + base)[tid];
+     v_next = reinterpret_cast<const v4u*>(v_base + base)[tid];
+   }
+@@ -136,6 +138,7 @@
+ };
+
+ /// Attends one 16-key tile staged in LDS for 16 query heads of one row.
++template<bool staged = false>
+ __device__ __forceinline__ void AttendTile(
+     const std::uint16_t (&s_k)[kKeyTile][kKStride],
+     const std::uint16_t (&s_v)[kHeadDim][kVStride],
+@@ -151,13 +154,18 @@
+     score = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(Load(k + d * 16),
+                                                        query[d], score);
+   float top = st->top;
+-#pragma unroll
+-  for (std::uint32_t l = 0; l < 8; ++l) {
+-    const std::uint32_t key = first + 2 * l + half;
+-    if (key < from || key >= to)
+-      score[l] = -INFINITY;
++  // Every staged tile before the causal boundary is fully visible.
++  if (!staged || first < from || first + kKeyTile > to) {
++#pragma unroll
++    for (std::uint32_t l = 0; l < 8; ++l) {
++      const std::uint32_t key = first + 2 * l + half;
++      if (key < from || key >= to)
++        score[l] = -INFINITY;
++    }
++  }
++#pragma unroll
++  for (std::uint32_t l = 0; l < 8; ++l)
+     top = fmaxf(top, score[l]);
+-  }
+   top = fmaxf(top, __int_as_float(AcrossHead<true>(__float_as_int(top))));
+   const float decay = __builtin_amdgcn_exp2f(st->top - top);
+   st->top = top;
+@@ -511,6 +519,48 @@
+
+ /// Block (row group of 8, kv head): all 8 waves share each 16-key K/V tile
+ /// through double-buffered LDS, reducing global KV reads by 8x during prefill.
++/// Materialize the visible prefix once per global layer and full prefill
++/// batch. Small verification batches need the FP32 partials, but the
++/// whole-row prefill path leaves that same memory idle. Both kernels run
++/// on the executor stream. Nothing in this buffer survives the attention
++/// call as model state. The cache and parked snapshots stay packed.
++__global__ void __launch_bounds__(kThreads)
++    StageKvKernel(KvView packed, KvView staged) {
++  static_assert(kHeadDim == 128 && kThreads == 256 && kKeyTile == 16 &&
++                kKvGroup == 32 && kTileValues == kThreads * 8);
++  // One workgroup reads a complete tile of a single KV head. A lane owns
++  // eight adjacent components. Transpose the values into the layout used
++  // by the FP16 loader before writing both vectors contiguously.
++  __shared__ std::uint16_t values[kHeadDim][40];
++  const unsigned tid = threadIdx.x;
++  const unsigned slot = tid / 16;
++  const unsigned chunk = tid % 16;
++  const unsigned at = blockIdx.x * kThreads + tid;
++  const unsigned k = reinterpret_cast<const unsigned*>(packed.k)[at];
++  const unsigned v = reinterpret_cast<const unsigned*>(packed.v)[at];
++  const unsigned km = packed.k_meta[at / 4];
++  const unsigned vm = packed.v_meta[at / 4];
++  // Match TileLoader<true>. Keep the add and multiply in FP32 before
++  // clamping and converting each component to binary16.
++  const float ks = Half(static_cast<std::uint16_t>(km));
++  const float ko = Half(static_cast<std::uint16_t>(km >> 16));
++  const float vs = Half(static_cast<std::uint16_t>(vm));
++  const float vo = Half(static_cast<std::uint16_t>(vm >> 16));
++  std::uint16_t keys[8];
++#pragma unroll
++  for (unsigned i = 0; i < 8; ++i) {
++    const float kc = static_cast<float>((k >> (i * 4)) & 15u);
++    const float vc = static_cast<float>((v >> (i * 4)) & 15u);
++    keys[i] = __builtin_bit_cast(std::uint16_t, SaturateToHalf((kc + ko) * ks));
++    values[chunk * 8 + i][slot] =
++        __builtin_bit_cast(std::uint16_t, SaturateToHalf((vc + vo) * vs));
++  }
++  __builtin_memcpy(staged.k + at * 8, keys, sizeof(keys));
++  __syncthreads();
++  __builtin_memcpy(staged.v + at * 8, &values[tid / 2][tid % 2 * 8],
++                   sizeof(keys));
++}
++
+ template<bool kPacked>
+ __global__ void __launch_bounds__(kThreads, 2) WholeKernel(AttentionArgs a) {
+   __shared__ std::uint16_t s_k[2][kKeyTile][kKStride];
+@@ -529,12 +579,12 @@
+
+   const std::uint32_t last_row = min(row0 + kWaves - 1, a.rows - 1);
+   const std::uint32_t first_tile =
+-      FirstKey(a, a.first_position + row0) / kKeyTile;
++      kPacked ? FirstKey(a, a.first_position + row0) / kKeyTile : 0;
+   const std::uint32_t end_tile =
+       (a.first_position + last_row + kKeyTile) / kKeyTile;
+
+   const std::uint32_t position = a.first_position + (live ? row : last_row);
+-  const std::uint32_t from = FirstKey(a, position);
++  const std::uint32_t from = kPacked ? FirstKey(a, position) : 0;
+   const std::uint32_t to = position + 1;
+
+   v16h query[kSlices];
+@@ -552,7 +602,13 @@
+
+   TileLoader<kPacked> loader(a.cache, a.kv_heads, kv, tid);
+
+-  if (first_tile < end_tile) {
++  if constexpr (!kPacked) {
++    // Only the staged path uses this specialization. Its prefix starts
++    // at physical tile zero and all fetches are within the current view.
++    loader.FetchLinear(0);
++    loader.Commit(s_k[0], s_v[0]);
++    loader.FetchLinear(min(1u, end_tile - 1));
++  } else if (first_tile < end_tile) {
+     loader.Fetch(first_tile);
+     loader.Commit(s_k[0], s_v[0]);
+     if (first_tile + 1 < end_tile)
+@@ -562,18 +618,23 @@
+   for (std::uint32_t tile = first_tile; tile < end_tile; ++tile) {
+     const std::uint32_t stage = (tile - first_tile) & 1U;
+     __syncthreads();
+-    if (tile + 1 < end_tile)
++    if constexpr (!kPacked) {
+       loader.Commit(s_k[stage ^ 1U], s_v[stage ^ 1U]);
+-    if (tile + 2 < end_tile)
+-      loader.Fetch(tile + 2);
++      __builtin_amdgcn_sched_barrier(0);
++      loader.FetchLinear(min(tile + 2, end_tile - 1));
++    } else {
++      if (tile + 1 < end_tile)
++        loader.Commit(s_k[stage ^ 1U], s_v[stage ^ 1U]);
++      if (tile + 2 < end_tile)
++        loader.Fetch(tile + 2);
++    }
+     __builtin_amdgcn_sched_barrier(0);
+
+     const std::uint32_t first = tile * kKeyTile;
+     if (!live || first >= to || first + kKeyTile <= from)
+       continue;
+-    AttendTile(s_k[stage], s_v[stage], query, &st, first, from, to);
+-  }
+-
++    AttendTile<!kPacked>(s_k[stage], s_v[stage], query, &st, first, from, to);
++  }
+   if (!live)
+     return;
+   const std::size_t base =
+@@ -619,7 +680,15 @@
+ void Attention(const AttentionArgs& a, hipStream_t stream) {
+   if (a.rows > kMaxGemvRows) {
+     const std::uint32_t row_blocks = (a.rows + kWaves - 1) / kWaves;
+-    if (a.cache.packed)
++    if (const auto tiles = StagedKvTiles(a)) {
++      auto staged = a;
++      auto* k = reinterpret_cast<std::uint16_t*>(a.partials);
++      staged.cache = {k, k + tiles * a.kv_heads * kTileValues, tiles};
++      StageKvKernel<<<tiles * a.kv_heads, kThreads, 0, stream>>>(a.cache,
++                                                               staged.cache);
++      CheckLaunch("StageKv");
++      WholeKernel<false><<<row_blocks * a.kv_heads, kThreads, 0, stream>>>(staged);
++    } else if (a.cache.packed)
+       WholeKernel<true><<<row_blocks * a.kv_heads, kThreads, 0, stream>>>(a);
+     else
+       HalfWindowKernel<<<(a.rows * a.kv_heads + kWholeWaves - 1) / kWholeWaves,
+--- a/hip/executor.cpp
++++ b/hip/executor.cpp
+@@ -275,7 +275,9 @@
+                .first_position = run.first_position,
+                .window = sliding ? c.sliding_window : 0,
+                .segments = sliding ? kSlidingSegments : kGlobalSegments,
+-               .out_act = run_act},
++               .out_act = run_act,
++               .partial_floats = AttentionPartialFloats(
++                   c.num_kv_heads, max_context_, kGlobalSegments)},
+               stream_);
+     row += run.rows;
+   }
+--- a/hip/layers.hpp
++++ b/hip/layers.hpp
+@@ -158,7 +158,26 @@
+   /// fuses QuantizeActivationRows directly into `out_act` instead of writing
+   /// FP32 `out`.
+   DeviceActivations out_act{};
++  std::size_t partial_floats{0};  ///< Optional scratch capacity for large prefill batches.
+ };
++/// Number of linear tiles per head eligible for prefill staging. The
++/// caller must supply the actual capacity of its exclusive partials buffer.
++/// Return zero for unsupported shapes, a wrapped ring, or insufficient space.
++[[nodiscard]] inline std::uint32_t StagedKvTiles(const AttentionArgs& a) {
++  if (a.rows < 1024 || a.rows > 2048 || a.kv_heads != 2 || a.window != 0 ||
++      !a.cache.packed || !a.partials || !a.cache.k_meta || !a.cache.v_meta ||
++      reinterpret_cast<std::uintptr_t>(a.partials) % 16 != 0)
++    return 0;
++  const auto end = std::uint64_t{a.first_position} + a.rows;
++  if (end > 262144) return 0;
++  const auto tiles = (end + kKeyTile - 1) / kKeyTile;
++  // One K and one V at 16 bits each occupy one FP32 partial per element.
++  static_assert(2 * sizeof(std::uint16_t) == sizeof(float));
++  if (tiles > a.cache.ring_tiles ||
++      tiles * a.kv_heads * kKeyTile * kHeadDim > a.partial_floats)
++    return 0;
++  return static_cast<std::uint32_t>(tiles);
++}
+ /// Up to kMaxGemvRows rows split their keys into partials, and a row's result
+ /// does not depend on the batch. Longer batches take one pass per row.
+ void Attention(const AttentionArgs& args, hipStream_t stream);
