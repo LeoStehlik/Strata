@@ -1,6 +1,8 @@
 // src/kernels/cuda/loop_adapter.cu - Looped Qwen3.8-Flash-Next (qwen4_exp) safetensors loader & CUDA kernels.
 #include "strata/kernels/loop_adapter.hpp"
 #include "strata/core/pinned.hpp"
+#include "strata/core/geometry.hpp"
+#include "../loop_vheads.hpp"
 #include "strata/kernels/bf16_bits.hpp"
 #include "strata/kernels/f16_bits.hpp"
 
@@ -11,6 +13,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <map>
@@ -726,8 +729,8 @@ const char* target_suffix(LoopTarget t) {
 }
 
 bool upload_folded_lora(LoopAdapterStore& st, const std::map<std::string, HostTensor>& tensors,
-                        const std::string& pfx, float lora_alpha, int p_idx, int rem_idx, bool per_pass, int max_slot,
-                        LoopLoraPair& dst, std::string& err) {
+                        const std::string& pfx, LoopTarget target, const LoopAdapter& cfg, int p_idx, int rem_idx,
+                        bool per_pass, int max_slot, LoopLoraPair& dst, std::string& err) {
     auto ita = tensors.find(pfx + ".lora_a");
     auto itb = tensors.find(pfx + ".lora_b");
     if (ita == tensors.end() || itb == tensors.end()) return true;  // absent is normal (e.g. GDN vs QSA)
@@ -744,7 +747,7 @@ bool upload_folded_lora(LoopAdapterStore& st, const std::map<std::string, HostTe
         err = "loop_adapter: unsupported LoRA rank " + std::to_string(rank) + " for " + pfx;
         return false;
     }
-    const float scale = (lora_alpha > 0.0f) ? (lora_alpha / (float) rank) : 1.0f;
+    const float scale = cfg.lora_alpha > 0.0f ? cfg.lora_alpha / (float) rank : 1.0f;
     std::vector<float> gate((size_t) rank, 1.0f);
     if (per_pass && p_idx >= 0 && rem_idx >= 0) {
         auto itp = tensors.find(pfx + ".pass_delta");
@@ -767,7 +770,16 @@ bool upload_folded_lora(LoopAdapterStore& st, const std::map<std::string, HostTe
                 tb.data[(size_t) o * (size_t) rank + (size_t) r] * (gate[(size_t) r] * scale);
         }
     }
-    dst.a = st.upload_f32(ta.data, err);
+    std::vector<float> a_ord;
+    if (cfg.tiled_vheads) {
+        constexpr auto& g = core::kCompiledGeometry;
+        if (!loop_tile_vheads(target, g.ssm_k_heads, g.ssm_v_heads, g.ssm_value_dim / g.ssm_v_heads,
+                              g.ssm_state_size, rank, in_dim, out_dim, ta.data, b_eff, a_ord)) {
+            err = "loop_adapter: unexpected GDN value-head dimensions for " + pfx;
+            return false;
+        }
+    }
+    dst.a = st.upload_f32(a_ord.empty() ? ta.data : a_ord, err);
     if (!dst.a) return false;
     dst.b_eff = st.upload_f32(b_eff, err);
     if (!dst.b_eff) return false;
@@ -1034,8 +1046,8 @@ bool upload_to_store(LoopAdapterStore& st, int dev, const std::map<std::string, 
             for (int t = 0; t < (int) LoopTarget::kCount; ++t) {
                 LoopLoraPair& dst =
                     st.core_loras[((size_t) p_idx * (size_t) core_len + (size_t) i) * n_tgt + (size_t) t];
-                if (!upload_folded_lora(st, tensors, lpfx + target_suffix((LoopTarget) t), cfg.lora_alpha, p_idx,
-                                        rem_idx, per_pass_cond, max_slot, dst, err)) {
+                if (!upload_folded_lora(st, tensors, lpfx + target_suffix((LoopTarget) t), (LoopTarget) t,
+                                        cfg, p_idx, rem_idx, per_pass_cond, max_slot, dst, err)) {
                     st.reset();
                     return false;
                 }
@@ -1055,8 +1067,8 @@ bool upload_to_store(LoopAdapterStore& st, int dev, const std::map<std::string, 
         const std::string cpfx = "coda." + std::to_string(j) + ".";
         for (int t = 0; t < (int) LoopTarget::kCount; ++t) {
             LoopLoraPair& dst = st.coda_loras[(size_t) j * n_tgt + (size_t) t];
-            if (!upload_folded_lora(st, tensors, cpfx + target_suffix((LoopTarget) t), cfg.lora_alpha, -1, -1, false,
-                                    max_slot, dst, err)) {
+            if (!upload_folded_lora(st, tensors, cpfx + target_suffix((LoopTarget) t), (LoopTarget) t,
+                                    cfg, -1, -1, false, max_slot, dst, err)) {
                 st.reset();
                 return false;
             }
@@ -1229,6 +1241,21 @@ bool loop_adapter_load(const std::string& safetensors_path, int num_passes, floa
         return false;
     }
 
+    // Tiled and as-is adapters use the same files but produce different GDN state.
+    // Preserve the fingerprint of legacy uploads so the control remains reproducible.
+    if (!cfg.dual_coda) {
+        const char* order = std::getenv("STRATA_LOOP_VHEAD_ORDER");
+        if (order && *order && std::strcmp(order, "tiled") && std::strcmp(order, "asis")) {
+            err = "loop_adapter: STRATA_LOOP_VHEAD_ORDER must be tiled or asis";
+            return false;
+        }
+        cfg.tiled_vheads = !order || std::strcmp(order, "asis") != 0;
+    }
+    if (cfg.tiled_vheads) {
+        constexpr char order[] = "gdn-vhead-tiled-v1";
+        cfg.weights_fingerprint = strata::core::fnv1a64(
+            reinterpret_cast<const uint8_t*>(order), sizeof(order) - 1, cfg.weights_fingerprint);
+    }
     const int dev = current_dev();
     if (!upload_to_store(g_stores[dev], dev, tensors, cfg, per_pass_cond, err)) return false;
 
@@ -1247,6 +1274,7 @@ bool loop_adapter_load(const std::string& safetensors_path, int num_passes, floa
                       cfg.cd_omega);
     }
     summary = buf;
+    if (!cfg.dual_coda) summary += cfg.tiled_vheads ? " vheads=tiled" : " vheads=asis";
     return true;
 }
 

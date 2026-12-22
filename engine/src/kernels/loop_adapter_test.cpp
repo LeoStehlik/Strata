@@ -4,6 +4,7 @@
 #include "strata/core/conversation_file.hpp"
 #include "strata/core/conversation_spill.hpp"
 #include "strata/kernels/loop_adapter.hpp"
+#include "loop_vheads.hpp"
 
 #include <cmath>
 #include <cstdint>
@@ -257,6 +258,55 @@ void test_cache_and_spill_isolation() {
     std::filesystem::remove_all(tmp_root, ec);
 }
 
+void test_loop_vhead_order() {
+    using strata::kernels::LoopTarget;
+    using strata::kernels::loop_tile_vheads;
+    // Independent inverse map: for each GGUF slot take the next value of
+    // its key. Verify every element, including Q/K, for all five targets.
+    constexpr int hk = 16, hv = 48, dv = 4, dk = 2, rank = 3, n = 7;
+    for (auto target : {LoopTarget::kGdnQkv, LoopTarget::kGdnZ, LoopTarget::kGdnA,
+                        LoopTarget::kGdnB, LoopTarget::kGdnOut}) {
+        const bool output = target == LoopTarget::kGdnOut;
+        const int offset = target == LoopTarget::kGdnQkv ? 2 * hk * dk : 0;
+        const int width = target == LoopTarget::kGdnA || target == LoopTarget::kGdnB ? 1 : dv;
+        const int in = output ? hv * dv : n, out = output ? n : offset + hv * width;
+        std::vector<float> a(in * rank), b(out * rank), tiled;
+        for (size_t i = 0; i < a.size(); ++i) a[i] = float(i + 1);
+        for (size_t i = 0; i < b.size(); ++i) b[i] = -float(i + 1);
+        auto original = b;
+        CHECK(loop_tile_vheads(target, hk, hv, dv, dk, rank, in, out, a, b, tiled));
+        CHECK(output ? tiled.size() == a.size() && b == original : tiled.empty());
+        if (output && tiled.size() != a.size()) continue;
+        for (int i = 0; i < offset * rank; ++i) CHECK(b[i] == original[i]);
+        int moved = 0;
+        for (int slot = 0; slot < hv; ++slot) {
+            const int src = (slot % hk) * (hv / hk) + slot / hk;
+            moved += src != slot;
+            for (int r = 0; r < rank; ++r) {
+                for (int j = 0; j < width; ++j) {
+                    const int col = slot * width + j, old_col = src * width + j;
+                    if (output) CHECK(tiled[r * in + col] == a[r * in + old_col]);
+                    else CHECK(b[(offset + col) * rank + r] == original[(offset + old_col) * rank + r]);
+                }
+            }
+        }
+        CHECK(moved == 46);
+    }
+
+    std::vector<float> a(n * rank, 1), b(hv * rank, 2), tiled;
+    const auto original = b;
+    for (auto target : {LoopTarget::kQsaQ, LoopTarget::kMoeGate, LoopTarget::kShGate}) {
+        CHECK(loop_tile_vheads(target, hk, hv, dv, dk, rank, n, hv, a, b, tiled));
+        CHECK(b == original && tiled.empty());
+    }
+    CHECK(!loop_tile_vheads(LoopTarget::kGdnQkv, hk, hv, dv, dk, rank, n, hv, a, b, tiled));
+    CHECK(!loop_tile_vheads(LoopTarget::kGdnA, 7, hv, dv, dk, rank, n, hv, a, b, tiled));
+    CHECK(!loop_tile_vheads(LoopTarget::kGdnA, hk, hv, dv, dk, rank, n, hv - 1, a, b, tiled));
+    CHECK(!loop_tile_vheads(LoopTarget::kGdnOut, hk, hv, dv, dk, rank, n, hv, a, b, tiled));
+    CHECK(loop_tile_vheads(LoopTarget::kGdnA, hv, hv, dv, dk, rank, n, hv, a, b, tiled));
+    CHECK(b == original && tiled.empty());
+}
+
 void test_needs_separate_m0() {
     using namespace strata::kernels;
     LoopAdapter a{};
@@ -279,6 +329,7 @@ void test_needs_separate_m0() {
 }  // namespace
 
 int main() {
+    test_loop_vhead_order();
     test_think_mask_semantics();
     test_loop_cache_keys();
     test_cache_and_spill_isolation();
