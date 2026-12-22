@@ -53,11 +53,19 @@ int run(hipStream_t stream) {
     auto skips = [&](int t, int ld, const uint16_t* input, float* other) {
         return g.halo_inject(input, ld, w, y, other, t, error) == Gemm::Inject::skip;
     };
-    if (!skips(0, k, x, alt) || !skips(4097, k, x, alt) || !skips(32, k+8, x, alt) ||
-        !skips(32, k, x+1, alt) || !skips(32, k, x, y) || !skips(32, k, x, nullptr)) return 1;
+    if (!skips(0, k, x, alt) || !skips(4097, k, x, alt) || !skips(32, k + 8, x, alt) ||
+        !skips(32, k, x + 1, alt) || !skips(32, k, x, y) || !skips(32, k, x, nullptr) ||
+        g.halo_inject(x, k, w + 1, y, alt, 32, error) != Gemm::Inject::skip) return 1;
     g.set_f16_io(true);
     if (!skips(32, k, x, alt)) return 1;
     g.set_f16_io(false);
+    // The first eligible call needs a host comparison, which cannot run inside a graph.
+    hipGraph_t graph = nullptr;
+    CHECK(hipStreamBeginCapture(stream, hipStreamCaptureModeThreadLocal));
+    const bool declined = skips(32, k, x, alt);
+    CHECK(hipStreamEndCapture(stream, &graph));
+    if (graph) CHECK(hipGraphDestroy(graph));
+    if (!declined) return 1;
     int trials = 0, values = 0, sampled = 0;
     for (int ld : {k, k+64}) {
         std::vector<uint16_t> hx(4096 * ld), hw(n * k);
@@ -93,7 +101,10 @@ int run(hipStream_t stream) {
                 for (int r : {0, t/2, t-1})
                     for (int c = 0; c < n; ++c) {
                         const float cpu = reference(hx.data()+r*ld, hw.data()+c*k);
-                        if (!std::isfinite(cpu) || std::memcmp(&cpu, &out[n*r+c], sizeof(float))) return 1;
+                        if (!std::isfinite(cpu) || std::memcmp(&cpu, &out[n * r + c], sizeof(float))) {
+                            std::fprintf(stderr, "CPU mismatch T=%d ld=%d pattern=%d row=%d col=%d\n", t, ld, pattern, r, c);
+                            return 1;
+                        }
                         ++sampled;
                     }
                 ++trials;
@@ -108,7 +119,10 @@ int run(hipStream_t stream) {
 }  // namespace
 
 int main() {
-    if (!Gemm::halo_inject_mode()) return 77;
+    if (!Gemm::halo_inject_mode()) {
+        std::puts("SKIP: requires STRATA_HALO_Q4=1, eligible gfx1151, matching rocBLAS and injection mode 1 or 2");
+        return 77;
+    }
     hipStream_t stream;
     CHECK(hipStreamCreateWithFlags(&stream, hipStreamNonBlocking));
     const int result = run(stream);
