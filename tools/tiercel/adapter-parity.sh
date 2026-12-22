@@ -12,11 +12,15 @@ adapter=$(realpath "$2")
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-$ROCM_PATH/lib}"
-for p in probe hook-probe; do
+for p in probe hook-probe order-probe; do
     "${CXX:-g++}" -DSTRATA_USE_HIP -DSTRATA_WITH_LOOP -D__HIP_PLATFORM_AMD__ \
         -I"$ROCM_PATH/include" -I"$root/engine/include" -std=c++20 -O2 "$root/tools/tiercel/$p.cpp" \
         -L"$build" -lstrata_kernels -lstrata_core -lstrata_kernels_cpu -lstrata_quant \
         -L"$ROCM_PATH/lib" -lhipblas -lamdhip64 -o "$work/$p"
+    if [[ $p == order-probe ]]; then
+        "$work/$p" "$adapter"
+        continue
+    fi
     # Verify the default in a clean environment and preserve a separate control.
     (unset STRATA_LOOP_VHEAD_ORDER; "$work/$p" "$adapter" "$work/$p.f32")
     STRATA_LOOP_VHEAD_ORDER=asis "$work/$p" "$adapter" "$work/$p-asis.f32"
