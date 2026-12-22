@@ -1186,6 +1186,7 @@ void gemm_set_dense_f32(int) {}
 #endif
 #if defined(STRATA_HALO_Q4_BUILD)
 #include "halo_inject.inc"
+#include "halo_down.inc"
 #endif
 
 bool Gemm::bf16_hcd_exact(const uint16_t* X, int64_t ldx, const uint16_t* W, float* Y, int64_t T, int64_t N, int64_t K) {

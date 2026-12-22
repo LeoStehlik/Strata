@@ -4678,6 +4678,28 @@ bool native_proj(Gemm& gm, const core::WeightRef* w, const uint16_t* X, float* Y
     if (ct) g_cold.end("native", name, T, w->ne1, w->ne0);
     return true;
 }
+// Both full prefill and suffix batches fall through to bf16_proj on a
+// declined shape or a failed bit check. A HIP error must stop the request.
+bool try_exact_hc_down(Gemm& gm, const core::WeightRef* w, const uint16_t* x, float* y,
+                       int64_t rows, int64_t ld, [[maybe_unused]] bool plain_bf16,
+                       bool& ready, [[maybe_unused]] std::string& err) {
+    ready = false;
+    if (w->kind != core::WeightKind::Bf16InF32 || !w->data || w->ne0 != D || w->ne1 != LR) return true;
+    const auto* weight = static_cast<const uint16_t*>(w->data);
+#if defined(STRATA_HALO_Q4_BUILD)
+    if (plain_bf16) {
+        const auto status = gm.halo_down(x, ld, weight, y, rows, LR, D, err);
+        if (status == Gemm::Projection::error) return false;
+        if (status == Gemm::Projection::ready) {
+            ready = true;
+            return true;
+        }
+    }
+#endif
+    ready = gm.bf16_hcd_exact(x, ld, weight, y, rows, LR, D);
+    return true;
+}
+
 bool bf16_proj(Gemm& gm, const core::WeightRef* w, const uint16_t* X, float* Y, int64_t T, const std::string& name,
                std::string& err, int64_t ldy = 0, const uint16_t* X_lo = nullptr, int64_t ldx = 0,
                void* stream = nullptr, bool x_f16 = false) {
@@ -6290,8 +6312,8 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
                 }
 #endif
                 if (!hdown && wd->q8_scale == nullptr && ldx != D && !pf_hcdown()) {   // not with STRATA_HC_REQ8's int8 rows   // STRATA_HCD_EXACT: the exact-order down kernel when hipBLASLt would take 1176 / 1177
-                    hdown = wd->kind == core::WeightKind::Bf16InF32 && wd->data && wd->ne0 == D && wd->ne1 == LR &&
-                            m.gemm.bf16_hcd_exact(m.xn16, ldx, (const uint16_t*) wd->data, m.lo, T, LR, D);
+                    if (!try_exact_hc_down(m.gemm, wd, m.xn16, m.lo, T, ldx,
+                                           !m.xn16_lo && !m.lo16_lo && !xf16, hdown, err)) return false;
                 } else if (!hdown && wd->q8_scale == nullptr && ldx != D) {
                     if (wd->kind != core::WeightKind::Bf16InF32 || !wd->data || wd->ne0 != D || wd->ne1 != LR ||
                         wi->kind != core::WeightKind::Bf16InF32 || !wi->data || wi->ne0 != D || wi->ne1 != HC ||
@@ -11200,8 +11222,8 @@ bool Prefill::run_suffix_batch(const std::vector<Seg>& segs, std::string& err) {
         }
         bool hcd = false, hdown = false;
         if (wd->q8_scale == nullptr && ldx != D && !pf_hcdown()) {
-            hdown = wd->kind == core::WeightKind::Bf16InF32 && wd->data && wd->ne0 == D && wd->ne1 == LR &&
-                    m.gemm.bf16_hcd_exact(m.xn16, ldx, (const uint16_t*) wd->data, m.lo, T_s, LR, D);
+            if (!try_exact_hc_down(m.gemm, wd, m.xn16, m.lo, T_s, ldx,
+                                   !m.xn16_lo && !m.lo16_lo && !xf16, hdown, err)) return false;
         } else if (wd->q8_scale == nullptr && ldx != D) {
             if (wd->kind != core::WeightKind::Bf16InF32 || !wd->data || wd->ne0 != D || wd->ne1 != LR ||
                 wi->kind != core::WeightKind::Bf16InF32 || !wi->data || wi->ne0 != D || wi->ne1 != HC ||

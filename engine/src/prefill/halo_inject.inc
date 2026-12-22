@@ -44,31 +44,34 @@ __global__ void halo_inject_gsu3(const uint16_t* __restrict__ x, const uint16_t*
             y[token * 4 + c] = __fadd_rn(__fadd_rn(part[0][row][c], part[1][row][c]), v[c]);
     }
 }
+
+// These two projections are calibrated against the same selection of rocBLAS.
+int halo_projection_mode(const char* e, const char* op) {
+    if (!e || (std::strcmp(e, "1") && std::strcmp(e, "2")) || !core::halo_q4_active()) return 0;
+#if defined(STRATA_ROCBLAS_AVAILABLE)
+#if defined(STRATA_HIP_GFX1150)
+    // A build that includes Strix Point lets gfx1150 pass halo_q4_active().
+    // This cached mode applies to every device. Only gfx1151 was measured.
+    int count = 0;
+    if (hipGetDeviceCount(&count) != hipSuccess || count < 1) { (void) hipGetLastError(); return 0; }
+    for (int d = 0; d < count; ++d) {
+        hipDeviceProp_t p{};
+        if (hipGetDeviceProperties(&p, d) != hipSuccess) { (void) hipGetLastError(); return 0; }
+        if (!strata::kernels::gfx_arch_is_gfx1151(p.gcnArchName)) return 0;
+    }
+#endif
+    char version[128] = {};
+    if (rocblas_get_version_string(version, sizeof version) == rocblas_status_success &&
+        std::strcmp(version, "5.5.0.cd957402") == 0) return e[0] - '0';
+#endif
+    std::fprintf(stderr, "strata: %s unavailable for this rocBLAS build, keeping the library\n", op);
+    return 0;
+}
+
 }  // namespace
 
 int Gemm::halo_inject_mode() {
-    static const int mode = [] {
-        const char* e = std::getenv("STRATA_HALO_Q4_INJECT_EXACT");
-        if (!e || (std::strcmp(e, "1") && std::strcmp(e, "2")) || !core::halo_q4_active()) return 0;
-#if defined(STRATA_ROCBLAS_AVAILABLE)
-#if defined(STRATA_HIP_GFX1150)
-        // A build that includes Strix Point lets gfx1150 pass halo_q4_active().
-        // This cached mode applies to every device. Only gfx1151 was measured.
-        int count = 0;
-        if (hipGetDeviceCount(&count) != hipSuccess || count < 1) { (void) hipGetLastError(); return 0; }
-        for (int d = 0; d < count; ++d) {
-            hipDeviceProp_t p{};
-            if (hipGetDeviceProperties(&p, d) != hipSuccess) { (void) hipGetLastError(); return 0; }
-            if (!strata::kernels::gfx_arch_is_gfx1151(p.gcnArchName)) return 0;
-        }
-#endif
-        char version[128] = {};
-        if (rocblas_get_version_string(version, sizeof version) == rocblas_status_success &&
-            std::strcmp(version, "5.5.0.cd957402") == 0) return e[0] - '0';
-#endif
-        std::fprintf(stderr, "strata: HC inject GSU3 unavailable for this rocBLAS build, keeping the library\n");
-        return 0;
-    }();
+    static const int mode = halo_projection_mode(std::getenv("STRATA_HALO_Q4_INJECT_EXACT"), "HC inject GSU3");
     return mode;
 }
 

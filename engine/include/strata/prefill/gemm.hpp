@@ -50,8 +50,12 @@ public:
     bool bf16_hcd_exact(const uint16_t* X, int64_t ldx, const uint16_t* W, float* Y, int64_t T, int64_t N, int64_t K);
 
 #if defined(STRATA_HALO_Q4_BUILD)
-    // Opt-in gfx1151 HC inject. Only the four-column BF16 projection calls this.
-    enum class Inject { skip, ready, error };
+    // On skip the caller must overwrite the output via the ordinary projection.
+    enum class Projection { skip, ready, error };
+    using Inject = Projection;
+    static int halo_down_mode();
+    Projection halo_down(const uint16_t* x, int64_t ld, const uint16_t* w, float* y,
+                         int64_t t, int64_t n, int64_t k, std::string& err);
     static int halo_inject_mode();
     Inject halo_inject(const uint16_t* x, int64_t ld, const uint16_t* w, float* y, float* ref,
                        int64_t t, std::string& err);
@@ -122,6 +126,7 @@ public:
 
 private:
 #if defined(STRATA_HALO_Q4_BUILD)
+    int down_check_ = 0;    // bit per verified shape, negative disables the entire down path
     int inject_shape_ = 0;  // 0 unchecked, negative disabled, otherwise last verified (T, stride)
 #endif
     void* handle_ = nullptr;
