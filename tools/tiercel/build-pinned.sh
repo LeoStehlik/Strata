@@ -30,7 +30,9 @@ cmake -S "$build/src/engine" -B "$build/out" -G Ninja -DCMAKE_BUILD_TYPE=Release
 for flag in STRATA_SESSION_SHA256 STRATA_SESSION_URING; do
     grep -q -- "-D$flag" "$build/out/build.ninja" || { echo "Missing $flag. Check liburing and OpenSSL development files." >&2; exit 1; }
 done
-cmake --build "$build/out" -j "${JOBS:-3}" --target strata
+cmake --build "$build/out" -j "${JOBS:-3}" --target strata hip_halo_inject_parity hip_halo_down_parity hip_select_long_parity hip_attn_v3_parity
 export LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-$ROCM_PATH/lib}"
 "$build/out/strata" --version
 test "$("$build/out/strata" --geometry)" = q4_lite
+ctest --test-dir "$build/out" --output-on-failure --timeout 120 --no-tests=error \
+  -R '^hip_(halo_(down|inject)_(parity|verify)|attn_v3_parity_[01]|select_long_parity(_n3)?)$'
