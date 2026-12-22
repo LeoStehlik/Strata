@@ -355,12 +355,13 @@ void bench(Harness& hx, std::mt19937& rng) {
 
 int main(int argc, char** argv) {
     int device = 0;
-    bool do_bench = false;
+    bool do_bench = false, int8_windows = false;
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "--bench") == 0) do_bench = true;
+        else if (std::strcmp(argv[i], "--int8-windows") == 0) int8_windows = true;
         else if (std::strcmp(argv[i], "--device") == 0 && i + 1 < argc) device = std::atoi(argv[++i]);
         else {
-            std::fprintf(stderr, "usage: qsa_merge_daily_parity [--device N] [--bench]\n");
+            std::fprintf(stderr, "usage: qsa_merge_daily_parity [--device N] [--bench] [--int8-windows]\n");
             return 2;
         }
     }
@@ -376,16 +377,18 @@ int main(int argc, char** argv) {
 
     std::mt19937 rng(20261004u);
     Harness hx;
-    hx.init(rng, 7, 32768);
+    const int max_queries = int8_windows ? 8 : 6;  // include the Flash-Next DFlash2 window
+    hx.init(rng, max_queries + 1, 32768);
 
     // 1023 / 1024 / 1025 and 16383 / 16385: the v2 merge's U = 16 chunks x 64 cells block edges
     const int32_t widths[] = {-1, 0, 1, 63, 64, 65, 1023, 1024, 1025, 2051, 4096, 16383, 16384, 16385, 32768, std::numeric_limits<int32_t>::max()};
     const int n_widths = (int) (sizeof(widths) / sizeof(widths[0]));
     long long cases = 0, failed = 0, nonzero_total = 0;
     for (int fmt = 0; fmt < 4; ++fmt) {
+        if (int8_windows && fmt != kFmtInt8) continue;
         long long fmt_cases = 0, fmt_failed = 0;
         for (int64_t cap : {(int64_t) 2051, (int64_t) 2112, (int64_t) 32768}) {
-            for (int n_q = 1; n_q <= 6; ++n_q) {
+            for (int n_q = 1; n_q <= max_queries; ++n_q) {
                 // every width for all queries alike, then three batches of mixed widths
                 for (int wc = 0; wc < n_widths + 3; ++wc) {
                     Case c;

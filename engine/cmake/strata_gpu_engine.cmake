@@ -1318,6 +1318,16 @@ if(STRATA_ENABLE_CUDA OR STRATA_ENABLE_HIP)
           ENVIRONMENT "STRATA_SELECT_LONG=1;STRATA_SCORES_DX=0;STRATA_TOPK_MULTI=1")
     endforeach()
     set_property(TEST hip_select_long_parity_n3 APPEND PROPERTY ENVIRONMENT "STRATA_TOPK_MULTI_N=3")
+
+    # Exercise both public attention entry points and the LANECELL override.
+    add_executable(hip_attn_v3_parity src/kernels/qsa_merge_daily_parity.cpp)
+    target_include_directories(hip_attn_v3_parity PRIVATE ${_strata_gpu_include_directories})
+    target_link_libraries(hip_attn_v3_parity PRIVATE strata_kernels ${_strata_gpu_runtime_target})
+    foreach(v3 IN ITEMS 0 1)
+      add_test(NAME hip_attn_v3_parity_${v3} COMMAND hip_attn_v3_parity --int8-windows)
+      set_tests_properties(hip_attn_v3_parity_${v3} PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120
+          ENVIRONMENT "STRATA_ATTN_V3=${v3};STRATA_ATTN_LANECELL=1")
+    endforeach()
   endif()
 
   # the QSA top-k the engine dispatches against the original kernel: identical ids on both sides of the register
