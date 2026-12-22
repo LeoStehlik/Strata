@@ -59,6 +59,10 @@ __global__ __launch_bounds__(256) void PackResidual(Parts parts, uint4* packed,
     reinterpret_cast<unsigned*>(packed)[blockIdx.x * 512 + rr * 4 + x] = val;
   }
 }
+#ifndef STRATA_MUSE_GFX1151_SPLIT
+#include "a4/split_reference.hip.hpp"
+#endif
+
 template <int kTokens, bool gated>
 __launch_bounds__(kBlock) __global__
     void GemmKernel4(Parts parts, const uint4* __restrict__ x,

@@ -18,8 +18,9 @@
 
 namespace {
 using namespace gufo::models::muse_glimmer::rocm;
-#define STRATA_MUSE_COMPARE_SPLIT 1
+#define STRATA_MUSE_GFX1151_SPLIT 1
 #include "split.hip.hpp"
+#include "split_reference.hip.hpp"
 
 void check(hipError_t code) {
   if (code != hipSuccess) throw std::runtime_error(hipGetErrorString(code));

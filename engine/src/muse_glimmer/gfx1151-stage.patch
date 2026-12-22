@@ -48,8 +48,8 @@
    st->top = top;
 @@ -511,6 +519,48 @@
 
- /// Block (row group of 8, kv head): all 8 waves share each 16-key K/V tile
- /// through double-buffered LDS, reducing global KV reads by 8x during prefill.
+-/// Block (row group of 8, kv head): all 8 waves share each 16-key K/V tile
+-/// through double-buffered LDS, reducing global KV reads by 8x during prefill.
 +/// Materialize the visible prefix once per global layer and full prefill
 +/// batch. Small verification batches need the FP32 partials, but the
 +/// whole-row prefill path leaves that same memory idle. Both kernels run
@@ -92,6 +92,8 @@
 +                   sizeof(keys));
 +}
 +
++/// Block (row group of 8, kv head): all 8 waves share each 16-key K/V tile
++/// through double-buffered LDS, reducing global KV reads by 8x during prefill.
  template<bool kPacked>
  __global__ void __launch_bounds__(kThreads, 2) WholeKernel(AttentionArgs a) {
    __shared__ std::uint16_t s_k[2][kKeyTile][kKStride];
