@@ -1,4 +1,4 @@
-// Compare the compiled gfx1151 attention kernel before and after the wave patch
+// Compare the compiled gfx1151 attention kernel against a pre-wave or pre-staging kernel
 // on the same buffers before rounding the output to the next layer's inputs.
 #include <hip/hip_runtime.h>
 
@@ -176,7 +176,7 @@ int run(bool timing) {
     }
     ++cases;
     total += n;
-    if (timing && ((c.rows == max_rows && c.first <= 65536) ||
+    if (timing && ((c.rows == max_rows && (c.first <= 65536 || packed)) ||
                    (packed && (c.rows == 1 || c.rows == 8 || c.rows == 16) &&
                     (c.first == 96682 || c.first == 65520)))) bench(a);
   };
@@ -225,6 +225,7 @@ int run(bool timing) {
            Case{1023, 0, 0, full}, Case{1024, 0, 0, full},
            Case{1025, 37, 0, full}, Case{1792, 0, 0, full},
            Case{2048, 6144, 0, full}, Case{2048, 63488, 0, full},
+           Case{2048, 96682 - 2048, 0, full}, Case{2048, 131072 - 2048, 0, full},
            Case{2048, depth - 2048, 0, full}})
     compare(c, true);
 #endif
