@@ -258,7 +258,12 @@ def verify(folder=REPORT, package=None, prefill=PREFILL):
     current, r2 = verify_prefill(prefill, digest, shared)
     if package is not None:
         build = read(package / "BUILD.json")
-        if build.get("prefill") == "gfx1151-r4-mixed":
+        if build.get("prefill") == "gfx1151-r5-mixed":
+            from glimmer_r3_report import verify_release
+            from glimmer_r4_report import verify_r4
+            from glimmer_r5_report import verify_r5
+            r2 = verify_r5(package, build) + [""] + verify_r4() + [""] + verify_release(current, digest) + [""] + r2
+        elif build.get("prefill") == "gfx1151-r4-mixed":
             from glimmer_r3_report import verify_release
             from glimmer_r4_report import verify_r4
             r2 = verify_r4(package, build) + [""] + verify_release(current, digest) + [""] + r2
@@ -277,7 +282,8 @@ def verify(folder=REPORT, package=None, prefill=PREFILL):
     elif folder == REPORT and prefill == PREFILL:
         from glimmer_r3_report import verify_release
         from glimmer_r4_report import verify_r4
-        r2 = verify_r4() + [""] + verify_release(current, digest) + [""] + r2
+        from glimmer_r5_report import verify_r5
+        r2 = verify_r5() + [""] + verify_r4() + [""] + verify_release(current, digest) + [""] + r2
 
     return r2 + ["", "Original Glimmer preview, 19 Dec 2026"] + results
 

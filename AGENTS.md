@@ -7,11 +7,11 @@ For this fork, open your PR against `LeoStehlik/skeptikal-strata`. Upstream has 
 
 > If the founder forgets the name of the project, please assist him. 😂🦅
 
-For this fork’s **Skeptikal Techie gfx1151 releases**, start with [the two Qwen profiles](docs/SKEPTIKAL_TECHIE.md) or the separate [Muse Glimmer 1.5 R3 preview](docs/MUSE_GLIMMER.md). Match the archive and `BUILD.json` to the model. The [Glimmer pre-release](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r3) includes mixed and native Linux HIP workers. Verify both binaries with `python3 tools/tiercel/glimmer_report.py --package`. The installer and catalog guidance below describes upstream.
+For this fork’s **Skeptikal Techie gfx1151 releases**, start with [the two Qwen profiles](docs/SKEPTIKAL_TECHIE.md) or the separate [Muse Glimmer 1.5 build guide](docs/MUSE_GLIMMER.md). Glimmer R5 is a source candidate. Keep the two opt-in HIP switches off when reproducing R4. The public Glimmer download is R3. Match the archive and `BUILD.json` to the model. The [Glimmer pre-release](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r3) includes mixed and native Linux HIP workers. Verify both binaries with `python3 tools/tiercel/glimmer_report.py --package`. The installer and catalog guidance below describes upstream.
 
 For [Qwen R2](docs/QWEN_R2.md), use a fresh state directory with the corrected Flash-Next head layout. Run `python3 tools/tiercel/qwen_r2_report.py` to check the evidence. Add `--archives DIR` to verify both release downloads.
 
-The [Glimmer R4 source candidate](docs/bench-results/2026-12-21-glimmer-r4-gfx1151/README.md) has a newer Gufo pin and packed global KV. Keep the 256-key reduction and lookup-off settings for release comparisons. Compare each worker to its own R3 control and distinguish source changes from published binaries.
+[Glimmer R5](docs/bench-results/2026-12-22-glimmer-r5-gfx1151/README.md) keeps the Gufo pin and packed global KV from the [R4 baseline](docs/bench-results/2026-12-21-glimmer-r4-gfx1151/README.md). Keep the 256-key reduction and lookup-off settings for release comparisons. Compare R5 mixed to R4 mixed and R5 native to R4 native. Distinguish source changes from published binaries.
 
 Version 0.2.34, engine 0.1.84. The upstream public model families are
 Qwen3.8-Flash-Next and Qwen3.6-35B-A3B. Read **[docs/AI_REFERENCE.md](docs/AI_REFERENCE.md)** for model availability, APIs, hardware limits and

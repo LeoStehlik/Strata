@@ -28,7 +28,9 @@ Both profiles enable Wave32 INT8 attention and split selection across workgroups
 
 ## Muse Glimmer 1.5 on Strix Halo
 
-**R4 in source.** With a deliberately tight 640 MiB cache, R3 missed all six returns across three 8,192-token conversations. R4 hit all six. This checkout integrates [Gufo 0.1.1](https://github.com/franzmoca/muse-glimmer-gufo-extension/tree/e88cc56961804482520df82a85ec7bebe83a6dea) with our HIP kernels, numerical safeguards and packed snapshots. [Measurements and reproduction steps](docs/bench-results/2026-12-21-glimmer-r4-gfx1151/README.md). The download below is R3.
+**Glimmer R5 is a source candidate.** On the same 96,682-token input, the mixed worker took 119.67 seconds to read the prompt, down from 122.07 on R4. Two reads per build, order reversed. Decode stayed at 29.97 tok/s on that prompt. [R5 measurements and reproduction](docs/bench-results/2026-12-22-glimmer-r5-gfx1151/README.md) · [Build guide](docs/MUSE_GLIMMER.md#build-from-source).
+
+**R4 introduced packed snapshots.** With a deliberately tight 640 MiB cache, R3 missed all six returns across three 8,192-token conversations. R4 hit all six. This checkout keeps [Gufo 0.1.1](https://github.com/franzmoca/muse-glimmer-gufo-extension/tree/e88cc56961804482520df82a85ec7bebe83a6dea) and the [R4 numerical safeguards](docs/bench-results/2026-12-21-glimmer-r4-gfx1151/README.md). The downloadable Glimmer preview below is R3. Qwen R2 is a separate release.
 
 ### R3 preview
 

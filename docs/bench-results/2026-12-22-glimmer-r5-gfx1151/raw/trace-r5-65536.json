@@ -1,0 +1,126 @@
+{
+  "prompt": 65536,
+  "batches": [
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    1792,
+    256
+  ],
+  "kernels": {
+    "AddFastKernel": {
+      "calls": 3432,
+      "ns": 2523014699
+    },
+    "AddKernel": {
+      "calls": 132,
+      "ns": 90548162
+    },
+    "AddNormKernel": {
+      "calls": 66,
+      "ns": 26073037
+    },
+    "CapKernel": {
+      "calls": 33,
+      "ns": 214790
+    },
+    "EmbedKernel": {
+      "calls": 33,
+      "ns": 5636014
+    },
+    "EncodeChannels": {
+      "calls": 6528,
+      "ns": 1747302613
+    },
+    "GemmKernel4<128, false>": {
+      "calls": 4896,
+      "ns": 22649572539
+    },
+    "GemmKernel4<128, true>": {
+      "calls": 1632,
+      "ns": 26801999134
+    },
+    "GemmKernel<128, false>": {
+      "calls": 450,
+      "ns": 1097996736
+    },
+    "GemmKernel<128, true>": {
+      "calls": 51,
+      "ns": 165026506
+    },
+    "GemmKernel<32, false>": {
+      "calls": 99,
+      "ns": 21436213
+    },
+    "GemmKernel<32, true>": {
+      "calls": 33,
+      "ns": 30471708
+    },
+    "GemvKernel": {
+      "calls": 33,
+      "ns": 97738390
+    },
+    "HalfWindowKernel": {
+      "calls": 1287,
+      "ns": 3252001273
+    },
+    "PrepareKernel": {
+      "calls": 1914,
+      "ns": 427375401
+    },
+    "QuantFastKernel<16u, 16u>": {
+      "calls": 1716,
+      "ns": 297742294
+    },
+    "QuantFastKernel<78u, 26u>": {
+      "calls": 1716,
+      "ns": 1432925825
+    },
+    "QuantizeKernel": {
+      "calls": 165,
+      "ns": 70837867
+    },
+    "StageKvKernel": {
+      "calls": 384,
+      "ns": 60470506
+    },
+    "WholeKernel<false>": {
+      "calls": 384,
+      "ns": 13609597164
+    },
+    "WholeKernel<true>": {
+      "calls": 45,
+      "ns": 223649382
+    }
+  },
+  "binary_sha256": "3f6789f7f641da516bd29ceb923b461996c5282ba0f403aa087c6a30a68d1c01",
+  "prompt_sha256": "d418a94c9ff4211a2b26acb16a17b4102a42c64010ff1816ed60fb01f50d84de"
+}

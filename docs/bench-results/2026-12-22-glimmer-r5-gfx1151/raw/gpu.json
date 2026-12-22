@@ -1,0 +1,20 @@
+{
+  "tests": {
+    "muse.attention_wave": "run",
+    "muse.attention_stage": "run",
+    "muse.input": "run",
+    "muse.cache_decode": "run",
+    "muse.cache_gdsf": "run",
+    "muse.config": "run",
+    "muse.draft_policy": "run",
+    "muse.weights": "run",
+    "muse.projection": "run",
+    "muse.attention": "run",
+    "muse.executor": "run",
+    "muse.drafter": "run",
+    "muse.vision_encoder": "run",
+    "muse.split_encode": "run"
+  },
+  "wave": "469 paired cases, 190971904 attention values matched byte for byte",
+  "stage": "469 paired cases, 190971904 attention values matched byte for byte"
+}

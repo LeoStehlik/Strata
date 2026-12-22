@@ -1,0 +1,118 @@
+{
+  "prompt": 65536,
+  "batches": [
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    1792,
+    256
+  ],
+  "kernels": {
+    "AddFastKernel": {
+      "calls": 3432,
+      "ns": 2515542373
+    },
+    "AddKernel": {
+      "calls": 132,
+      "ns": 90973287
+    },
+    "AddNormKernel": {
+      "calls": 66,
+      "ns": 25899036
+    },
+    "CapKernel": {
+      "calls": 33,
+      "ns": 213634
+    },
+    "EmbedKernel": {
+      "calls": 33,
+      "ns": 5651436
+    },
+    "GemmKernel4<128, false>": {
+      "calls": 4896,
+      "ns": 22604304842
+    },
+    "GemmKernel4<128, true>": {
+      "calls": 1632,
+      "ns": 26785677651
+    },
+    "GemmKernel<128, false>": {
+      "calls": 450,
+      "ns": 1094841564
+    },
+    "GemmKernel<128, true>": {
+      "calls": 51,
+      "ns": 164899840
+    },
+    "GemmKernel<32, false>": {
+      "calls": 99,
+      "ns": 21581749
+    },
+    "GemmKernel<32, true>": {
+      "calls": 33,
+      "ns": 30266003
+    },
+    "GemvKernel": {
+      "calls": 33,
+      "ns": 97677260
+    },
+    "HalfWindowKernel": {
+      "calls": 1287,
+      "ns": 3239132791
+    },
+    "PrepareKernel": {
+      "calls": 1914,
+      "ns": 427291741
+    },
+    "QuantFastKernel<16u, 16u>": {
+      "calls": 1716,
+      "ns": 310237501
+    },
+    "QuantFastKernel<78u, 26u>": {
+      "calls": 1716,
+      "ns": 1432805514
+    },
+    "QuantizeKernel": {
+      "calls": 165,
+      "ns": 71176034
+    },
+    "SplitChannels": {
+      "calls": 6528,
+      "ns": 2140125695
+    },
+    "WholeKernel<true>": {
+      "calls": 429,
+      "ns": 14915898891
+    }
+  },
+  "binary_sha256": "9a84774275d36ba8145172774e8b5b522900d7de444fc4d29ca6f3f4cb4765b1",
+  "prompt_sha256": "d418a94c9ff4211a2b26acb16a17b4102a42c64010ff1816ed60fb01f50d84de"
+}

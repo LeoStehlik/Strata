@@ -1,0 +1,98 @@
+{
+  "prompt": 8192,
+  "batches": [
+    2048,
+    2048,
+    2048,
+    1792,
+    256
+  ],
+  "kernels": {
+    "AddFastKernel": {
+      "calls": 520,
+      "ns": 311317505
+    },
+    "AddKernel": {
+      "calls": 20,
+      "ns": 11250183
+    },
+    "AddNormKernel": {
+      "calls": 10,
+      "ns": 3232045
+    },
+    "CapKernel": {
+      "calls": 5,
+      "ns": 33823
+    },
+    "EmbedKernel": {
+      "calls": 5,
+      "ns": 795059
+    },
+    "EncodeChannels": {
+      "calls": 816,
+      "ns": 224352027
+    },
+    "GemmKernel4<128, false>": {
+      "calls": 612,
+      "ns": 2925327939
+    },
+    "GemmKernel4<128, true>": {
+      "calls": 204,
+      "ns": 3498518615
+    },
+    "GemmKernel<128, false>": {
+      "calls": 198,
+      "ns": 271662882
+    },
+    "GemmKernel<128, true>": {
+      "calls": 51,
+      "ns": 166212244
+    },
+    "GemmKernel<32, false>": {
+      "calls": 15,
+      "ns": 3324135
+    },
+    "GemmKernel<32, true>": {
+      "calls": 5,
+      "ns": 4696210
+    },
+    "GemvKernel": {
+      "calls": 5,
+      "ns": 14857720
+    },
+    "HalfWindowKernel": {
+      "calls": 195,
+      "ns": 379048319
+    },
+    "PrepareKernel": {
+      "calls": 290,
+      "ns": 52785894
+    },
+    "QuantFastKernel<16u, 16u>": {
+      "calls": 260,
+      "ns": 32813277
+    },
+    "QuantFastKernel<78u, 26u>": {
+      "calls": 260,
+      "ns": 177624398
+    },
+    "QuantizeKernel": {
+      "calls": 25,
+      "ns": 8948526
+    },
+    "StageKvKernel": {
+      "calls": 48,
+      "ns": 1012895
+    },
+    "WholeKernel<false>": {
+      "calls": 48,
+      "ns": 222183815
+    },
+    "WholeKernel<true>": {
+      "calls": 17,
+      "ns": 20772880
+    }
+  },
+  "binary_sha256": "3f6789f7f641da516bd29ceb923b461996c5282ba0f403aa087c6a30a68d1c01",
+  "prompt_sha256": "202ee553c83711c67360f2a201cd1e2b0221d64a9b1880723b29cb7e4c723d83"
+}

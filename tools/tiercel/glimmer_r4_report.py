@@ -226,7 +226,7 @@ def kernel_timings(folder):
     return f"Attention at 96,682       {a:.1f} -> {b:.1f} us (1 row), {c:.1f} -> {d:.1f} us (16 rows)"
 
 
-def restore_checks(folder, name, current):
+def restore_checks(folder, name, current, *, prompt_lookup=True):
     data = read(folder / f"resume-{name}.json")
     require(data["mode"] == "resume" and data["binary_sha256"] == current and len(data["runs"]) == 32,
             "wrong resume control")
@@ -242,7 +242,7 @@ def restore_checks(folder, name, current):
     for item in (control, spec):
         require(item["binary_sha256"] == current and item["passed"], "wrong target-only comparison")
     targets, results = [indexed(r["runs"]) for r in (control, spec)]
-    require("drafter=none" in control["info"].split() and {"drafter=dflash2", "prompt_lookup=1"}
+    require("drafter=none" in control["info"].split() and {"drafter=dflash2", f"prompt_lookup={int(prompt_lookup)}"}
             <= set(spec["info"].split()), "missing speculative control")
     count = 0
     for task in ("code", "maths", "prose"):
@@ -258,7 +258,7 @@ def restore_checks(folder, name, current):
             and results["A_continued"]["reused"] == 8192, "cancellation or restore failed")
     http = read(folder / f"http-{name}.json")
     requests = indexed(http["requests"])
-    require(http["passed"] and http["binary_sha256"] == current and http["prompt_lookup"]
+    require(http["passed"] and http["binary_sha256"] == current and http["prompt_lookup"] is prompt_lookup
             and http["effort"] == "xhigh" and http["context"] == 262144
             and {"stream", "forced", "forced_result", "automatic", "automatic_result",
                  "choose_read_auto", "choose_read_required", "messages"} <= requests.keys(), "HTTP control missing")
