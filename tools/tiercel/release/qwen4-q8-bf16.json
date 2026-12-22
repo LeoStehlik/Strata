@@ -1,7 +1,7 @@
 {
   "build": "qwen4-q8-bf16",
   "geometry": "q4_lite",
-  "engine_source": "4103452712d38b49a6c48b76c400e764c59a883c",
+  "engine_source": "027fa4393a3d00d089a2e84ecd2ea1702274fc77",
   "binary_sha256": "d71f9a5952a5189046d24ea5f4d9a9212bd3afaa38c2c4d2a670e1020f18702d",
   "engine_version": "0.1.84",
   "upstream": "v0.2.34",
@@ -79,6 +79,6 @@
     "think_eos_ban": true,
     "reasoning_close_retry": true
   },
-  "control_source": "0468e84a6b0a56f0346462f70c7ae4aed1618f90",
+  "control_source": "0eff505cfc045fe47ae0cd014275871dea5f9439",
   "revision": "r2"
 }

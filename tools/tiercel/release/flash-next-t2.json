@@ -1,7 +1,7 @@
 {
   "build": "flash-next-t2",
   "geometry": "flash_next",
-  "engine_source": "4103452712d38b49a6c48b76c400e764c59a883c",
+  "engine_source": "027fa4393a3d00d089a2e84ecd2ea1702274fc77",
   "binary_sha256": "bd978cd973f1829beaee11bb023973a2272dcf16e9c84e29dfd621d2ee2934a5",
   "engine_version": "0.1.84",
   "upstream": "v0.2.34",
@@ -88,6 +88,6 @@
     "think_eos_ban": true,
     "reasoning_close_retry": true
   },
-  "control_source": "0468e84a6b0a56f0346462f70c7ae4aed1618f90",
+  "control_source": "0eff505cfc045fe47ae0cd014275871dea5f9439",
   "revision": "r2"
 }

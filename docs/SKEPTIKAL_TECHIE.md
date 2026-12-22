@@ -11,8 +11,8 @@ These two builds share the same engine and Control sources. They run different m
 
 Both report `strata 0.1.84`. Check the geometry and binary digest in `BUILD.json` before using a local rebuild.
 
-- Engine source `4103452712d38b49a6c48b76c400e764c59a883c`
-- Control source `0468e84a6b0a56f0346462f70c7ae4aed1618f90`
+- Engine source `027fa4393a3d00d089a2e84ecd2ea1702274fc77`
+- Control source `0eff505cfc045fe47ae0cd014275871dea5f9439`
 
 Extract each archive into its own directory. Keep the old profiles and state directories for rollback. The examples below use Bash in the extracted folder. Load one model at a time on a 128 GB APU.
 
@@ -256,7 +256,7 @@ tools/tiercel/build-pinned.sh qwen4-q8-bf16 build-qwen4
 tools/tiercel/build-pinned.sh flash-next-t2 build-flash
 ```
 
-For Qwen4, confirm `build-qwen4/engine-source.txt` contains `4103452712d38b49a6c48b76c400e764c59a883c`. You can run the numerical test on an idle gfx1151 host with the same ROCm runtime and tuning data used by the server.
+For Qwen4, confirm `build-qwen4/engine-source.txt` contains `027fa4393a3d00d089a2e84ecd2ea1702274fc77`. You can run the numerical test on an idle gfx1151 host with the same ROCm runtime and tuning data used by the server.
 
 ```bash
 # Set RUNTIME to the absolute path of the extracted halo directory.
