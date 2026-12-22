@@ -1,0 +1,757 @@
+{
+  "q4": {
+    "worker": "d71f9a5952a5189046d24ea5f4d9a9212bd3afaa38c2c4d2a670e1020f18702d",
+    "flags": {
+      "HALO_Q4_INJECT_EXACT": "1",
+      "SELECT_LONG": "1",
+      "SELECT_LONG_AT": "65536",
+      "ATTN_V3": "1",
+      "HALO_Q4_DOWN_EXACT": "1",
+      "EVICT_VRAM_PAGE_CACHE": "1"
+    },
+    "requests": [
+      {
+        "name": "projection",
+        "prompt_n": 4096,
+        "prompt_sha": "1239bb2221ae37e0d8624e64bf7cf1ff6d70ea4242ee6c8ae39a074b4be3b884",
+        "cap": 12,
+        "reused": 0,
+        "gen": 4,
+        "output_sha": "90bb27d40e8f3902d306788d627ec408116e8d1dab1f6e6081abae78fdb865bb",
+        "token_ids": [21, 16, 23, 248046]
+      },
+      {
+        "name": "saved-131072",
+        "prompt_n": 131115,
+        "prompt_sha": "6d93b1276136814b242c673d3987703954febff7bda99840a96971f2322d8733",
+        "cap": 40,
+        "reused": 131075,
+        "gen": 32,
+        "output_sha": "d6e9c58c991ae8e9f473dc8e1f842702a5fb57ef5fedce567fb0bad8aeee6064",
+        "token_ids": [
+          21, 16, 24, 220, 21, 17, 15, 220, 21, 17,
+          16, 220, 21, 17, 17, 220, 21, 17, 18, 220,
+          21, 17, 19, 220, 21, 17, 20, 220, 21, 17,
+          21, 248046
+        ]
+      }
+    ],
+    "capture": "rocprofv3",
+    "kernels": {
+      "attn_chunk_q8_v3_kernel": 324,
+      "halo_down_tile": 80,
+      "halo_inject_gsu3": 80,
+      "block_topk_multi_hist_kernel": 840,
+      "block_topk_multi_count_kernel": 210,
+      "block_topk_multi_emit_kernel": 210
+    },
+    "grids": {
+      "attn_chunk_q8_v3_kernel": {
+        "8448,2,1": 50,
+        "8448,2,2": 10,
+        "8448,2,3": 130,
+        "8448,2,4": 10,
+        "8448,2,5": 100,
+        "131072,2,1": 24
+      },
+      "halo_down_tile": {
+        "2048,16,1": 80
+      },
+      "halo_inject_gsu3": {
+        "12288,1,1": 80
+      },
+      "block_topk_multi_hist_kernel": {
+        "8192,3,1": 440,
+        "8192,5,1": 320,
+        "8192,1,1": 80
+      },
+      "block_topk_multi_count_kernel": {
+        "8192,3,1": 110,
+        "8192,5,1": 80,
+        "8192,1,1": 20
+      },
+      "block_topk_multi_emit_kernel": {
+        "8192,3,1": 110,
+        "8192,5,1": 80,
+        "8192,1,1": 20
+      }
+    }
+  },
+  "flash": {
+    "worker": "bd978cd973f1829beaee11bb023973a2272dcf16e9c84e29dfd621d2ee2934a5",
+    "flags": {
+      "SELECT_LONG": "1",
+      "SELECT_LONG_AT": "131072",
+      "ATTN_V3": "1",
+      "LOOP_VHEAD_ORDER": "tiled"
+    },
+    "requests": [
+      {
+        "name": "saved-131072",
+        "prompt_n": 131116,
+        "prompt_sha": "4ea23804e8fd5da9d3041bb5aa9f8681a180c0dfdb5c856c47ca7d4f6b816e7e",
+        "cap": 40,
+        "reused": 131076,
+        "gen": 33,
+        "output_sha": "6afad8377fc92503425e192fccac582218bea3dea6b0ab4ef3a4340954fa7c34",
+        "token_ids": [
+          220, 21, 16, 24, 220, 21, 17, 15, 220, 21,
+          17, 16, 220, 21, 17, 17, 220, 21, 17, 18,
+          220, 21, 17, 19, 220, 21, 17, 20, 220, 21,
+          17, 21, 248046
+        ]
+      }
+    ],
+    "capture": "hip-api",
+    "api": {
+      "captures": 576,
+      "submits": 37,
+      "changes": 22,
+      "direct": 0
+    },
+    "paths": {
+      "G": 1472
+    },
+    "kernels": {
+      "attn_chunk_q8_v3_kernel": 320,
+      "block_topk_multi_hist_kernel": 768,
+      "block_topk_multi_count_kernel": 192,
+      "block_topk_multi_emit_kernel": 192
+    },
+    "grids": {
+      "attn_chunk_q8_v3_kernel": {
+        "8448,2,1": 32,
+        "8448,2,2": 16,
+        "8448,2,3": 32,
+        "8448,2,4": 32,
+        "8448,2,5": 16,
+        "8448,2,6": 16,
+        "8448,2,7": 16,
+        "8448,2,8": 160
+      },
+      "block_topk_multi_hist_kernel": {
+        "8192,3,1": 64,
+        "8192,8,1": 576,
+        "8192,4,1": 64,
+        "8192,1,1": 64
+      },
+      "block_topk_multi_count_kernel": {
+        "8192,3,1": 16,
+        "8192,8,1": 144,
+        "8192,4,1": 16,
+        "8192,1,1": 16
+      },
+      "block_topk_multi_emit_kernel": {
+        "8192,3,1": 16,
+        "8192,8,1": 144,
+        "8192,4,1": 16,
+        "8192,1,1": 16
+      }
+    }
+  },
+  "q4_api": {
+    "worker": "d71f9a5952a5189046d24ea5f4d9a9212bd3afaa38c2c4d2a670e1020f18702d",
+    "flags": {
+      "HALO_Q4_INJECT_EXACT": "1",
+      "SELECT_LONG": "1",
+      "SELECT_LONG_AT": "65536",
+      "ATTN_V3": "1",
+      "HALO_Q4_DOWN_EXACT": "1",
+      "EVICT_VRAM_PAGE_CACHE": "1"
+    },
+    "requests": [
+      {
+        "name": "projection",
+        "prompt_n": 4096,
+        "prompt_sha": "1239bb2221ae37e0d8624e64bf7cf1ff6d70ea4242ee6c8ae39a074b4be3b884",
+        "cap": 12,
+        "reused": 0,
+        "gen": 4,
+        "output_sha": "90bb27d40e8f3902d306788d627ec408116e8d1dab1f6e6081abae78fdb865bb",
+        "token_ids": [21, 16, 23, 248046]
+      },
+      {
+        "name": "saved-131072",
+        "prompt_n": 131115,
+        "prompt_sha": "6d93b1276136814b242c673d3987703954febff7bda99840a96971f2322d8733",
+        "cap": 40,
+        "reused": 131075,
+        "gen": 32,
+        "output_sha": "d6e9c58c991ae8e9f473dc8e1f842702a5fb57ef5fedce567fb0bad8aeee6064",
+        "token_ids": [
+          21, 16, 24, 220, 21, 17, 15, 220, 21, 17,
+          16, 220, 21, 17, 17, 220, 21, 17, 18, 220,
+          21, 17, 19, 220, 21, 17, 20, 220, 21, 17,
+          21, 248046
+        ]
+      }
+    ],
+    "capture": "hip-api",
+    "api": {
+      "captures": 264,
+      "submits": 102,
+      "changes": 32,
+      "direct": 160
+    },
+    "paths": {
+      "G": 1584,
+      "D": 160
+    },
+    "kernels": {
+      "attn_chunk_q8_v3_kernel": 324,
+      "halo_down_tile": 80,
+      "halo_inject_gsu3": 80,
+      "block_topk_multi_hist_kernel": 840,
+      "block_topk_multi_count_kernel": 210,
+      "block_topk_multi_emit_kernel": 210
+    },
+    "grids": {
+      "attn_chunk_q8_v3_kernel": {
+        "8448,2,1": 50,
+        "8448,2,2": 10,
+        "8448,2,3": 130,
+        "8448,2,4": 10,
+        "8448,2,5": 100,
+        "131072,2,1": 24
+      },
+      "halo_down_tile": {
+        "2048,16,1": 80
+      },
+      "halo_inject_gsu3": {
+        "12288,1,1": 80
+      },
+      "block_topk_multi_hist_kernel": {
+        "8192,3,1": 440,
+        "8192,5,1": 320,
+        "8192,1,1": 80
+      },
+      "block_topk_multi_count_kernel": {
+        "8192,3,1": 110,
+        "8192,5,1": 80,
+        "8192,1,1": 20
+      },
+      "block_topk_multi_emit_kernel": {
+        "8192,3,1": 110,
+        "8192,5,1": 80,
+        "8192,1,1": 20
+      }
+    }
+  },
+  "flash16": {
+    "worker": "bd978cd973f1829beaee11bb023973a2272dcf16e9c84e29dfd621d2ee2934a5",
+    "flags": {
+      "SELECT_LONG": "1",
+      "SELECT_LONG_AT": "131072",
+      "ATTN_V3": "1",
+      "TOPK_MULTI_N": "16",
+      "LOOP_VHEAD_ORDER": "tiled"
+    },
+    "requests": [
+      {
+        "name": "saved-131072",
+        "prompt_n": 131116,
+        "prompt_sha": "4ea23804e8fd5da9d3041bb5aa9f8681a180c0dfdb5c856c47ca7d4f6b816e7e",
+        "cap": 40,
+        "reused": 131076,
+        "gen": 33,
+        "output_sha": "6afad8377fc92503425e192fccac582218bea3dea6b0ab4ef3a4340954fa7c34",
+        "token_ids": [
+          220, 21, 16, 24, 220, 21, 17, 15, 220, 21,
+          17, 16, 220, 21, 17, 17, 220, 21, 17, 18,
+          220, 21, 17, 19, 220, 21, 17, 20, 220, 21,
+          17, 21, 248046
+        ]
+      }
+    ],
+    "capture": "hip-api",
+    "api": {
+      "captures": 576,
+      "submits": 37,
+      "changes": 22,
+      "direct": 0
+    },
+    "paths": {
+      "G": 1472
+    },
+    "kernels": {
+      "attn_chunk_q8_v3_kernel": 320,
+      "block_topk_multi_hist_kernel": 768,
+      "block_topk_multi_count_kernel": 192,
+      "block_topk_multi_emit_kernel": 192
+    },
+    "grids": {
+      "attn_chunk_q8_v3_kernel": {
+        "8448,2,1": 32,
+        "8448,2,2": 16,
+        "8448,2,3": 32,
+        "8448,2,4": 32,
+        "8448,2,5": 16,
+        "8448,2,6": 16,
+        "8448,2,7": 16,
+        "8448,2,8": 160
+      },
+      "block_topk_multi_hist_kernel": {
+        "4096,3,1": 64,
+        "4096,8,1": 576,
+        "4096,4,1": 64,
+        "4096,1,1": 64
+      },
+      "block_topk_multi_count_kernel": {
+        "4096,3,1": 16,
+        "4096,8,1": 144,
+        "4096,4,1": 16,
+        "4096,1,1": 16
+      },
+      "block_topk_multi_emit_kernel": {
+        "4096,3,1": 16,
+        "4096,8,1": 144,
+        "4096,4,1": 16,
+        "4096,1,1": 16
+      }
+    }
+  },
+  "hc_ms": {
+    "4096": [
+      [
+        4.8089607, 4.7869812, 4.7307819, 4.7830761, 4.7582462, 4.8641769, 4.7595688, 4.709148, 4.8013248, 4.8027439,
+        4.778933, 4.7104874, 4.4281528, 4.3167885, 4.7049809, 4.5611488, 4.3526623, 4.3759693, 4.4370419, 4.4986912,
+        4.4410969, 4.4198582, 4.4565086, 4.4576229, 4.7010536, 4.7476429, 4.4677696, 4.4874535, 4.416291, 4.5122272,
+        4.7274536, 4.7225887, 4.7650108, 4.6778591, 4.7009975, 4.7617329, 4.6372482, 4.4989868, 4.3746868, 4.4189838,
+        4.5122353, 4.8159599, 4.718726, 4.7808399, 4.8382248, 4.617252, 4.557991, 4.6621742, 4.7009251, 4.67192,
+        4.7988327, 4.7282791, 4.7299149, 4.8469215, 4.8261227, 4.6902977, 4.7377449, 4.8136921, 4.7274624, 4.7834927,
+        4.892971, 4.8079376, 4.7729694, 4.7542313, 4.7294678, 4.7871231, 4.7685295, 4.7074329, 4.7589195, 4.8121452,
+        4.8663166, 4.8666771, 4.8168736, 4.6007416, 4.396423, 4.4915173, 4.5484856, 4.7261959, 4.351004, 4.353344
+      ],
+      [
+        2.935034, 2.9336393, 2.9616407, 2.9177843, 2.9739983, 2.9192497, 2.9240665, 2.906378, 2.9273926, 2.9040617,
+        2.9240908, 2.6976994, 2.6758835, 2.7163818, 2.7052011, 2.6951185, 2.7234507, 2.7705133, 2.7388153, 2.719804,
+        2.7047846, 2.7318981, 2.6819664, 2.7125505, 2.899814, 2.8532726, 2.7085993, 2.6818785, 2.7171831, 2.7313047,
+        2.9135429, 2.8655994, 2.9292839, 2.9303421, 2.8932583, 2.9296368, 2.845763, 2.7018269, 2.6633564, 2.6819746,
+        2.7281794, 2.9342133, 2.919338, 2.9299013, 2.9348785, 2.8709772, 2.8574083, 2.9142965, 2.9192495, 2.8761389,
+        2.9088627, 2.9040781, 2.9012327, 2.872027, 2.8842655, 2.9219507, 2.9109707, 2.9229286, 2.896961, 2.9552759,
+        2.9296127, 2.9318729, 2.9523746, 2.9275049, 2.9459387, 2.9371065, 2.9405048, 2.952631, 2.9171179, 2.9272566,
+        2.9591627, 2.9173182, 2.9085583, 2.818008, 2.7050167, 2.7333807, 2.7098818, 2.801506, 2.807469, 2.718257
+      ]
+    ],
+    "4089": [
+      [
+        4.688168, 4.7429619, 4.6509613, 4.6668697, 4.7053482, 4.7191025, 4.7816727, 4.7999783, 4.74846, 4.7315247,
+        4.6875759, 4.6540985, 4.3419064, 4.2976894, 4.3211239, 4.4470028, 4.3040607, 4.2826454, 4.3227913, 4.3752712,
+        4.5821636, 4.3156914, 4.3115147, 4.4317272, 4.4186234, 4.4759041, 4.5221489, 4.2669613, 4.3674175, 4.7432022,
+        4.7313831, 4.693367, 4.3410091, 4.2361526, 4.1977863, 4.2372265, 4.2330673, 4.1751846, 4.2070316, 4.1999504,
+        4.2936871, 4.2090858, 4.2120609, 4.2020603, 4.2930737, 4.2476055, 4.259716, 4.4411926, 4.4110256, 4.4650345,
+        4.3725048, 4.5131248, 4.3600426, 4.4274494, 4.3099422, 4.4146645, 4.4017567, 4.3736328, 4.4063313, 4.3067482,
+        4.3064999, 4.4257648, 4.395351, 4.3868832, 4.3932888, 4.3375767, 4.3462009, 4.3584633, 4.415155, 4.3326321,
+        4.3676945, 4.4177544, 4.3636711, 4.4660049, 4.4246986, 4.3435558, 4.3758251, 4.3656002, 4.2819729, 4.3552391
+      ],
+      [
+        2.8669874, 2.8529375, 2.8518379, 2.8370911, 2.8572794, 2.8560291, 2.8602373, 2.8657434, 2.8696304, 2.8608303,
+        2.8784006, 2.8103779, 2.6242605, 2.668277, 2.6915998, 2.8099529, 2.7824945, 2.6658728, 2.6547642, 2.6671799,
+        2.7021318, 2.6707462, 2.6404423, 2.7008167, 2.6379736, 2.6766045, 2.7209658, 2.6983564, 2.8338127, 2.8624895,
+        2.8809835, 2.8536734, 2.7499634, 2.5891642, 2.589044, 2.5678211, 2.5833939, 2.5868322, 2.5735277, 2.5889719,
+        2.5906397, 2.5980371, 2.5957766, 2.5910959, 2.580164, 2.5927389, 2.6234272, 2.6813496, 2.7997747, 2.7915115,
+        2.6999273, 2.7074135, 2.7092407, 2.6986372, 2.687048, 2.682696, 2.6750498, 2.6902779, 2.6825598, 2.6896687,
+        2.6919609, 2.6998316, 2.7153799, 2.701218, 2.691416, 2.686054, 2.6962088, 2.6917368, 2.6902138, 2.6889313,
+        2.6780973, 2.7021559, 2.6995508, 2.6979401, 2.699062, 2.6894764, 2.6877932, 2.6858137, 2.6823511, 2.6939325
+      ]
+    ],
+    "1024": [
+      [
+        1.0676132, 1.0288082, 1.123494, 1.0349556, 1.126796, 1.0405322, 1.122691, 1.0434738, 1.1239172, 1.0347296,
+        1.0488358, 1.1434094, 1.04349, 1.1494604, 1.040693, 1.1493844, 1.03703, 1.1414214, 1.0404522, 1.1397784,
+        1.0878832, 1.043081, 1.127017, 1.0270598, 1.1034076, 1.0107658, 1.0777286, 0.96431255, 1.0312674, 0.96363115,
+        0.98429117, 1.0063816, 0.96841621, 1.0346094, 0.96234102, 1.0138596, 0.95469503, 1.0142924, 0.95289183, 1.014212,
+        1.0810786, 0.96379156, 1.0362764, 0.96978636, 1.0101404, 0.96232481, 1.034353, 0.94769802, 1.0658666, 0.95861197,
+        0.98111143, 1.0249038, 0.96557083, 1.0192534, 0.95460701, 1.0338402, 0.96605177, 1.0118636, 1.0111424, 1.0232285,
+        1.032702, 0.96978664, 1.016296, 0.95345259, 1.0398752, 1.0079526, 1.0171856, 0.99005575, 1.0265788, 1.0010358,
+        1.0124088, 1.0826174, 0.97686338, 1.0604568, 0.94555016, 1.0043058, 0.937848, 1.0003466, 0.93058662, 0.9921236
+      ],
+      [
+        0.92197199, 0.85618744, 0.94184055, 0.85104179, 0.93515615, 0.85853462, 0.94405937, 0.8563386, 0.94293718, 0.85072842,
+        0.90100441, 0.94062138, 0.86650944, 0.93834496, 0.86410503, 0.947995, 0.85982504, 0.94696064, 0.86012144, 0.94541378,
+        0.94131021, 0.86337538, 0.92917604, 0.84731379, 0.92545719, 0.83438616, 0.8611474, 0.8042428, 0.86392841, 0.80571756,
+        0.88922281, 0.8499588, 0.80663118, 0.86437721, 0.80774555, 0.85140963, 0.80320921, 0.86735077, 0.80409079, 0.85829401,
+        0.900772, 0.82417536, 0.87739296, 0.81516705, 0.84529419, 0.80917978, 0.868048, 0.80239964, 0.86799183, 0.80231943,
+        0.88917456, 0.88296337, 0.81075115, 0.84983883, 0.79934602, 0.88295536, 0.80947676, 0.87966919, 0.81098318, 0.85023117,
+        0.8660924, 0.80518875, 0.84785099, 0.80299282, 0.85270004, 0.79829621, 0.85355759, 0.80534096, 0.85038357, 0.80055618,
+        0.87526903, 0.9004034, 0.81987162, 0.89110622, 0.80509243, 0.84318638, 0.79196439, 0.84526224, 0.79052181, 0.84431639
+      ]
+    ]
+  },
+  "probes": {
+    "cases": [
+      {
+        "name": "search",
+        "prompt": "Implement the advancing branch only for Python bisect_left. Intervals are [lo,hi). For mid=(lo+hi)//2 and a[mid]<target, output only the assignment to lo, no markdown.",
+        "expected": "lo=mid+1"
+      },
+      {
+        "name": "boundary",
+        "prompt": "Implement the Python branch for a[mid] >= target during bisect_left on [lo, hi). Use mid; output just the assignment to hi.",
+        "expected": "hi=mid"
+      },
+      {
+        "name": "cache",
+        "prompt": "A machine has one active thread and two parked snapshots, oldest evicted first. Every thread fits. Visit A B C D A. How many of those visits hit? Return the integer only.",
+        "expected": "0"
+      },
+      {
+        "name": "report",
+        "prompt": "Our 200 writes are grouped into two parameterized multi-row INSERT statements of 100 rows each in a single transaction. How many INSERT statements hit SQLite? Reply with digits only.",
+        "expected": "2"
+      },
+      {
+        "name": "order",
+        "prompt": "Initial row (id=5,a=7,b=9). Upsert [{id:5,a:8},{id:5,a:9,b:10},{id:5,a:11}] in that exact sequence. Supplied fields replace existing values. Reply as a,b using only integers and comma.",
+        "expected": "11,10"
+      },
+      {
+        "name": "reorder",
+        "prompt": "Initial row (id=5,a=7,b=9). Data [{id:5,a:8},{id:5,a:9,b:10},{id:5,a:11}]. Group by identical column set preserving first-group order and within-group order. Apply groups. Supplied fields overwrite. Return final a,b as two integers separated by a comma.",
+        "expected": "9,10"
+      },
+      {
+        "name": "null",
+        "prompt": "An existing SQL row contains (a=7,b=8). One update sets only b to NULL, then another sets only a to 3. What is the resulting b? Return one value.",
+        "expected": "null"
+      },
+      {
+        "name": "schedule",
+        "prompt": "Count how many 17ths of the month are Sundays from January 2027 to May 2028 inclusive. Return a single integer.",
+        "expected": "2"
+      },
+      {
+        "name": "hysteresis",
+        "prompt": "The queue contains A,B at 09:00. At 09:01 a job starts A, then C arrives. At 09:02 A finishes and is requeued at the back. The worker starts the oldest waiting job. Which job starts at 09:02? Return its letter only.",
+        "expected": "b"
+      },
+      {
+        "name": "ratios",
+        "prompt": "A task used to take 125 seconds. It takes 100 seconds after a change. What percentage less elapsed time does that represent? Only return the integer, without a percent sign.",
+        "expected": "20"
+      },
+      {
+        "name": "join",
+        "prompt": "A table has 4 records and a second has 3. No row in the second matches any in the first. How many rows does a left join of the first to the second produce? Integer only.",
+        "expected": "4"
+      },
+      {
+        "name": "clock",
+        "prompt": "A task completes after 3 hours and 18 minutes from 22:54. Return only the completion time as HH:MM on a 24-hour clock.",
+        "expected": "02:12"
+      }
+    ],
+    "trials": {
+      "asis": {
+        "worker": "bd978cd973f1829beaee11bb023973a2272dcf16e9c84e29dfd621d2ee2934a5",
+        "flags": {
+          "SELECT_LONG": "1",
+          "SELECT_LONG_AT": "131072",
+          "ATTN_V3": "1",
+          "LOOP_VHEAD_ORDER": "asis"
+        },
+        "requests": [
+          {
+            "name": "search",
+            "prompt_n": 55,
+            "prompt_sha": "6ac143c0dc0b3c63b85e218bd70e6c939de18c7304f3f6e0e100aa86b7a92361",
+            "cap": 20,
+            "reused": 0,
+            "gen": 7,
+            "output_sha": "eb15398a4c5e9ac17e07f8801b1913887b7fb6082b8b1c3b01eaa9fa62b89566",
+            "token_ids": [750, 283, 4937, 478, 220, 16, 248046],
+            "reply": " lo = mid + 1",
+            "exact": true
+          },
+          {
+            "name": "boundary",
+            "prompt_n": 42,
+            "prompt_sha": "b1a0a99aad7adf1d8edbe70b346eddb2466c2d316cc6c77a73b88e068946c170",
+            "cap": 20,
+            "reused": 0,
+            "gen": 4,
+            "output_sha": "f8af6ca026ddb3e2b590673fc9988eb7c8f2ebdd0361e6fa01419b7bfa95f356",
+            "token_ids": [15131, 283, 4937, 248046],
+            "reply": " hi = mid",
+            "exact": true
+          },
+          {
+            "name": "cache",
+            "prompt_n": 51,
+            "prompt_sha": "0530dc839e9fe5ad2f74863526464bee91c672734c152f042f3647f72ca95209",
+            "cap": 20,
+            "reused": 0,
+            "gen": 3,
+            "output_sha": "f44335ebfad7928a9566f314c6fa64e43bb73c55091cc3e7aa1a0450c036d716",
+            "token_ids": [220, 18, 248046],
+            "reply": " 3",
+            "exact": false
+          },
+          {
+            "name": "report",
+            "prompt_n": 52,
+            "prompt_sha": "4fa74632c09b2acc56a7bbf8c1d7ae636f6bbb2c7baa20b20e06d80a3e56bd9d",
+            "cap": 20,
+            "reused": 0,
+            "gen": 3,
+            "output_sha": "dc32597fc1551acf557b8686a29f1aee8aef274b958a216b14ff05097f32e1cb",
+            "token_ids": [220, 17, 248046],
+            "reply": " 2",
+            "exact": true
+          },
+          {
+            "name": "order",
+            "prompt_n": 76,
+            "prompt_sha": "f61c079ed69f66bba9a34775df5b7cc49313ec4e1c1818826117390e78c0d115",
+            "cap": 20,
+            "reused": 0,
+            "gen": 7,
+            "output_sha": "483cdb62657f824fa9e480f417073ca2f74a11943a6edda6a4ef082e4498288a",
+            "token_ids": [220, 16, 16, 11, 16, 15, 248046],
+            "reply": " 11,10",
+            "exact": true
+          },
+          {
+            "name": "reorder",
+            "prompt_n": 88,
+            "prompt_sha": "9d1731637f14ab1f6403739935d355f16cde0d88f3874281bfa64f50ce39d767",
+            "cap": 20,
+            "reused": 0,
+            "gen": 7,
+            "output_sha": "483cdb62657f824fa9e480f417073ca2f74a11943a6edda6a4ef082e4498288a",
+            "token_ids": [220, 16, 16, 11, 16, 15, 248046],
+            "reply": " 11,10",
+            "exact": false
+          },
+          {
+            "name": "null",
+            "prompt_n": 52,
+            "prompt_sha": "c53361770e87e9a6f2b083aa5c1a9f1dd4ddda70beacb9fb0c5fa10bc73f4f85",
+            "cap": 20,
+            "reused": 0,
+            "gen": 2,
+            "output_sha": "5564ef53a2903067972d2300bf1a80779ef3b5e91c20dce67af87be400644c94",
+            "token_ids": [1708, 248046],
+            "reply": " NULL",
+            "exact": true
+          },
+          {
+            "name": "schedule",
+            "prompt_n": 45,
+            "prompt_sha": "bf15f63fae593d7b263c8734c25551c984e0f1975f961b20333bed3828882fb8",
+            "cap": 20,
+            "reused": 0,
+            "gen": 3,
+            "output_sha": "132125b545eda3d61ad326cdda4fd5062dc39624be54c006e011c59d4e2426a0",
+            "token_ids": [220, 19, 248046],
+            "reply": " 4",
+            "exact": false
+          },
+          {
+            "name": "hysteresis",
+            "prompt_n": 82,
+            "prompt_sha": "3b27ef510bace9eb6861e67e210fc6a03c2defbbce1ebe55c07c3037d51cba26",
+            "cap": 20,
+            "reused": 0,
+            "gen": 2,
+            "output_sha": "64bfd207eec0b60d224ef20c67653023a5c018304cd8dfcefa9905f385813e0a",
+            "token_ids": [417, 248046],
+            "reply": " B",
+            "exact": true
+          },
+          {
+            "name": "ratios",
+            "prompt_n": 53,
+            "prompt_sha": "8c45f9d3b212dadcb56aa8d2fb7d25228c84940b230b4a023903aef02ba297b5",
+            "cap": 20,
+            "reused": 0,
+            "gen": 4,
+            "output_sha": "d32962387c725f0311c759781c0c60ac529bb8004bbf20678bb04c0d4f61de5b",
+            "token_ids": [220, 17, 15, 248046],
+            "reply": " 20",
+            "exact": true
+          },
+          {
+            "name": "join",
+            "prompt_n": 54,
+            "prompt_sha": "4a124ca081cf7e6e81b9ccfde40c0ef15fd29387d1659d4c814699161b19ac1a",
+            "cap": 20,
+            "reused": 0,
+            "gen": 3,
+            "output_sha": "132125b545eda3d61ad326cdda4fd5062dc39624be54c006e011c59d4e2426a0",
+            "token_ids": [220, 19, 248046],
+            "reply": " 4",
+            "exact": true
+          },
+          {
+            "name": "clock",
+            "prompt_n": 49,
+            "prompt_sha": "1e4a53f374e291180fd78ea0246a1d6a90ce58dca15800fc88e541229160f828",
+            "cap": 20,
+            "reused": 0,
+            "gen": 7,
+            "output_sha": "9fbc32e020f9baf04850acb7621e571cdea0afba4f31a18f668c46322781abc5",
+            "token_ids": [220, 15, 17, 25, 16, 17, 248046],
+            "reply": " 02:12",
+            "exact": true
+          }
+        ]
+      },
+      "tiled": {
+        "worker": "bd978cd973f1829beaee11bb023973a2272dcf16e9c84e29dfd621d2ee2934a5",
+        "flags": {
+          "SELECT_LONG": "1",
+          "SELECT_LONG_AT": "131072",
+          "ATTN_V3": "1",
+          "LOOP_VHEAD_ORDER": "tiled"
+        },
+        "requests": [
+          {
+            "name": "search",
+            "prompt_n": 55,
+            "prompt_sha": "6ac143c0dc0b3c63b85e218bd70e6c939de18c7304f3f6e0e100aa86b7a92361",
+            "cap": 20,
+            "reused": 0,
+            "gen": 7,
+            "output_sha": "eb15398a4c5e9ac17e07f8801b1913887b7fb6082b8b1c3b01eaa9fa62b89566",
+            "token_ids": [750, 283, 4937, 478, 220, 16, 248046],
+            "reply": " lo = mid + 1",
+            "exact": true
+          },
+          {
+            "name": "boundary",
+            "prompt_n": 42,
+            "prompt_sha": "b1a0a99aad7adf1d8edbe70b346eddb2466c2d316cc6c77a73b88e068946c170",
+            "cap": 20,
+            "reused": 0,
+            "gen": 4,
+            "output_sha": "f8af6ca026ddb3e2b590673fc9988eb7c8f2ebdd0361e6fa01419b7bfa95f356",
+            "token_ids": [15131, 283, 4937, 248046],
+            "reply": " hi = mid",
+            "exact": true
+          },
+          {
+            "name": "cache",
+            "prompt_n": 51,
+            "prompt_sha": "0530dc839e9fe5ad2f74863526464bee91c672734c152f042f3647f72ca95209",
+            "cap": 20,
+            "reused": 0,
+            "gen": 3,
+            "output_sha": "f44335ebfad7928a9566f314c6fa64e43bb73c55091cc3e7aa1a0450c036d716",
+            "token_ids": [220, 18, 248046],
+            "reply": " 3",
+            "exact": false
+          },
+          {
+            "name": "report",
+            "prompt_n": 52,
+            "prompt_sha": "4fa74632c09b2acc56a7bbf8c1d7ae636f6bbb2c7baa20b20e06d80a3e56bd9d",
+            "cap": 20,
+            "reused": 0,
+            "gen": 3,
+            "output_sha": "dc32597fc1551acf557b8686a29f1aee8aef274b958a216b14ff05097f32e1cb",
+            "token_ids": [220, 17, 248046],
+            "reply": " 2",
+            "exact": true
+          },
+          {
+            "name": "order",
+            "prompt_n": 76,
+            "prompt_sha": "f61c079ed69f66bba9a34775df5b7cc49313ec4e1c1818826117390e78c0d115",
+            "cap": 20,
+            "reused": 0,
+            "gen": 7,
+            "output_sha": "483cdb62657f824fa9e480f417073ca2f74a11943a6edda6a4ef082e4498288a",
+            "token_ids": [220, 16, 16, 11, 16, 15, 248046],
+            "reply": " 11,10",
+            "exact": true
+          },
+          {
+            "name": "reorder",
+            "prompt_n": 88,
+            "prompt_sha": "9d1731637f14ab1f6403739935d355f16cde0d88f3874281bfa64f50ce39d767",
+            "cap": 20,
+            "reused": 0,
+            "gen": 7,
+            "output_sha": "483cdb62657f824fa9e480f417073ca2f74a11943a6edda6a4ef082e4498288a",
+            "token_ids": [220, 16, 16, 11, 16, 15, 248046],
+            "reply": " 11,10",
+            "exact": false
+          },
+          {
+            "name": "null",
+            "prompt_n": 52,
+            "prompt_sha": "c53361770e87e9a6f2b083aa5c1a9f1dd4ddda70beacb9fb0c5fa10bc73f4f85",
+            "cap": 20,
+            "reused": 0,
+            "gen": 2,
+            "output_sha": "5564ef53a2903067972d2300bf1a80779ef3b5e91c20dce67af87be400644c94",
+            "token_ids": [1708, 248046],
+            "reply": " NULL",
+            "exact": true
+          },
+          {
+            "name": "schedule",
+            "prompt_n": 45,
+            "prompt_sha": "bf15f63fae593d7b263c8734c25551c984e0f1975f961b20333bed3828882fb8",
+            "cap": 20,
+            "reused": 0,
+            "gen": 3,
+            "output_sha": "132125b545eda3d61ad326cdda4fd5062dc39624be54c006e011c59d4e2426a0",
+            "token_ids": [220, 19, 248046],
+            "reply": " 4",
+            "exact": false
+          },
+          {
+            "name": "hysteresis",
+            "prompt_n": 82,
+            "prompt_sha": "3b27ef510bace9eb6861e67e210fc6a03c2defbbce1ebe55c07c3037d51cba26",
+            "cap": 20,
+            "reused": 0,
+            "gen": 2,
+            "output_sha": "64bfd207eec0b60d224ef20c67653023a5c018304cd8dfcefa9905f385813e0a",
+            "token_ids": [417, 248046],
+            "reply": " B",
+            "exact": true
+          },
+          {
+            "name": "ratios",
+            "prompt_n": 53,
+            "prompt_sha": "8c45f9d3b212dadcb56aa8d2fb7d25228c84940b230b4a023903aef02ba297b5",
+            "cap": 20,
+            "reused": 0,
+            "gen": 4,
+            "output_sha": "d32962387c725f0311c759781c0c60ac529bb8004bbf20678bb04c0d4f61de5b",
+            "token_ids": [220, 17, 15, 248046],
+            "reply": " 20",
+            "exact": true
+          },
+          {
+            "name": "join",
+            "prompt_n": 54,
+            "prompt_sha": "4a124ca081cf7e6e81b9ccfde40c0ef15fd29387d1659d4c814699161b19ac1a",
+            "cap": 20,
+            "reused": 0,
+            "gen": 3,
+            "output_sha": "132125b545eda3d61ad326cdda4fd5062dc39624be54c006e011c59d4e2426a0",
+            "token_ids": [220, 19, 248046],
+            "reply": " 4",
+            "exact": true
+          },
+          {
+            "name": "clock",
+            "prompt_n": 49,
+            "prompt_sha": "1e4a53f374e291180fd78ea0246a1d6a90ce58dca15800fc88e541229160f828",
+            "cap": 20,
+            "reused": 0,
+            "gen": 7,
+            "output_sha": "9fbc32e020f9baf04850acb7621e571cdea0afba4f31a18f668c46322781abc5",
+            "token_ids": [220, 15, 17, 25, 16, 17, 248046],
+            "reply": " 02:12",
+            "exact": true
+          }
+        ]
+      }
+    }
+  }
+}

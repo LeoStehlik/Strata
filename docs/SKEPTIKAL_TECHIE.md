@@ -1,6 +1,6 @@
 # Skeptikal Strata v0.2.34 R2 · Linux HIP on AMD Strix Halo
 
-**Qwen R2 is a source candidate.** The original [v0.2.34 downloads](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-gfx1151) predate the adapter correction and the new HIP kernels. Keep the matching launcher, recipe and executable together. The R2 launcher uses a separate state directory.
+**[Download Qwen R2 and SHA256SUMS](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-gfx1151-r2).** Choose one archive, verify it in a fresh directory, then run `python3 start.py --help`. Keep your existing model files. Start Flash-Next with fresh state after upgrading. The [original v0.2.34 packages](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-gfx1151) remain available for rollback.
 
 These two builds share the same engine and Control sources. They run different model geometries, so each has its own executable and launch profile. Both use [upstream v0.2.34](https://github.com/Niko1221/Strata/tree/eb6613fa60b2cf8ce565bd240950988ff67baf22) and the Skeptikal Techie changes from [v0.2.33 R2](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.33-gfx1151-r2).
 

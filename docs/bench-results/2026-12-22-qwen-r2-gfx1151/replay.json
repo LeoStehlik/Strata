@@ -1,0 +1,1930 @@
+{
+  "adapter": {
+    "stock": {
+      "worker": "537a85469f044cc36eeab63553f045a2b0753ef545841e8c86ff79778c9f20cf",
+      "flags": {},
+      "requests": [
+        {
+          "name": "bypass",
+          "prompt_n": 34,
+          "prompt_sha": "5bd9f3c4890f4efb24c487467d1c41284b9c87fd36bddf22f12dec62586691f9",
+          "cap": 34,
+          "reused": 0,
+          "gen": 34,
+          "output_sha": "52744aa7974f361d2c14bb5e72d16c004870fd8f327ec760f9a177258c2d88d7",
+          "token_ids": [
+            16, 220, 19, 220, 24, 220, 16, 21, 220, 17,
+            20, 220, 18, 21, 220, 19, 24, 220, 21, 19,
+            220, 23, 16, 220, 16, 15, 15, 220, 16, 17,
+            16, 220, 16, 19
+          ]
+        },
+        {
+          "name": "double",
+          "prompt_n": 34,
+          "prompt_sha": "5bd9f3c4890f4efb24c487467d1c41284b9c87fd36bddf22f12dec62586691f9",
+          "cap": 34,
+          "reused": 0,
+          "gen": 34,
+          "output_sha": "52744aa7974f361d2c14bb5e72d16c004870fd8f327ec760f9a177258c2d88d7",
+          "token_ids": [
+            16, 220, 19, 220, 24, 220, 16, 21, 220, 17,
+            20, 220, 18, 21, 220, 19, 24, 220, 21, 19,
+            220, 23, 16, 220, 16, 15, 15, 220, 16, 17,
+            16, 220, 16, 19
+          ]
+        },
+        {
+          "name": "checkpoint",
+          "prompt_n": 53,
+          "prompt_sha": "67302b6a704e212fd7dfe047aeb7768a07a95adef217f3a8ce8ee6a1b7f6b29a",
+          "cap": 28,
+          "reused": 0,
+          "gen": 9,
+          "output_sha": "a555e1d7a02f5e642096dac60f4f7bcaeaf44767601ba296563b2eb278887aab",
+          "token_ids": [1330, 2250, 2943, 4097, 7840, 7810, 11292, 799, 248046]
+        },
+        {
+          "name": "append",
+          "prompt_n": 88,
+          "prompt_sha": "47ae7701e4aff4a6f0f7ebb01576e19c060a1e3dd89b77893c04702783aacdf4",
+          "cap": 12,
+          "reused": 61,
+          "gen": 3,
+          "output_sha": "391a8ea1ce241939480f8cc8ea6696bc266f8ad993b0caaa843b508e6b4a5b0a",
+          "token_ids": [24, 16, 248046]
+        },
+        {
+          "name": "think",
+          "prompt_n": 34,
+          "prompt_sha": "e8869fa1a0677d6783d77ae81f81f9ddd871fa382bad93270eacf79fcf62b6e6",
+          "cap": 72,
+          "reused": 0,
+          "gen": 72,
+          "output_sha": "f660f83498a4998f2eba7ca2889b4902f8ffba6bc90c149953545a598a1046e5"
+        }
+      ],
+      "restore": [],
+      "fingerprint_rejection": false
+    },
+    "asis": {
+      "worker": "7e1c07483cf912d7944d0f5197bb5f838fd9b479d8860854c2e9ac8d25355762",
+      "flags": {
+        "LOOP_VHEAD_ORDER": "asis"
+      },
+      "requests": [
+        {
+          "name": "bypass",
+          "prompt_n": 34,
+          "prompt_sha": "5bd9f3c4890f4efb24c487467d1c41284b9c87fd36bddf22f12dec62586691f9",
+          "cap": 34,
+          "reused": 0,
+          "gen": 34,
+          "output_sha": "52744aa7974f361d2c14bb5e72d16c004870fd8f327ec760f9a177258c2d88d7",
+          "token_ids": [
+            16, 220, 19, 220, 24, 220, 16, 21, 220, 17,
+            20, 220, 18, 21, 220, 19, 24, 220, 21, 19,
+            220, 23, 16, 220, 16, 15, 15, 220, 16, 17,
+            16, 220, 16, 19
+          ]
+        },
+        {
+          "name": "double",
+          "prompt_n": 34,
+          "prompt_sha": "5bd9f3c4890f4efb24c487467d1c41284b9c87fd36bddf22f12dec62586691f9",
+          "cap": 34,
+          "reused": 0,
+          "gen": 34,
+          "output_sha": "52744aa7974f361d2c14bb5e72d16c004870fd8f327ec760f9a177258c2d88d7",
+          "token_ids": [
+            16, 220, 19, 220, 24, 220, 16, 21, 220, 17,
+            20, 220, 18, 21, 220, 19, 24, 220, 21, 19,
+            220, 23, 16, 220, 16, 15, 15, 220, 16, 17,
+            16, 220, 16, 19
+          ]
+        },
+        {
+          "name": "checkpoint",
+          "prompt_n": 53,
+          "prompt_sha": "67302b6a704e212fd7dfe047aeb7768a07a95adef217f3a8ce8ee6a1b7f6b29a",
+          "cap": 28,
+          "reused": 46,
+          "gen": 9,
+          "output_sha": "a555e1d7a02f5e642096dac60f4f7bcaeaf44767601ba296563b2eb278887aab",
+          "token_ids": [1330, 2250, 2943, 4097, 7840, 7810, 11292, 799, 248046]
+        },
+        {
+          "name": "append",
+          "prompt_n": 88,
+          "prompt_sha": "47ae7701e4aff4a6f0f7ebb01576e19c060a1e3dd89b77893c04702783aacdf4",
+          "cap": 12,
+          "reused": 61,
+          "gen": 3,
+          "output_sha": "391a8ea1ce241939480f8cc8ea6696bc266f8ad993b0caaa843b508e6b4a5b0a",
+          "token_ids": [24, 16, 248046]
+        },
+        {
+          "name": "think",
+          "prompt_n": 34,
+          "prompt_sha": "e8869fa1a0677d6783d77ae81f81f9ddd871fa382bad93270eacf79fcf62b6e6",
+          "cap": 72,
+          "reused": 0,
+          "gen": 72,
+          "output_sha": "933ebae7708c82cd1829b3ef91058d70897e17afc6dcd74b3c261a8c16cc8f8f"
+        }
+      ],
+      "restore": [
+        [
+          "stock",
+          "RESTORED"
+        ]
+      ],
+      "fingerprint_rejection": false
+    },
+    "tiled": {
+      "worker": "7e1c07483cf912d7944d0f5197bb5f838fd9b479d8860854c2e9ac8d25355762",
+      "flags": {},
+      "requests": [
+        {
+          "name": "bypass",
+          "prompt_n": 34,
+          "prompt_sha": "5bd9f3c4890f4efb24c487467d1c41284b9c87fd36bddf22f12dec62586691f9",
+          "cap": 34,
+          "reused": 0,
+          "gen": 34,
+          "output_sha": "52744aa7974f361d2c14bb5e72d16c004870fd8f327ec760f9a177258c2d88d7",
+          "token_ids": [
+            16, 220, 19, 220, 24, 220, 16, 21, 220, 17,
+            20, 220, 18, 21, 220, 19, 24, 220, 21, 19,
+            220, 23, 16, 220, 16, 15, 15, 220, 16, 17,
+            16, 220, 16, 19
+          ]
+        },
+        {
+          "name": "double",
+          "prompt_n": 34,
+          "prompt_sha": "5bd9f3c4890f4efb24c487467d1c41284b9c87fd36bddf22f12dec62586691f9",
+          "cap": 34,
+          "reused": 0,
+          "gen": 34,
+          "output_sha": "138a500f7851333e8f7167b5a4ec977eeae64e36989a29a96c0ff4f71fd9a49b",
+          "token_ids": [
+            220, 16, 220, 19, 220, 24, 220, 16, 21, 220,
+            17, 20, 220, 18, 21, 220, 19, 24, 220, 21,
+            19, 220, 23, 16, 220, 16, 15, 15, 220, 16,
+            17, 16, 220, 16
+          ]
+        },
+        {
+          "name": "checkpoint",
+          "prompt_n": 53,
+          "prompt_sha": "67302b6a704e212fd7dfe047aeb7768a07a95adef217f3a8ce8ee6a1b7f6b29a",
+          "cap": 28,
+          "reused": 0,
+          "gen": 9,
+          "output_sha": "a555e1d7a02f5e642096dac60f4f7bcaeaf44767601ba296563b2eb278887aab",
+          "token_ids": [1330, 2250, 2943, 4097, 7840, 7810, 11292, 799, 248046]
+        },
+        {
+          "name": "append",
+          "prompt_n": 88,
+          "prompt_sha": "47ae7701e4aff4a6f0f7ebb01576e19c060a1e3dd89b77893c04702783aacdf4",
+          "cap": 12,
+          "reused": 61,
+          "gen": 3,
+          "output_sha": "391a8ea1ce241939480f8cc8ea6696bc266f8ad993b0caaa843b508e6b4a5b0a",
+          "token_ids": [24, 16, 248046]
+        },
+        {
+          "name": "think",
+          "prompt_n": 34,
+          "prompt_sha": "e8869fa1a0677d6783d77ae81f81f9ddd871fa382bad93270eacf79fcf62b6e6",
+          "cap": 72,
+          "reused": 0,
+          "gen": 72,
+          "output_sha": "db9a16c3f536ba79fd9befa9de055ef72a9b798c76c7e470234ce8e4ce0e75d1"
+        }
+      ],
+      "restore": [
+        [
+          "stock",
+          "SERR"
+        ],
+        [
+          "correct",
+          "RESTORED"
+        ]
+      ],
+      "fingerprint_rejection": true
+    },
+    "reloaded": {
+      "worker": "7e1c07483cf912d7944d0f5197bb5f838fd9b479d8860854c2e9ac8d25355762",
+      "flags": {},
+      "requests": [
+        {
+          "name": "bypass",
+          "prompt_n": 34,
+          "prompt_sha": "5bd9f3c4890f4efb24c487467d1c41284b9c87fd36bddf22f12dec62586691f9",
+          "cap": 34,
+          "reused": 0,
+          "gen": 34,
+          "output_sha": "52744aa7974f361d2c14bb5e72d16c004870fd8f327ec760f9a177258c2d88d7",
+          "token_ids": [
+            16, 220, 19, 220, 24, 220, 16, 21, 220, 17,
+            20, 220, 18, 21, 220, 19, 24, 220, 21, 19,
+            220, 23, 16, 220, 16, 15, 15, 220, 16, 17,
+            16, 220, 16, 19
+          ]
+        },
+        {
+          "name": "double",
+          "prompt_n": 34,
+          "prompt_sha": "5bd9f3c4890f4efb24c487467d1c41284b9c87fd36bddf22f12dec62586691f9",
+          "cap": 34,
+          "reused": 0,
+          "gen": 34,
+          "output_sha": "138a500f7851333e8f7167b5a4ec977eeae64e36989a29a96c0ff4f71fd9a49b",
+          "token_ids": [
+            220, 16, 220, 19, 220, 24, 220, 16, 21, 220,
+            17, 20, 220, 18, 21, 220, 19, 24, 220, 21,
+            19, 220, 23, 16, 220, 16, 15, 15, 220, 16,
+            17, 16, 220, 16
+          ]
+        },
+        {
+          "name": "checkpoint",
+          "prompt_n": 53,
+          "prompt_sha": "67302b6a704e212fd7dfe047aeb7768a07a95adef217f3a8ce8ee6a1b7f6b29a",
+          "cap": 28,
+          "reused": 46,
+          "gen": 9,
+          "output_sha": "a555e1d7a02f5e642096dac60f4f7bcaeaf44767601ba296563b2eb278887aab",
+          "token_ids": [1330, 2250, 2943, 4097, 7840, 7810, 11292, 799, 248046]
+        },
+        {
+          "name": "append",
+          "prompt_n": 88,
+          "prompt_sha": "47ae7701e4aff4a6f0f7ebb01576e19c060a1e3dd89b77893c04702783aacdf4",
+          "cap": 12,
+          "reused": 61,
+          "gen": 3,
+          "output_sha": "391a8ea1ce241939480f8cc8ea6696bc266f8ad993b0caaa843b508e6b4a5b0a",
+          "token_ids": [24, 16, 248046]
+        },
+        {
+          "name": "think",
+          "prompt_n": 34,
+          "prompt_sha": "e8869fa1a0677d6783d77ae81f81f9ddd871fa382bad93270eacf79fcf62b6e6",
+          "cap": 72,
+          "reused": 0,
+          "gen": 72,
+          "output_sha": "db9a16c3f536ba79fd9befa9de055ef72a9b798c76c7e470234ce8e4ce0e75d1"
+        }
+      ],
+      "restore": [
+        [
+          "correct",
+          "RESTORED"
+        ]
+      ],
+      "fingerprint_rejection": false
+    }
+  },
+  "seeds": {
+    "q4": {
+      "worker": "53b9b2f5a53dc4e441acdaa7426e014e8b8c590c2381b58408dd2f9c8c82cc4a",
+      "flags": {
+        "HALO_Q4_INJECT_EXACT": "1",
+        "SELECT_LONG": "0",
+        "SELECT_LONG_AT": "65536",
+        "ATTN_V3": "0",
+        "HALO_Q4_DOWN_EXACT": "0"
+      },
+      "requests": [
+        {
+          "name": "context-4096",
+          "prompt_n": 4096,
+          "prompt_sha": "1239bb2221ae37e0d8624e64bf7cf1ff6d70ea4242ee6c8ae39a074b4be3b884",
+          "cap": 12,
+          "reused": 0,
+          "gen": 4,
+          "output_sha": "90bb27d40e8f3902d306788d627ec408116e8d1dab1f6e6081abae78fdb865bb",
+          "token_ids": [21, 16, 23, 248046]
+        },
+        {
+          "name": "context-65536",
+          "prompt_n": 65536,
+          "prompt_sha": "ef54b213e6d63980d8225873bd345e83cae13cb4c0ca18ebd97a3c32e464666f",
+          "cap": 12,
+          "reused": 4102,
+          "gen": 4,
+          "output_sha": "90bb27d40e8f3902d306788d627ec408116e8d1dab1f6e6081abae78fdb865bb",
+          "token_ids": [21, 16, 23, 248046]
+        },
+        {
+          "name": "context-131072",
+          "prompt_n": 131072,
+          "prompt_sha": "bacaf1cf32d89c4b8003154d56fddf3b8d3a1ba719a2ec9c0e084cc75994bd2d",
+          "cap": 12,
+          "reused": 65542,
+          "gen": 4,
+          "output_sha": "90bb27d40e8f3902d306788d627ec408116e8d1dab1f6e6081abae78fdb865bb",
+          "token_ids": [21, 16, 23, 248046]
+        },
+        {
+          "name": "context-260096",
+          "prompt_n": 260096,
+          "prompt_sha": "34ecc777e4ebb9e6bfba6b6831815ba871ae9eaf4c2ba179ca1e204a5f93ebbb",
+          "cap": 12,
+          "reused": 131078,
+          "gen": 4,
+          "output_sha": "90bb27d40e8f3902d306788d627ec408116e8d1dab1f6e6081abae78fdb865bb",
+          "token_ids": [21, 16, 23, 248046]
+        }
+      ]
+    },
+    "flash": {
+      "worker": "7e1c07483cf912d7944d0f5197bb5f838fd9b479d8860854c2e9ac8d25355762",
+      "flags": {
+        "SELECT_LONG": "0",
+        "SELECT_LONG_AT": "131072",
+        "ATTN_V3": "0",
+        "LOOP_VHEAD_ORDER": "tiled"
+      },
+      "requests": [
+        {
+          "name": "context-4096",
+          "prompt_n": 4096,
+          "prompt_sha": "1239bb2221ae37e0d8624e64bf7cf1ff6d70ea4242ee6c8ae39a074b4be3b884",
+          "cap": 12,
+          "reused": 0,
+          "gen": 5,
+          "output_sha": "07126e14ec5f32c0f7303afdc3b568e63bbdd69ce90aa9ef1bea860467e5bd23",
+          "token_ids": [220, 21, 16, 23, 248046]
+        },
+        {
+          "name": "context-65536",
+          "prompt_n": 65536,
+          "prompt_sha": "80ac6e4307ec0ba148529567febb0a1f23914fcb8567da29fd8974ff3a48d69e",
+          "cap": 12,
+          "reused": 4100,
+          "gen": 5,
+          "output_sha": "07126e14ec5f32c0f7303afdc3b568e63bbdd69ce90aa9ef1bea860467e5bd23",
+          "token_ids": [220, 21, 16, 23, 248046]
+        },
+        {
+          "name": "context-131072",
+          "prompt_n": 131072,
+          "prompt_sha": "ce9555bcef3fe28f59b11e0e5767059c4cf068a6b8733bb15f38c9e0d39853ac",
+          "cap": 12,
+          "reused": 65540,
+          "gen": 5,
+          "output_sha": "07126e14ec5f32c0f7303afdc3b568e63bbdd69ce90aa9ef1bea860467e5bd23",
+          "token_ids": [220, 21, 16, 23, 248046]
+        },
+        {
+          "name": "context-260096",
+          "prompt_n": 260096,
+          "prompt_sha": "2582247ee8169e7b64dd75a2355e1073e142b24a4895d3928c3c35b20fe205b7",
+          "cap": 12,
+          "reused": 131076,
+          "gen": 5,
+          "output_sha": "07126e14ec5f32c0f7303afdc3b568e63bbdd69ce90aa9ef1bea860467e5bd23",
+          "token_ids": [220, 21, 16, 23, 248046]
+        }
+      ]
+    }
+  },
+  "q4": {
+    "old": {
+      "worker": "53b9b2f5a53dc4e441acdaa7426e014e8b8c590c2381b58408dd2f9c8c82cc4a",
+      "flags": {
+        "HALO_Q4_INJECT_EXACT": "1",
+        "SELECT_LONG": "0",
+        "SELECT_LONG_AT": "65536",
+        "ATTN_V3": "0",
+        "HALO_Q4_DOWN_EXACT": "0"
+      },
+      "requests": [
+        {
+          "name": "saved-4096",
+          "prompt_n": 4139,
+          "prompt_sha": "48e26da73dbd0b7e46e53dafe13a9a0d0634bf2e45abfac684f6709b8ff7e1b8",
+          "cap": 40,
+          "reused": 4099,
+          "gen": 32,
+          "output_sha": "d6e9c58c991ae8e9f473dc8e1f842702a5fb57ef5fedce567fb0bad8aeee6064",
+          "token_ids": [
+            21, 16, 24, 220, 21, 17, 15, 220, 21, 17,
+            16, 220, 21, 17, 17, 220, 21, 17, 18, 220,
+            21, 17, 19, 220, 21, 17, 20, 220, 21, 17,
+            21, 248046
+          ]
+        },
+        {
+          "name": "edit-4096",
+          "prompt_n": 4147,
+          "prompt_sha": "7ce028a15632ed90a322fac829e8955f1861349ec4e431cb8e96dc6c393aa34f",
+          "cap": 13,
+          "reused": 4102,
+          "gen": 7,
+          "output_sha": "4fe444f20a151a1017b8dda4950245883f764d47ec900194615f4477e94f44e5",
+          "token_ids": [47, 3848, 220, 23, 16, 18, 248046]
+        },
+        {
+          "name": "saved-65536",
+          "prompt_n": 65579,
+          "prompt_sha": "0d2affc18d750028816abc7a7f0142f5410c3c79026350e44f7fcee5ffbbcd3b",
+          "cap": 40,
+          "reused": 65539,
+          "gen": 32,
+          "output_sha": "d6e9c58c991ae8e9f473dc8e1f842702a5fb57ef5fedce567fb0bad8aeee6064",
+          "token_ids": [
+            21, 16, 24, 220, 21, 17, 15, 220, 21, 17,
+            16, 220, 21, 17, 17, 220, 21, 17, 18, 220,
+            21, 17, 19, 220, 21, 17, 20, 220, 21, 17,
+            21, 248046
+          ]
+        },
+        {
+          "name": "edit-65536",
+          "prompt_n": 65587,
+          "prompt_sha": "6db7562f7b5dffd423fd7423df5f9ab23eacb86b8e41e746209dd7e33325c1a1",
+          "cap": 13,
+          "reused": 65542,
+          "gen": 7,
+          "output_sha": "4fe444f20a151a1017b8dda4950245883f764d47ec900194615f4477e94f44e5",
+          "token_ids": [47, 3848, 220, 23, 16, 18, 248046]
+        },
+        {
+          "name": "saved-131072",
+          "prompt_n": 131115,
+          "prompt_sha": "6d93b1276136814b242c673d3987703954febff7bda99840a96971f2322d8733",
+          "cap": 40,
+          "reused": 131075,
+          "gen": 32,
+          "output_sha": "d6e9c58c991ae8e9f473dc8e1f842702a5fb57ef5fedce567fb0bad8aeee6064",
+          "token_ids": [
+            21, 16, 24, 220, 21, 17, 15, 220, 21, 17,
+            16, 220, 21, 17, 17, 220, 21, 17, 18, 220,
+            21, 17, 19, 220, 21, 17, 20, 220, 21, 17,
+            21, 248046
+          ]
+        },
+        {
+          "name": "edit-131072",
+          "prompt_n": 131123,
+          "prompt_sha": "80f941c6cdf20aa14dab5e03f9d8c4d7d8f6f9a6da82316ccf671cdff0af6438",
+          "cap": 13,
+          "reused": 131078,
+          "gen": 7,
+          "output_sha": "4fe444f20a151a1017b8dda4950245883f764d47ec900194615f4477e94f44e5",
+          "token_ids": [47, 3848, 220, 23, 16, 18, 248046]
+        },
+        {
+          "name": "saved-260096",
+          "prompt_n": 260139,
+          "prompt_sha": "e0d421e95c005a288532d7cfcb52f3f350ee5eda4e8ec80c18ef0eab666d53fe",
+          "cap": 40,
+          "reused": 260099,
+          "gen": 32,
+          "output_sha": "d6e9c58c991ae8e9f473dc8e1f842702a5fb57ef5fedce567fb0bad8aeee6064",
+          "token_ids": [
+            21, 16, 24, 220, 21, 17, 15, 220, 21, 17,
+            16, 220, 21, 17, 17, 220, 21, 17, 18, 220,
+            21, 17, 19, 220, 21, 17, 20, 220, 21, 17,
+            21, 248046
+          ]
+        },
+        {
+          "name": "edit-260096",
+          "prompt_n": 260147,
+          "prompt_sha": "551639e83e40db79556bdc434e25e51877ed18134d91c4831c25b55a8041e288",
+          "cap": 13,
+          "reused": 260102,
+          "gen": 7,
+          "output_sha": "4fe444f20a151a1017b8dda4950245883f764d47ec900194615f4477e94f44e5",
+          "token_ids": [47, 3848, 220, 23, 16, 18, 248046]
+        }
+      ]
+    },
+    "control": {
+      "worker": "7b70445895310da0d69310199162acb46aab49d029dea63effd63c224ebeb1ec",
+      "flags": {
+        "HALO_Q4_INJECT_EXACT": "1",
+        "SELECT_LONG": "0",
+        "SELECT_LONG_AT": "65536",
+        "ATTN_V3": "0",
+        "HALO_Q4_DOWN_EXACT": "0",
+        "EVICT_VRAM_PAGE_CACHE": "1"
+      },
+      "requests": [
+        {
+          "name": "saved-4096",
+          "prompt_n": 4139,
+          "prompt_sha": "48e26da73dbd0b7e46e53dafe13a9a0d0634bf2e45abfac684f6709b8ff7e1b8",
+          "cap": 40,
+          "reused": 4099,
+          "gen": 32,
+          "output_sha": "d6e9c58c991ae8e9f473dc8e1f842702a5fb57ef5fedce567fb0bad8aeee6064",
+          "token_ids": [
+            21, 16, 24, 220, 21, 17, 15, 220, 21, 17,
+            16, 220, 21, 17, 17, 220, 21, 17, 18, 220,
+            21, 17, 19, 220, 21, 17, 20, 220, 21, 17,
+            21, 248046
+          ]
+        },
+        {
+          "name": "edit-4096",
+          "prompt_n": 4147,
+          "prompt_sha": "7ce028a15632ed90a322fac829e8955f1861349ec4e431cb8e96dc6c393aa34f",
+          "cap": 13,
+          "reused": 4102,
+          "gen": 7,
+          "output_sha": "4fe444f20a151a1017b8dda4950245883f764d47ec900194615f4477e94f44e5",
+          "token_ids": [47, 3848, 220, 23, 16, 18, 248046]
+        },
+        {
+          "name": "saved-65536",
+          "prompt_n": 65579,
+          "prompt_sha": "0d2affc18d750028816abc7a7f0142f5410c3c79026350e44f7fcee5ffbbcd3b",
+          "cap": 40,
+          "reused": 65539,
+          "gen": 32,
+          "output_sha": "d6e9c58c991ae8e9f473dc8e1f842702a5fb57ef5fedce567fb0bad8aeee6064",
+          "token_ids": [
+            21, 16, 24, 220, 21, 17, 15, 220, 21, 17,
+            16, 220, 21, 17, 17, 220, 21, 17, 18, 220,
+            21, 17, 19, 220, 21, 17, 20, 220, 21, 17,
+            21, 248046
+          ]
+        },
+        {
+          "name": "edit-65536",
+          "prompt_n": 65587,
+          "prompt_sha": "6db7562f7b5dffd423fd7423df5f9ab23eacb86b8e41e746209dd7e33325c1a1",
+          "cap": 13,
+          "reused": 65542,
+          "gen": 7,
+          "output_sha": "4fe444f20a151a1017b8dda4950245883f764d47ec900194615f4477e94f44e5",
+          "token_ids": [47, 3848, 220, 23, 16, 18, 248046]
+        },
+        {
+          "name": "saved-131072",
+          "prompt_n": 131115,
+          "prompt_sha": "6d93b1276136814b242c673d3987703954febff7bda99840a96971f2322d8733",
+          "cap": 40,
+          "reused": 131075,
+          "gen": 32,
+          "output_sha": "d6e9c58c991ae8e9f473dc8e1f842702a5fb57ef5fedce567fb0bad8aeee6064",
+          "token_ids": [
+            21, 16, 24, 220, 21, 17, 15, 220, 21, 17,
+            16, 220, 21, 17, 17, 220, 21, 17, 18, 220,
+            21, 17, 19, 220, 21, 17, 20, 220, 21, 17,
+            21, 248046
+          ]
+        },
+        {
+          "name": "edit-131072",
+          "prompt_n": 131123,
+          "prompt_sha": "80f941c6cdf20aa14dab5e03f9d8c4d7d8f6f9a6da82316ccf671cdff0af6438",
+          "cap": 13,
+          "reused": 131078,
+          "gen": 7,
+          "output_sha": "4fe444f20a151a1017b8dda4950245883f764d47ec900194615f4477e94f44e5",
+          "token_ids": [47, 3848, 220, 23, 16, 18, 248046]
+        },
+        {
+          "name": "saved-260096",
+          "prompt_n": 260139,
+          "prompt_sha": "e0d421e95c005a288532d7cfcb52f3f350ee5eda4e8ec80c18ef0eab666d53fe",
+          "cap": 40,
+          "reused": 260099,
+          "gen": 32,
+          "output_sha": "d6e9c58c991ae8e9f473dc8e1f842702a5fb57ef5fedce567fb0bad8aeee6064",
+          "token_ids": [
+            21, 16, 24, 220, 21, 17, 15, 220, 21, 17,
+            16, 220, 21, 17, 17, 220, 21, 17, 18, 220,
+            21, 17, 19, 220, 21, 17, 20, 220, 21, 17,
+            21, 248046
+          ]
+        },
+        {
+          "name": "edit-260096",
+          "prompt_n": 260147,
+          "prompt_sha": "551639e83e40db79556bdc434e25e51877ed18134d91c4831c25b55a8041e288",
+          "cap": 13,
+          "reused": 260102,
+          "gen": 7,
+          "output_sha": "4fe444f20a151a1017b8dda4950245883f764d47ec900194615f4477e94f44e5",
+          "token_ids": [47, 3848, 220, 23, 16, 18, 248046]
+        }
+      ]
+    },
+    "selection": {
+      "worker": "7b70445895310da0d69310199162acb46aab49d029dea63effd63c224ebeb1ec",
+      "flags": {
+        "HALO_Q4_INJECT_EXACT": "1",
+        "SELECT_LONG": "1",
+        "SELECT_LONG_AT": "65536",
+        "ATTN_V3": "0",
+        "HALO_Q4_DOWN_EXACT": "0",
+        "EVICT_VRAM_PAGE_CACHE": "1"
+      },
+      "requests": [
+        {
+          "name": "saved-4096",
+          "prompt_n": 4139,
+          "prompt_sha": "48e26da73dbd0b7e46e53dafe13a9a0d0634bf2e45abfac684f6709b8ff7e1b8",
+          "cap": 40,
+          "reused": 4099,
+          "gen": 32,
+          "output_sha": "d6e9c58c991ae8e9f473dc8e1f842702a5fb57ef5fedce567fb0bad8aeee6064",
+          "token_ids": [
+            21, 16, 24, 220, 21, 17, 15, 220, 21, 17,
+            16, 220, 21, 17, 17, 220, 21, 17, 18, 220,
+            21, 17, 19, 220, 21, 17, 20, 220, 21, 17,
+            21, 248046
+          ]
+        },
+        {
+          "name": "edit-4096",
+          "prompt_n": 4147,
+          "prompt_sha": "7ce028a15632ed90a322fac829e8955f1861349ec4e431cb8e96dc6c393aa34f",
+          "cap": 13,
+          "reused": 4102,
+          "gen": 7,
+          "output_sha": "4fe444f20a151a1017b8dda4950245883f764d47ec900194615f4477e94f44e5",
+          "token_ids": [47, 3848, 220, 23, 16, 18, 248046]
+        },
+        {
+          "name": "saved-65536",
+          "prompt_n": 65579,
+          "prompt_sha": "0d2affc18d750028816abc7a7f0142f5410c3c79026350e44f7fcee5ffbbcd3b",
+          "cap": 40,
+          "reused": 65539,
+          "gen": 32,
+          "output_sha": "d6e9c58c991ae8e9f473dc8e1f842702a5fb57ef5fedce567fb0bad8aeee6064",
+          "token_ids": [
+            21, 16, 24, 220, 21, 17, 15, 220, 21, 17,
+            16, 220, 21, 17, 17, 220, 21, 17, 18, 220,
+            21, 17, 19, 220, 21, 17, 20, 220, 21, 17,
+            21, 248046
+          ]
+        },
+        {
+          "name": "edit-65536",
+          "prompt_n": 65587,
+          "prompt_sha": "6db7562f7b5dffd423fd7423df5f9ab23eacb86b8e41e746209dd7e33325c1a1",
+          "cap": 13,
+          "reused": 65542,
+          "gen": 7,
+          "output_sha": "4fe444f20a151a1017b8dda4950245883f764d47ec900194615f4477e94f44e5",
+          "token_ids": [47, 3848, 220, 23, 16, 18, 248046]
+        },
+        {
+          "name": "saved-131072",
+          "prompt_n": 131115,
+          "prompt_sha": "6d93b1276136814b242c673d3987703954febff7bda99840a96971f2322d8733",
+          "cap": 40,
+          "reused": 131075,
+          "gen": 32,
+          "output_sha": "d6e9c58c991ae8e9f473dc8e1f842702a5fb57ef5fedce567fb0bad8aeee6064",
+          "token_ids": [
+            21, 16, 24, 220, 21, 17, 15, 220, 21, 17,
+            16, 220, 21, 17, 17, 220, 21, 17, 18, 220,
+            21, 17, 19, 220, 21, 17, 20, 220, 21, 17,
+            21, 248046
+          ]
+        },
+        {
+          "name": "edit-131072",
+          "prompt_n": 131123,
+          "prompt_sha": "80f941c6cdf20aa14dab5e03f9d8c4d7d8f6f9a6da82316ccf671cdff0af6438",
+          "cap": 13,
+          "reused": 131078,
+          "gen": 7,
+          "output_sha": "4fe444f20a151a1017b8dda4950245883f764d47ec900194615f4477e94f44e5",
+          "token_ids": [47, 3848, 220, 23, 16, 18, 248046]
+        },
+        {
+          "name": "saved-260096",
+          "prompt_n": 260139,
+          "prompt_sha": "e0d421e95c005a288532d7cfcb52f3f350ee5eda4e8ec80c18ef0eab666d53fe",
+          "cap": 40,
+          "reused": 260099,
+          "gen": 32,
+          "output_sha": "d6e9c58c991ae8e9f473dc8e1f842702a5fb57ef5fedce567fb0bad8aeee6064",
+          "token_ids": [
+            21, 16, 24, 220, 21, 17, 15, 220, 21, 17,
+            16, 220, 21, 17, 17, 220, 21, 17, 18, 220,
+            21, 17, 19, 220, 21, 17, 20, 220, 21, 17,
+            21, 248046
+          ]
+        },
+        {
+          "name": "edit-260096",
+          "prompt_n": 260147,
+          "prompt_sha": "551639e83e40db79556bdc434e25e51877ed18134d91c4831c25b55a8041e288",
+          "cap": 13,
+          "reused": 260102,
+          "gen": 7,
+          "output_sha": "4fe444f20a151a1017b8dda4950245883f764d47ec900194615f4477e94f44e5",
+          "token_ids": [47, 3848, 220, 23, 16, 18, 248046]
+        }
+      ]
+    },
+    "attention": {
+      "worker": "7b70445895310da0d69310199162acb46aab49d029dea63effd63c224ebeb1ec",
+      "flags": {
+        "HALO_Q4_INJECT_EXACT": "1",
+        "SELECT_LONG": "0",
+        "SELECT_LONG_AT": "65536",
+        "ATTN_V3": "1",
+        "HALO_Q4_DOWN_EXACT": "0",
+        "EVICT_VRAM_PAGE_CACHE": "1"
+      },
+      "requests": [
+        {
+          "name": "saved-4096",
+          "prompt_n": 4139,
+          "prompt_sha": "48e26da73dbd0b7e46e53dafe13a9a0d0634bf2e45abfac684f6709b8ff7e1b8",
+          "cap": 40,
+          "reused": 4099,
+          "gen": 32,
+          "output_sha": "d6e9c58c991ae8e9f473dc8e1f842702a5fb57ef5fedce567fb0bad8aeee6064",
+          "token_ids": [
+            21, 16, 24, 220, 21, 17, 15, 220, 21, 17,
+            16, 220, 21, 17, 17, 220, 21, 17, 18, 220,
+            21, 17, 19, 220, 21, 17, 20, 220, 21, 17,
+            21, 248046
+          ]
+        },
+        {
+          "name": "edit-4096",
+          "prompt_n": 4147,
+          "prompt_sha": "7ce028a15632ed90a322fac829e8955f1861349ec4e431cb8e96dc6c393aa34f",
+          "cap": 13,
+          "reused": 4102,
+          "gen": 7,
+          "output_sha": "4fe444f20a151a1017b8dda4950245883f764d47ec900194615f4477e94f44e5",
+          "token_ids": [47, 3848, 220, 23, 16, 18, 248046]
+        },
+        {
+          "name": "saved-65536",
+          "prompt_n": 65579,
+          "prompt_sha": "0d2affc18d750028816abc7a7f0142f5410c3c79026350e44f7fcee5ffbbcd3b",
+          "cap": 40,
+          "reused": 65539,
+          "gen": 32,
+          "output_sha": "d6e9c58c991ae8e9f473dc8e1f842702a5fb57ef5fedce567fb0bad8aeee6064",
+          "token_ids": [
+            21, 16, 24, 220, 21, 17, 15, 220, 21, 17,
+            16, 220, 21, 17, 17, 220, 21, 17, 18, 220,
+            21, 17, 19, 220, 21, 17, 20, 220, 21, 17,
+            21, 248046
+          ]
+        },
+        {
+          "name": "edit-65536",
+          "prompt_n": 65587,
+          "prompt_sha": "6db7562f7b5dffd423fd7423df5f9ab23eacb86b8e41e746209dd7e33325c1a1",
+          "cap": 13,
+          "reused": 65542,
+          "gen": 7,
+          "output_sha": "4fe444f20a151a1017b8dda4950245883f764d47ec900194615f4477e94f44e5",
+          "token_ids": [47, 3848, 220, 23, 16, 18, 248046]
+        },
+        {
+          "name": "saved-131072",
+          "prompt_n": 131115,
+          "prompt_sha": "6d93b1276136814b242c673d3987703954febff7bda99840a96971f2322d8733",
+          "cap": 40,
+          "reused": 131075,
+          "gen": 32,
+          "output_sha": "d6e9c58c991ae8e9f473dc8e1f842702a5fb57ef5fedce567fb0bad8aeee6064",
+          "token_ids": [
+            21, 16, 24, 220, 21, 17, 15, 220, 21, 17,
+            16, 220, 21, 17, 17, 220, 21, 17, 18, 220,
+            21, 17, 19, 220, 21, 17, 20, 220, 21, 17,
+            21, 248046
+          ]
+        },
+        {
+          "name": "edit-131072",
+          "prompt_n": 131123,
+          "prompt_sha": "80f941c6cdf20aa14dab5e03f9d8c4d7d8f6f9a6da82316ccf671cdff0af6438",
+          "cap": 13,
+          "reused": 131078,
+          "gen": 7,
+          "output_sha": "4fe444f20a151a1017b8dda4950245883f764d47ec900194615f4477e94f44e5",
+          "token_ids": [47, 3848, 220, 23, 16, 18, 248046]
+        },
+        {
+          "name": "saved-260096",
+          "prompt_n": 260139,
+          "prompt_sha": "e0d421e95c005a288532d7cfcb52f3f350ee5eda4e8ec80c18ef0eab666d53fe",
+          "cap": 40,
+          "reused": 260099,
+          "gen": 32,
+          "output_sha": "d6e9c58c991ae8e9f473dc8e1f842702a5fb57ef5fedce567fb0bad8aeee6064",
+          "token_ids": [
+            21, 16, 24, 220, 21, 17, 15, 220, 21, 17,
+            16, 220, 21, 17, 17, 220, 21, 17, 18, 220,
+            21, 17, 19, 220, 21, 17, 20, 220, 21, 17,
+            21, 248046
+          ]
+        },
+        {
+          "name": "edit-260096",
+          "prompt_n": 260147,
+          "prompt_sha": "551639e83e40db79556bdc434e25e51877ed18134d91c4831c25b55a8041e288",
+          "cap": 13,
+          "reused": 260102,
+          "gen": 7,
+          "output_sha": "4fe444f20a151a1017b8dda4950245883f764d47ec900194615f4477e94f44e5",
+          "token_ids": [47, 3848, 220, 23, 16, 18, 248046]
+        }
+      ]
+    },
+    "both": {
+      "worker": "7b70445895310da0d69310199162acb46aab49d029dea63effd63c224ebeb1ec",
+      "flags": {
+        "HALO_Q4_INJECT_EXACT": "1",
+        "SELECT_LONG": "1",
+        "SELECT_LONG_AT": "65536",
+        "ATTN_V3": "1",
+        "HALO_Q4_DOWN_EXACT": "1",
+        "EVICT_VRAM_PAGE_CACHE": "1"
+      },
+      "requests": [
+        {
+          "name": "saved-4096",
+          "prompt_n": 4139,
+          "prompt_sha": "48e26da73dbd0b7e46e53dafe13a9a0d0634bf2e45abfac684f6709b8ff7e1b8",
+          "cap": 40,
+          "reused": 4099,
+          "gen": 32,
+          "output_sha": "d6e9c58c991ae8e9f473dc8e1f842702a5fb57ef5fedce567fb0bad8aeee6064",
+          "token_ids": [
+            21, 16, 24, 220, 21, 17, 15, 220, 21, 17,
+            16, 220, 21, 17, 17, 220, 21, 17, 18, 220,
+            21, 17, 19, 220, 21, 17, 20, 220, 21, 17,
+            21, 248046
+          ]
+        },
+        {
+          "name": "edit-4096",
+          "prompt_n": 4147,
+          "prompt_sha": "7ce028a15632ed90a322fac829e8955f1861349ec4e431cb8e96dc6c393aa34f",
+          "cap": 13,
+          "reused": 4102,
+          "gen": 7,
+          "output_sha": "4fe444f20a151a1017b8dda4950245883f764d47ec900194615f4477e94f44e5",
+          "token_ids": [47, 3848, 220, 23, 16, 18, 248046]
+        },
+        {
+          "name": "saved-65536",
+          "prompt_n": 65579,
+          "prompt_sha": "0d2affc18d750028816abc7a7f0142f5410c3c79026350e44f7fcee5ffbbcd3b",
+          "cap": 40,
+          "reused": 65539,
+          "gen": 32,
+          "output_sha": "d6e9c58c991ae8e9f473dc8e1f842702a5fb57ef5fedce567fb0bad8aeee6064",
+          "token_ids": [
+            21, 16, 24, 220, 21, 17, 15, 220, 21, 17,
+            16, 220, 21, 17, 17, 220, 21, 17, 18, 220,
+            21, 17, 19, 220, 21, 17, 20, 220, 21, 17,
+            21, 248046
+          ]
+        },
+        {
+          "name": "edit-65536",
+          "prompt_n": 65587,
+          "prompt_sha": "6db7562f7b5dffd423fd7423df5f9ab23eacb86b8e41e746209dd7e33325c1a1",
+          "cap": 13,
+          "reused": 65542,
+          "gen": 7,
+          "output_sha": "4fe444f20a151a1017b8dda4950245883f764d47ec900194615f4477e94f44e5",
+          "token_ids": [47, 3848, 220, 23, 16, 18, 248046]
+        },
+        {
+          "name": "saved-131072",
+          "prompt_n": 131115,
+          "prompt_sha": "6d93b1276136814b242c673d3987703954febff7bda99840a96971f2322d8733",
+          "cap": 40,
+          "reused": 131075,
+          "gen": 32,
+          "output_sha": "d6e9c58c991ae8e9f473dc8e1f842702a5fb57ef5fedce567fb0bad8aeee6064",
+          "token_ids": [
+            21, 16, 24, 220, 21, 17, 15, 220, 21, 17,
+            16, 220, 21, 17, 17, 220, 21, 17, 18, 220,
+            21, 17, 19, 220, 21, 17, 20, 220, 21, 17,
+            21, 248046
+          ]
+        },
+        {
+          "name": "edit-131072",
+          "prompt_n": 131123,
+          "prompt_sha": "80f941c6cdf20aa14dab5e03f9d8c4d7d8f6f9a6da82316ccf671cdff0af6438",
+          "cap": 13,
+          "reused": 131078,
+          "gen": 7,
+          "output_sha": "4fe444f20a151a1017b8dda4950245883f764d47ec900194615f4477e94f44e5",
+          "token_ids": [47, 3848, 220, 23, 16, 18, 248046]
+        },
+        {
+          "name": "saved-260096",
+          "prompt_n": 260139,
+          "prompt_sha": "e0d421e95c005a288532d7cfcb52f3f350ee5eda4e8ec80c18ef0eab666d53fe",
+          "cap": 40,
+          "reused": 260099,
+          "gen": 32,
+          "output_sha": "d6e9c58c991ae8e9f473dc8e1f842702a5fb57ef5fedce567fb0bad8aeee6064",
+          "token_ids": [
+            21, 16, 24, 220, 21, 17, 15, 220, 21, 17,
+            16, 220, 21, 17, 17, 220, 21, 17, 18, 220,
+            21, 17, 19, 220, 21, 17, 20, 220, 21, 17,
+            21, 248046
+          ]
+        },
+        {
+          "name": "edit-260096",
+          "prompt_n": 260147,
+          "prompt_sha": "551639e83e40db79556bdc434e25e51877ed18134d91c4831c25b55a8041e288",
+          "cap": 13,
+          "reused": 260102,
+          "gen": 7,
+          "output_sha": "4fe444f20a151a1017b8dda4950245883f764d47ec900194615f4477e94f44e5",
+          "token_ids": [47, 3848, 220, 23, 16, 18, 248046]
+        }
+      ]
+    },
+    "launcher": {
+      "worker": "d71f9a5952a5189046d24ea5f4d9a9212bd3afaa38c2c4d2a670e1020f18702d",
+      "flags": {
+        "HALO_Q4_INJECT_EXACT": "1",
+        "SELECT_LONG": "1",
+        "SELECT_LONG_AT": "65536",
+        "ATTN_V3": "1",
+        "HALO_Q4_DOWN_EXACT": "1"
+      },
+      "requests": [
+        {
+          "name": "saved-4096",
+          "prompt_n": 4139,
+          "prompt_sha": "48e26da73dbd0b7e46e53dafe13a9a0d0634bf2e45abfac684f6709b8ff7e1b8",
+          "cap": 40,
+          "reused": 4099,
+          "gen": 32,
+          "output_sha": "d6e9c58c991ae8e9f473dc8e1f842702a5fb57ef5fedce567fb0bad8aeee6064",
+          "token_ids": [
+            21, 16, 24, 220, 21, 17, 15, 220, 21, 17,
+            16, 220, 21, 17, 17, 220, 21, 17, 18, 220,
+            21, 17, 19, 220, 21, 17, 20, 220, 21, 17,
+            21, 248046
+          ]
+        },
+        {
+          "name": "edit-4096",
+          "prompt_n": 4147,
+          "prompt_sha": "7ce028a15632ed90a322fac829e8955f1861349ec4e431cb8e96dc6c393aa34f",
+          "cap": 13,
+          "reused": 4102,
+          "gen": 7,
+          "output_sha": "4fe444f20a151a1017b8dda4950245883f764d47ec900194615f4477e94f44e5",
+          "token_ids": [47, 3848, 220, 23, 16, 18, 248046]
+        },
+        {
+          "name": "saved-65536",
+          "prompt_n": 65579,
+          "prompt_sha": "0d2affc18d750028816abc7a7f0142f5410c3c79026350e44f7fcee5ffbbcd3b",
+          "cap": 40,
+          "reused": 65539,
+          "gen": 32,
+          "output_sha": "d6e9c58c991ae8e9f473dc8e1f842702a5fb57ef5fedce567fb0bad8aeee6064",
+          "token_ids": [
+            21, 16, 24, 220, 21, 17, 15, 220, 21, 17,
+            16, 220, 21, 17, 17, 220, 21, 17, 18, 220,
+            21, 17, 19, 220, 21, 17, 20, 220, 21, 17,
+            21, 248046
+          ]
+        },
+        {
+          "name": "edit-65536",
+          "prompt_n": 65587,
+          "prompt_sha": "6db7562f7b5dffd423fd7423df5f9ab23eacb86b8e41e746209dd7e33325c1a1",
+          "cap": 13,
+          "reused": 65542,
+          "gen": 7,
+          "output_sha": "4fe444f20a151a1017b8dda4950245883f764d47ec900194615f4477e94f44e5",
+          "token_ids": [47, 3848, 220, 23, 16, 18, 248046]
+        },
+        {
+          "name": "saved-131072",
+          "prompt_n": 131115,
+          "prompt_sha": "6d93b1276136814b242c673d3987703954febff7bda99840a96971f2322d8733",
+          "cap": 40,
+          "reused": 131075,
+          "gen": 32,
+          "output_sha": "d6e9c58c991ae8e9f473dc8e1f842702a5fb57ef5fedce567fb0bad8aeee6064",
+          "token_ids": [
+            21, 16, 24, 220, 21, 17, 15, 220, 21, 17,
+            16, 220, 21, 17, 17, 220, 21, 17, 18, 220,
+            21, 17, 19, 220, 21, 17, 20, 220, 21, 17,
+            21, 248046
+          ]
+        },
+        {
+          "name": "edit-131072",
+          "prompt_n": 131123,
+          "prompt_sha": "80f941c6cdf20aa14dab5e03f9d8c4d7d8f6f9a6da82316ccf671cdff0af6438",
+          "cap": 13,
+          "reused": 131078,
+          "gen": 7,
+          "output_sha": "4fe444f20a151a1017b8dda4950245883f764d47ec900194615f4477e94f44e5",
+          "token_ids": [47, 3848, 220, 23, 16, 18, 248046]
+        },
+        {
+          "name": "saved-260096",
+          "prompt_n": 260139,
+          "prompt_sha": "e0d421e95c005a288532d7cfcb52f3f350ee5eda4e8ec80c18ef0eab666d53fe",
+          "cap": 40,
+          "reused": 260099,
+          "gen": 32,
+          "output_sha": "d6e9c58c991ae8e9f473dc8e1f842702a5fb57ef5fedce567fb0bad8aeee6064",
+          "token_ids": [
+            21, 16, 24, 220, 21, 17, 15, 220, 21, 17,
+            16, 220, 21, 17, 17, 220, 21, 17, 18, 220,
+            21, 17, 19, 220, 21, 17, 20, 220, 21, 17,
+            21, 248046
+          ]
+        },
+        {
+          "name": "edit-260096",
+          "prompt_n": 260147,
+          "prompt_sha": "551639e83e40db79556bdc434e25e51877ed18134d91c4831c25b55a8041e288",
+          "cap": 13,
+          "reused": 260102,
+          "gen": 7,
+          "output_sha": "4fe444f20a151a1017b8dda4950245883f764d47ec900194615f4477e94f44e5",
+          "token_ids": [47, 3848, 220, 23, 16, 18, 248046]
+        }
+      ]
+    }
+  },
+  "flash": {
+    "control": {
+      "worker": "7e1c07483cf912d7944d0f5197bb5f838fd9b479d8860854c2e9ac8d25355762",
+      "flags": {
+        "SELECT_LONG": "0",
+        "SELECT_LONG_AT": "131072",
+        "ATTN_V3": "0",
+        "LOOP_VHEAD_ORDER": "tiled"
+      },
+      "requests": [
+        {
+          "name": "saved-4096",
+          "prompt_n": 4140,
+          "prompt_sha": "a7daef0c86e938bd7b8927376846567313c45649efc7f0227aa6812fdbb29b1b",
+          "cap": 40,
+          "reused": 4100,
+          "gen": 33,
+          "output_sha": "6afad8377fc92503425e192fccac582218bea3dea6b0ab4ef3a4340954fa7c34",
+          "token_ids": [
+            220, 21, 16, 24, 220, 21, 17, 15, 220, 21,
+            17, 16, 220, 21, 17, 17, 220, 21, 17, 18,
+            220, 21, 17, 19, 220, 21, 17, 20, 220, 21,
+            17, 21, 248046
+          ]
+        },
+        {
+          "name": "saved-65536",
+          "prompt_n": 65580,
+          "prompt_sha": "9ceb1e4f42cb00207cd4eb9228ab3e768decc76008db6337d760263179bf4601",
+          "cap": 40,
+          "reused": 65540,
+          "gen": 33,
+          "output_sha": "6afad8377fc92503425e192fccac582218bea3dea6b0ab4ef3a4340954fa7c34",
+          "token_ids": [
+            220, 21, 16, 24, 220, 21, 17, 15, 220, 21,
+            17, 16, 220, 21, 17, 17, 220, 21, 17, 18,
+            220, 21, 17, 19, 220, 21, 17, 20, 220, 21,
+            17, 21, 248046
+          ]
+        },
+        {
+          "name": "saved-131072",
+          "prompt_n": 131116,
+          "prompt_sha": "4ea23804e8fd5da9d3041bb5aa9f8681a180c0dfdb5c856c47ca7d4f6b816e7e",
+          "cap": 40,
+          "reused": 131076,
+          "gen": 33,
+          "output_sha": "6afad8377fc92503425e192fccac582218bea3dea6b0ab4ef3a4340954fa7c34",
+          "token_ids": [
+            220, 21, 16, 24, 220, 21, 17, 15, 220, 21,
+            17, 16, 220, 21, 17, 17, 220, 21, 17, 18,
+            220, 21, 17, 19, 220, 21, 17, 20, 220, 21,
+            17, 21, 248046
+          ]
+        },
+        {
+          "name": "saved-260096",
+          "prompt_n": 260140,
+          "prompt_sha": "e01f60983a8f4876763ae90d3783d49c8e613ed15925e1eb7c808f5975c1693c",
+          "cap": 40,
+          "reused": 260100,
+          "gen": 33,
+          "output_sha": "6afad8377fc92503425e192fccac582218bea3dea6b0ab4ef3a4340954fa7c34",
+          "token_ids": [
+            220, 21, 16, 24, 220, 21, 17, 15, 220, 21,
+            17, 16, 220, 21, 17, 17, 220, 21, 17, 18,
+            220, 21, 17, 19, 220, 21, 17, 20, 220, 21,
+            17, 21, 248046
+          ]
+        }
+      ]
+    },
+    "selection": {
+      "worker": "7e1c07483cf912d7944d0f5197bb5f838fd9b479d8860854c2e9ac8d25355762",
+      "flags": {
+        "SELECT_LONG": "1",
+        "SELECT_LONG_AT": "131072",
+        "ATTN_V3": "0",
+        "LOOP_VHEAD_ORDER": "tiled"
+      },
+      "requests": [
+        {
+          "name": "saved-4096",
+          "prompt_n": 4140,
+          "prompt_sha": "a7daef0c86e938bd7b8927376846567313c45649efc7f0227aa6812fdbb29b1b",
+          "cap": 40,
+          "reused": 4100,
+          "gen": 33,
+          "output_sha": "6afad8377fc92503425e192fccac582218bea3dea6b0ab4ef3a4340954fa7c34",
+          "token_ids": [
+            220, 21, 16, 24, 220, 21, 17, 15, 220, 21,
+            17, 16, 220, 21, 17, 17, 220, 21, 17, 18,
+            220, 21, 17, 19, 220, 21, 17, 20, 220, 21,
+            17, 21, 248046
+          ]
+        },
+        {
+          "name": "saved-65536",
+          "prompt_n": 65580,
+          "prompt_sha": "9ceb1e4f42cb00207cd4eb9228ab3e768decc76008db6337d760263179bf4601",
+          "cap": 40,
+          "reused": 65540,
+          "gen": 33,
+          "output_sha": "6afad8377fc92503425e192fccac582218bea3dea6b0ab4ef3a4340954fa7c34",
+          "token_ids": [
+            220, 21, 16, 24, 220, 21, 17, 15, 220, 21,
+            17, 16, 220, 21, 17, 17, 220, 21, 17, 18,
+            220, 21, 17, 19, 220, 21, 17, 20, 220, 21,
+            17, 21, 248046
+          ]
+        },
+        {
+          "name": "saved-131072",
+          "prompt_n": 131116,
+          "prompt_sha": "4ea23804e8fd5da9d3041bb5aa9f8681a180c0dfdb5c856c47ca7d4f6b816e7e",
+          "cap": 40,
+          "reused": 131076,
+          "gen": 33,
+          "output_sha": "6afad8377fc92503425e192fccac582218bea3dea6b0ab4ef3a4340954fa7c34",
+          "token_ids": [
+            220, 21, 16, 24, 220, 21, 17, 15, 220, 21,
+            17, 16, 220, 21, 17, 17, 220, 21, 17, 18,
+            220, 21, 17, 19, 220, 21, 17, 20, 220, 21,
+            17, 21, 248046
+          ]
+        },
+        {
+          "name": "saved-260096",
+          "prompt_n": 260140,
+          "prompt_sha": "e01f60983a8f4876763ae90d3783d49c8e613ed15925e1eb7c808f5975c1693c",
+          "cap": 40,
+          "reused": 260100,
+          "gen": 33,
+          "output_sha": "6afad8377fc92503425e192fccac582218bea3dea6b0ab4ef3a4340954fa7c34",
+          "token_ids": [
+            220, 21, 16, 24, 220, 21, 17, 15, 220, 21,
+            17, 16, 220, 21, 17, 17, 220, 21, 17, 18,
+            220, 21, 17, 19, 220, 21, 17, 20, 220, 21,
+            17, 21, 248046
+          ]
+        }
+      ]
+    },
+    "attention": {
+      "worker": "7e1c07483cf912d7944d0f5197bb5f838fd9b479d8860854c2e9ac8d25355762",
+      "flags": {
+        "SELECT_LONG": "0",
+        "SELECT_LONG_AT": "131072",
+        "ATTN_V3": "1",
+        "LOOP_VHEAD_ORDER": "tiled"
+      },
+      "requests": [
+        {
+          "name": "saved-4096",
+          "prompt_n": 4140,
+          "prompt_sha": "a7daef0c86e938bd7b8927376846567313c45649efc7f0227aa6812fdbb29b1b",
+          "cap": 40,
+          "reused": 4100,
+          "gen": 33,
+          "output_sha": "6afad8377fc92503425e192fccac582218bea3dea6b0ab4ef3a4340954fa7c34",
+          "token_ids": [
+            220, 21, 16, 24, 220, 21, 17, 15, 220, 21,
+            17, 16, 220, 21, 17, 17, 220, 21, 17, 18,
+            220, 21, 17, 19, 220, 21, 17, 20, 220, 21,
+            17, 21, 248046
+          ]
+        },
+        {
+          "name": "saved-65536",
+          "prompt_n": 65580,
+          "prompt_sha": "9ceb1e4f42cb00207cd4eb9228ab3e768decc76008db6337d760263179bf4601",
+          "cap": 40,
+          "reused": 65540,
+          "gen": 33,
+          "output_sha": "6afad8377fc92503425e192fccac582218bea3dea6b0ab4ef3a4340954fa7c34",
+          "token_ids": [
+            220, 21, 16, 24, 220, 21, 17, 15, 220, 21,
+            17, 16, 220, 21, 17, 17, 220, 21, 17, 18,
+            220, 21, 17, 19, 220, 21, 17, 20, 220, 21,
+            17, 21, 248046
+          ]
+        },
+        {
+          "name": "saved-131072",
+          "prompt_n": 131116,
+          "prompt_sha": "4ea23804e8fd5da9d3041bb5aa9f8681a180c0dfdb5c856c47ca7d4f6b816e7e",
+          "cap": 40,
+          "reused": 131076,
+          "gen": 33,
+          "output_sha": "6afad8377fc92503425e192fccac582218bea3dea6b0ab4ef3a4340954fa7c34",
+          "token_ids": [
+            220, 21, 16, 24, 220, 21, 17, 15, 220, 21,
+            17, 16, 220, 21, 17, 17, 220, 21, 17, 18,
+            220, 21, 17, 19, 220, 21, 17, 20, 220, 21,
+            17, 21, 248046
+          ]
+        },
+        {
+          "name": "saved-260096",
+          "prompt_n": 260140,
+          "prompt_sha": "e01f60983a8f4876763ae90d3783d49c8e613ed15925e1eb7c808f5975c1693c",
+          "cap": 40,
+          "reused": 260100,
+          "gen": 33,
+          "output_sha": "6afad8377fc92503425e192fccac582218bea3dea6b0ab4ef3a4340954fa7c34",
+          "token_ids": [
+            220, 21, 16, 24, 220, 21, 17, 15, 220, 21,
+            17, 16, 220, 21, 17, 17, 220, 21, 17, 18,
+            220, 21, 17, 19, 220, 21, 17, 20, 220, 21,
+            17, 21, 248046
+          ]
+        }
+      ]
+    },
+    "both": {
+      "worker": "7e1c07483cf912d7944d0f5197bb5f838fd9b479d8860854c2e9ac8d25355762",
+      "flags": {
+        "SELECT_LONG": "1",
+        "SELECT_LONG_AT": "131072",
+        "ATTN_V3": "1",
+        "LOOP_VHEAD_ORDER": "tiled"
+      },
+      "requests": [
+        {
+          "name": "saved-4096",
+          "prompt_n": 4140,
+          "prompt_sha": "a7daef0c86e938bd7b8927376846567313c45649efc7f0227aa6812fdbb29b1b",
+          "cap": 40,
+          "reused": 4100,
+          "gen": 33,
+          "output_sha": "6afad8377fc92503425e192fccac582218bea3dea6b0ab4ef3a4340954fa7c34",
+          "token_ids": [
+            220, 21, 16, 24, 220, 21, 17, 15, 220, 21,
+            17, 16, 220, 21, 17, 17, 220, 21, 17, 18,
+            220, 21, 17, 19, 220, 21, 17, 20, 220, 21,
+            17, 21, 248046
+          ]
+        },
+        {
+          "name": "saved-65536",
+          "prompt_n": 65580,
+          "prompt_sha": "9ceb1e4f42cb00207cd4eb9228ab3e768decc76008db6337d760263179bf4601",
+          "cap": 40,
+          "reused": 65540,
+          "gen": 33,
+          "output_sha": "6afad8377fc92503425e192fccac582218bea3dea6b0ab4ef3a4340954fa7c34",
+          "token_ids": [
+            220, 21, 16, 24, 220, 21, 17, 15, 220, 21,
+            17, 16, 220, 21, 17, 17, 220, 21, 17, 18,
+            220, 21, 17, 19, 220, 21, 17, 20, 220, 21,
+            17, 21, 248046
+          ]
+        },
+        {
+          "name": "saved-131072",
+          "prompt_n": 131116,
+          "prompt_sha": "4ea23804e8fd5da9d3041bb5aa9f8681a180c0dfdb5c856c47ca7d4f6b816e7e",
+          "cap": 40,
+          "reused": 131076,
+          "gen": 33,
+          "output_sha": "6afad8377fc92503425e192fccac582218bea3dea6b0ab4ef3a4340954fa7c34",
+          "token_ids": [
+            220, 21, 16, 24, 220, 21, 17, 15, 220, 21,
+            17, 16, 220, 21, 17, 17, 220, 21, 17, 18,
+            220, 21, 17, 19, 220, 21, 17, 20, 220, 21,
+            17, 21, 248046
+          ]
+        },
+        {
+          "name": "saved-260096",
+          "prompt_n": 260140,
+          "prompt_sha": "e01f60983a8f4876763ae90d3783d49c8e613ed15925e1eb7c808f5975c1693c",
+          "cap": 40,
+          "reused": 260100,
+          "gen": 33,
+          "output_sha": "6afad8377fc92503425e192fccac582218bea3dea6b0ab4ef3a4340954fa7c34",
+          "token_ids": [
+            220, 21, 16, 24, 220, 21, 17, 15, 220, 21,
+            17, 16, 220, 21, 17, 17, 220, 21, 17, 18,
+            220, 21, 17, 19, 220, 21, 17, 20, 220, 21,
+            17, 21, 248046
+          ]
+        }
+      ]
+    },
+    "groups16": {
+      "worker": "bd978cd973f1829beaee11bb023973a2272dcf16e9c84e29dfd621d2ee2934a5",
+      "flags": {
+        "SELECT_LONG": "1",
+        "SELECT_LONG_AT": "131072",
+        "ATTN_V3": "1",
+        "TOPK_MULTI_N": "16",
+        "LOOP_VHEAD_ORDER": "tiled"
+      },
+      "requests": [
+        {
+          "name": "saved-4096",
+          "prompt_n": 4140,
+          "prompt_sha": "a7daef0c86e938bd7b8927376846567313c45649efc7f0227aa6812fdbb29b1b",
+          "cap": 40,
+          "reused": 4100,
+          "gen": 33,
+          "output_sha": "6afad8377fc92503425e192fccac582218bea3dea6b0ab4ef3a4340954fa7c34",
+          "token_ids": [
+            220, 21, 16, 24, 220, 21, 17, 15, 220, 21,
+            17, 16, 220, 21, 17, 17, 220, 21, 17, 18,
+            220, 21, 17, 19, 220, 21, 17, 20, 220, 21,
+            17, 21, 248046
+          ]
+        },
+        {
+          "name": "saved-65536",
+          "prompt_n": 65580,
+          "prompt_sha": "9ceb1e4f42cb00207cd4eb9228ab3e768decc76008db6337d760263179bf4601",
+          "cap": 40,
+          "reused": 65540,
+          "gen": 33,
+          "output_sha": "6afad8377fc92503425e192fccac582218bea3dea6b0ab4ef3a4340954fa7c34",
+          "token_ids": [
+            220, 21, 16, 24, 220, 21, 17, 15, 220, 21,
+            17, 16, 220, 21, 17, 17, 220, 21, 17, 18,
+            220, 21, 17, 19, 220, 21, 17, 20, 220, 21,
+            17, 21, 248046
+          ]
+        },
+        {
+          "name": "saved-131072",
+          "prompt_n": 131116,
+          "prompt_sha": "4ea23804e8fd5da9d3041bb5aa9f8681a180c0dfdb5c856c47ca7d4f6b816e7e",
+          "cap": 40,
+          "reused": 131076,
+          "gen": 33,
+          "output_sha": "6afad8377fc92503425e192fccac582218bea3dea6b0ab4ef3a4340954fa7c34",
+          "token_ids": [
+            220, 21, 16, 24, 220, 21, 17, 15, 220, 21,
+            17, 16, 220, 21, 17, 17, 220, 21, 17, 18,
+            220, 21, 17, 19, 220, 21, 17, 20, 220, 21,
+            17, 21, 248046
+          ]
+        },
+        {
+          "name": "saved-260096",
+          "prompt_n": 260140,
+          "prompt_sha": "e01f60983a8f4876763ae90d3783d49c8e613ed15925e1eb7c808f5975c1693c",
+          "cap": 40,
+          "reused": 260100,
+          "gen": 33,
+          "output_sha": "6afad8377fc92503425e192fccac582218bea3dea6b0ab4ef3a4340954fa7c34",
+          "token_ids": [
+            220, 21, 16, 24, 220, 21, 17, 15, 220, 21,
+            17, 16, 220, 21, 17, 17, 220, 21, 17, 18,
+            220, 21, 17, 19, 220, 21, 17, 20, 220, 21,
+            17, 21, 248046
+          ]
+        }
+      ]
+    }
+  },
+  "flash_cold": {
+    "control": {
+      "worker": "7e1c07483cf912d7944d0f5197bb5f838fd9b479d8860854c2e9ac8d25355762",
+      "flags": {
+        "SELECT_LONG": "0",
+        "SELECT_LONG_AT": "131072",
+        "ATTN_V3": "0"
+      },
+      "requests": [
+        {
+          "name": "first0",
+          "prompt_n": 131072,
+          "prompt_sha": "75e10178fa6a9a700c04fde43a32c0b27ff4537cd23200dde356df4675e6a135",
+          "cap": 12,
+          "reused": 0,
+          "gen": 4,
+          "output_sha": "90bb27d40e8f3902d306788d627ec408116e8d1dab1f6e6081abae78fdb865bb",
+          "token_ids": [21, 16, 23, 248046]
+        },
+        {
+          "name": "return0",
+          "prompt_n": 131110,
+          "prompt_sha": "b3e096e1d1d02aa9f9afb4bd2848cb95085904cc83d08e9633fd98ec48030fb9",
+          "cap": 42,
+          "reused": 131075,
+          "gen": 32,
+          "output_sha": "d6e9c58c991ae8e9f473dc8e1f842702a5fb57ef5fedce567fb0bad8aeee6064",
+          "token_ids": [
+            21, 16, 24, 220, 21, 17, 15, 220, 21, 17,
+            16, 220, 21, 17, 17, 220, 21, 17, 18, 220,
+            21, 17, 19, 220, 21, 17, 20, 220, 21, 17,
+            21, 248046
+          ]
+        }
+      ]
+    },
+    "both": {
+      "worker": "7e1c07483cf912d7944d0f5197bb5f838fd9b479d8860854c2e9ac8d25355762",
+      "flags": {
+        "SELECT_LONG": "1",
+        "SELECT_LONG_AT": "131072",
+        "ATTN_V3": "1"
+      },
+      "requests": [
+        {
+          "name": "first0",
+          "prompt_n": 131072,
+          "prompt_sha": "75e10178fa6a9a700c04fde43a32c0b27ff4537cd23200dde356df4675e6a135",
+          "cap": 12,
+          "reused": 0,
+          "gen": 4,
+          "output_sha": "90bb27d40e8f3902d306788d627ec408116e8d1dab1f6e6081abae78fdb865bb",
+          "token_ids": [21, 16, 23, 248046]
+        },
+        {
+          "name": "return0",
+          "prompt_n": 131110,
+          "prompt_sha": "b3e096e1d1d02aa9f9afb4bd2848cb95085904cc83d08e9633fd98ec48030fb9",
+          "cap": 42,
+          "reused": 131075,
+          "gen": 32,
+          "output_sha": "d6e9c58c991ae8e9f473dc8e1f842702a5fb57ef5fedce567fb0bad8aeee6064",
+          "token_ids": [
+            21, 16, 24, 220, 21, 17, 15, 220, 21, 17,
+            16, 220, 21, 17, 17, 220, 21, 17, 18, 220,
+            21, 17, 19, 220, 21, 17, 20, 220, 21, 17,
+            21, 248046
+          ]
+        }
+      ]
+    }
+  },
+  "normal": {
+    "worker": "7b70445895310da0d69310199162acb46aab49d029dea63effd63c224ebeb1ec",
+    "flags": {
+      "HALO_Q4_INJECT_EXACT": "1",
+      "SELECT_LONG": "1",
+      "SELECT_LONG_AT": "65536",
+      "ATTN_V3": "1",
+      "HALO_Q4_DOWN_EXACT": "2",
+      "EVICT_VRAM_PAGE_CACHE": "1"
+    },
+    "requests": [
+      {
+        "name": "first0",
+        "prompt_n": 4096,
+        "prompt_sha": "1239bb2221ae37e0d8624e64bf7cf1ff6d70ea4242ee6c8ae39a074b4be3b884",
+        "cap": 12,
+        "reused": 0,
+        "gen": 4,
+        "output_sha": "90bb27d40e8f3902d306788d627ec408116e8d1dab1f6e6081abae78fdb865bb",
+        "token_ids": [21, 16, 23, 248046]
+      },
+      {
+        "name": "return0",
+        "prompt_n": 4134,
+        "prompt_sha": "4db6ab3951850ef08ec0ed6360e9f2e20386996feb765a855e5291eb44c65491",
+        "cap": 42,
+        "reused": 4099,
+        "gen": 32,
+        "output_sha": "d6e9c58c991ae8e9f473dc8e1f842702a5fb57ef5fedce567fb0bad8aeee6064",
+        "token_ids": [
+          21, 16, 24, 220, 21, 17, 15, 220, 21, 17,
+          16, 220, 21, 17, 17, 220, 21, 17, 18, 220,
+          21, 17, 19, 220, 21, 17, 20, 220, 21, 17,
+          21, 248046
+        ]
+      },
+      {
+        "name": "first1",
+        "prompt_n": 4089,
+        "prompt_sha": "ff6c59e9dea79b7964c27e8be6de0db2b329e981fe2637c7f708653251a3478f",
+        "cap": 12,
+        "reused": 0,
+        "gen": 4,
+        "output_sha": "c24fc42c8ff5c5ad5743f2c13577f949480bc743a68ffe4e59413746201711b4",
+        "token_ids": [22, 19, 20, 248046]
+      },
+      {
+        "name": "return1",
+        "prompt_n": 4127,
+        "prompt_sha": "f8809440a0042a1d029d0080d81939a3254b864b9d252a312717059c0b178bc8",
+        "cap": 42,
+        "reused": 4092,
+        "gen": 32,
+        "output_sha": "36a63e1210c9734f83d4981ea2ed42d8082651d75a2d967515760b7d952fbd00",
+        "token_ids": [
+          22, 19, 21, 220, 22, 19, 22, 220, 22, 19,
+          23, 220, 22, 19, 24, 220, 22, 20, 15, 220,
+          22, 20, 16, 220, 22, 20, 17, 220, 22, 20,
+          18, 248046
+        ]
+      },
+      {
+        "name": "first2",
+        "prompt_n": 8192,
+        "prompt_sha": "540a590ba430d6eb6164d4828cd3a2f9a221783967bcf45ae05ad9789e44372e",
+        "cap": 12,
+        "reused": 0,
+        "gen": 4,
+        "output_sha": "891efb71bd1dd81d87e74b758e3f2a348c4bc12d521396f7b365413451a8c220",
+        "token_ids": [17, 16, 21, 248046]
+      },
+      {
+        "name": "return2",
+        "prompt_n": 8230,
+        "prompt_sha": "c878308c704d43d4b713f263bd42c479a15508ba5b02745ac2a90adfdb1c695a",
+        "cap": 42,
+        "reused": 8195,
+        "gen": 32,
+        "output_sha": "f1962c9084b47a21de1f890f4c1d4a13f7da6278c44073fa3f76ac87f4f17a8a",
+        "token_ids": [
+          17, 16, 22, 220, 17, 16, 23, 220, 17, 16,
+          24, 220, 17, 17, 15, 220, 17, 17, 16, 220,
+          17, 17, 17, 220, 17, 17, 18, 220, 17, 17,
+          19, 248046
+        ]
+      },
+      {
+        "name": "first3",
+        "prompt_n": 1031,
+        "prompt_sha": "db246db21e0b24a6acb6cd8b706e40835159a67bf111268997e3728acc0a16fa",
+        "cap": 12,
+        "reused": 0,
+        "gen": 4,
+        "output_sha": "3b54a30bf8e28b5db4039fb5276c0976e232d92c016b99db69550dd7daa25edb",
+        "token_ids": [24, 19, 17, 248046]
+      },
+      {
+        "name": "return3",
+        "prompt_n": 1069,
+        "prompt_sha": "3c5ea114a4911477da745b66b6175f089d1e0b941e3fea8c1ee996c5fc4fc35c",
+        "cap": 42,
+        "reused": 1034,
+        "gen": 32,
+        "output_sha": "349bac6f02bbf0a7d0b7fc273610c90d9639822e85c325cbbb87e7a79794eeb2",
+        "token_ids": [
+          24, 19, 18, 220, 24, 19, 19, 220, 24, 19,
+          20, 220, 24, 19, 21, 220, 24, 19, 22, 220,
+          24, 19, 23, 220, 24, 19, 24, 220, 24, 20,
+          15, 248046
+        ]
+      }
+    ],
+    "projection_checks": {
+      "4089": {
+        "calls": 160,
+        "mismatches": 0,
+        "mode": 2,
+        "elements": 167485440
+      },
+      "4096": {
+        "calls": 80,
+        "mismatches": 0,
+        "mode": 2,
+        "elements": 83886080
+      },
+      "1024": {
+        "calls": 80,
+        "mismatches": 0,
+        "mode": 2,
+        "elements": 20971520
+      }
+    },
+    "disabled": 0
+  },
+  "fault": {
+    "worker": "b99cd7034e2cdb7ec2b1f8e83620f342c74fb5d42a4b6bd5e5cc111e389f2ede",
+    "flags": {
+      "HALO_Q4_INJECT_EXACT": "1",
+      "SELECT_LONG": "1",
+      "SELECT_LONG_AT": "65536",
+      "ATTN_V3": "1",
+      "HALO_Q4_DOWN_EXACT": "1",
+      "EVICT_VRAM_PAGE_CACHE": "1"
+    },
+    "requests": [
+      {
+        "name": "first0",
+        "prompt_n": 4096,
+        "prompt_sha": "1239bb2221ae37e0d8624e64bf7cf1ff6d70ea4242ee6c8ae39a074b4be3b884",
+        "cap": 12,
+        "reused": 0,
+        "gen": 4,
+        "output_sha": "90bb27d40e8f3902d306788d627ec408116e8d1dab1f6e6081abae78fdb865bb",
+        "token_ids": [21, 16, 23, 248046]
+      },
+      {
+        "name": "return0",
+        "prompt_n": 4134,
+        "prompt_sha": "4db6ab3951850ef08ec0ed6360e9f2e20386996feb765a855e5291eb44c65491",
+        "cap": 42,
+        "reused": 4099,
+        "gen": 32,
+        "output_sha": "d6e9c58c991ae8e9f473dc8e1f842702a5fb57ef5fedce567fb0bad8aeee6064",
+        "token_ids": [
+          21, 16, 24, 220, 21, 17, 15, 220, 21, 17,
+          16, 220, 21, 17, 17, 220, 21, 17, 18, 220,
+          21, 17, 19, 220, 21, 17, 20, 220, 21, 17,
+          21, 248046
+        ]
+      },
+      {
+        "name": "first1",
+        "prompt_n": 4089,
+        "prompt_sha": "ff6c59e9dea79b7964c27e8be6de0db2b329e981fe2637c7f708653251a3478f",
+        "cap": 12,
+        "reused": 0,
+        "gen": 4,
+        "output_sha": "c24fc42c8ff5c5ad5743f2c13577f949480bc743a68ffe4e59413746201711b4",
+        "token_ids": [22, 19, 20, 248046]
+      },
+      {
+        "name": "return1",
+        "prompt_n": 4127,
+        "prompt_sha": "f8809440a0042a1d029d0080d81939a3254b864b9d252a312717059c0b178bc8",
+        "cap": 42,
+        "reused": 4092,
+        "gen": 32,
+        "output_sha": "36a63e1210c9734f83d4981ea2ed42d8082651d75a2d967515760b7d952fbd00",
+        "token_ids": [
+          22, 19, 21, 220, 22, 19, 22, 220, 22, 19,
+          23, 220, 22, 19, 24, 220, 22, 20, 15, 220,
+          22, 20, 16, 220, 22, 20, 17, 220, 22, 20,
+          18, 248046
+        ]
+      },
+      {
+        "name": "first2",
+        "prompt_n": 8192,
+        "prompt_sha": "540a590ba430d6eb6164d4828cd3a2f9a221783967bcf45ae05ad9789e44372e",
+        "cap": 12,
+        "reused": 0,
+        "gen": 4,
+        "output_sha": "891efb71bd1dd81d87e74b758e3f2a348c4bc12d521396f7b365413451a8c220",
+        "token_ids": [17, 16, 21, 248046]
+      },
+      {
+        "name": "return2",
+        "prompt_n": 8230,
+        "prompt_sha": "c878308c704d43d4b713f263bd42c479a15508ba5b02745ac2a90adfdb1c695a",
+        "cap": 42,
+        "reused": 8195,
+        "gen": 32,
+        "output_sha": "f1962c9084b47a21de1f890f4c1d4a13f7da6278c44073fa3f76ac87f4f17a8a",
+        "token_ids": [
+          17, 16, 22, 220, 17, 16, 23, 220, 17, 16,
+          24, 220, 17, 17, 15, 220, 17, 17, 16, 220,
+          17, 17, 17, 220, 17, 17, 18, 220, 17, 17,
+          19, 248046
+        ]
+      },
+      {
+        "name": "first3",
+        "prompt_n": 1031,
+        "prompt_sha": "db246db21e0b24a6acb6cd8b706e40835159a67bf111268997e3728acc0a16fa",
+        "cap": 12,
+        "reused": 0,
+        "gen": 4,
+        "output_sha": "3b54a30bf8e28b5db4039fb5276c0976e232d92c016b99db69550dd7daa25edb",
+        "token_ids": [24, 19, 17, 248046]
+      },
+      {
+        "name": "return3",
+        "prompt_n": 1069,
+        "prompt_sha": "3c5ea114a4911477da745b66b6175f089d1e0b941e3fea8c1ee996c5fc4fc35c",
+        "cap": 42,
+        "reused": 1034,
+        "gen": 32,
+        "output_sha": "349bac6f02bbf0a7d0b7fc273610c90d9639822e85c325cbbb87e7a79794eeb2",
+        "token_ids": [
+          24, 19, 18, 220, 24, 19, 19, 220, 24, 19,
+          20, 220, 24, 19, 21, 220, 24, 19, 22, 220,
+          24, 19, 23, 220, 24, 19, 24, 220, 24, 20,
+          15, 248046
+        ]
+      }
+    ],
+    "projection_checks": {
+      "4089": {
+        "calls": 1,
+        "mismatches": 1,
+        "mode": 1,
+        "elements": 1046784
+      }
+    },
+    "disabled": 1,
+    "unaffected": {
+      "4089": {
+        "calls": 2,
+        "mismatches": 0,
+        "mode": 1,
+        "elements": 32712
+      },
+      "4082": {
+        "calls": 1,
+        "mismatches": 0,
+        "mode": 1,
+        "elements": 16328
+      },
+      "4096": {
+        "calls": 1,
+        "mismatches": 0,
+        "mode": 1,
+        "elements": 16384
+      },
+      "1024": {
+        "calls": 1,
+        "mismatches": 0,
+        "mode": 1,
+        "elements": 4096
+      }
+    }
+  },
+  "inject_fault": {
+    "worker": "4edec2229ff6be5dc3b6815c5c49745cd498d2d8bd1b3a8aa1ff5b7ae1ae600c",
+    "flags": {
+      "HALO_Q4_INJECT_EXACT": "1",
+      "SELECT_LONG": "1",
+      "SELECT_LONG_AT": "65536",
+      "ATTN_V3": "1",
+      "HALO_Q4_DOWN_EXACT": "1",
+      "EVICT_VRAM_PAGE_CACHE": "1"
+    },
+    "requests": [
+      {
+        "name": "first0",
+        "prompt_n": 4096,
+        "prompt_sha": "1239bb2221ae37e0d8624e64bf7cf1ff6d70ea4242ee6c8ae39a074b4be3b884",
+        "cap": 12,
+        "reused": 0,
+        "gen": 4,
+        "output_sha": "90bb27d40e8f3902d306788d627ec408116e8d1dab1f6e6081abae78fdb865bb",
+        "token_ids": [21, 16, 23, 248046]
+      },
+      {
+        "name": "return0",
+        "prompt_n": 4134,
+        "prompt_sha": "4db6ab3951850ef08ec0ed6360e9f2e20386996feb765a855e5291eb44c65491",
+        "cap": 42,
+        "reused": 4099,
+        "gen": 32,
+        "output_sha": "d6e9c58c991ae8e9f473dc8e1f842702a5fb57ef5fedce567fb0bad8aeee6064",
+        "token_ids": [
+          21, 16, 24, 220, 21, 17, 15, 220, 21, 17,
+          16, 220, 21, 17, 17, 220, 21, 17, 18, 220,
+          21, 17, 19, 220, 21, 17, 20, 220, 21, 17,
+          21, 248046
+        ]
+      },
+      {
+        "name": "first1",
+        "prompt_n": 4089,
+        "prompt_sha": "ff6c59e9dea79b7964c27e8be6de0db2b329e981fe2637c7f708653251a3478f",
+        "cap": 12,
+        "reused": 0,
+        "gen": 4,
+        "output_sha": "c24fc42c8ff5c5ad5743f2c13577f949480bc743a68ffe4e59413746201711b4",
+        "token_ids": [22, 19, 20, 248046]
+      },
+      {
+        "name": "return1",
+        "prompt_n": 4127,
+        "prompt_sha": "f8809440a0042a1d029d0080d81939a3254b864b9d252a312717059c0b178bc8",
+        "cap": 42,
+        "reused": 4092,
+        "gen": 32,
+        "output_sha": "36a63e1210c9734f83d4981ea2ed42d8082651d75a2d967515760b7d952fbd00",
+        "token_ids": [
+          22, 19, 21, 220, 22, 19, 22, 220, 22, 19,
+          23, 220, 22, 19, 24, 220, 22, 20, 15, 220,
+          22, 20, 16, 220, 22, 20, 17, 220, 22, 20,
+          18, 248046
+        ]
+      },
+      {
+        "name": "first2",
+        "prompt_n": 8192,
+        "prompt_sha": "540a590ba430d6eb6164d4828cd3a2f9a221783967bcf45ae05ad9789e44372e",
+        "cap": 12,
+        "reused": 0,
+        "gen": 4,
+        "output_sha": "891efb71bd1dd81d87e74b758e3f2a348c4bc12d521396f7b365413451a8c220",
+        "token_ids": [17, 16, 21, 248046]
+      },
+      {
+        "name": "return2",
+        "prompt_n": 8230,
+        "prompt_sha": "c878308c704d43d4b713f263bd42c479a15508ba5b02745ac2a90adfdb1c695a",
+        "cap": 42,
+        "reused": 8195,
+        "gen": 32,
+        "output_sha": "f1962c9084b47a21de1f890f4c1d4a13f7da6278c44073fa3f76ac87f4f17a8a",
+        "token_ids": [
+          17, 16, 22, 220, 17, 16, 23, 220, 17, 16,
+          24, 220, 17, 17, 15, 220, 17, 17, 16, 220,
+          17, 17, 17, 220, 17, 17, 18, 220, 17, 17,
+          19, 248046
+        ]
+      },
+      {
+        "name": "first3",
+        "prompt_n": 1031,
+        "prompt_sha": "db246db21e0b24a6acb6cd8b706e40835159a67bf111268997e3728acc0a16fa",
+        "cap": 12,
+        "reused": 0,
+        "gen": 4,
+        "output_sha": "3b54a30bf8e28b5db4039fb5276c0976e232d92c016b99db69550dd7daa25edb",
+        "token_ids": [24, 19, 17, 248046]
+      },
+      {
+        "name": "return3",
+        "prompt_n": 1069,
+        "prompt_sha": "3c5ea114a4911477da745b66b6175f089d1e0b941e3fea8c1ee996c5fc4fc35c",
+        "cap": 42,
+        "reused": 1034,
+        "gen": 32,
+        "output_sha": "349bac6f02bbf0a7d0b7fc273610c90d9639822e85c325cbbb87e7a79794eeb2",
+        "token_ids": [
+          24, 19, 18, 220, 24, 19, 19, 220, 24, 19,
+          20, 220, 24, 19, 21, 220, 24, 19, 22, 220,
+          24, 19, 23, 220, 24, 19, 24, 220, 24, 20,
+          15, 248046
+        ]
+      }
+    ],
+    "projection_checks": {
+      "4089": {
+        "calls": 1,
+        "mismatches": 1,
+        "mode": 1,
+        "elements": 16356
+      }
+    },
+    "disabled": 1,
+    "unaffected": {
+      "4089": {
+        "calls": 1,
+        "mismatches": 0,
+        "mode": 1,
+        "elements": 1046784
+      },
+      "4096": {
+        "calls": 1,
+        "mismatches": 0,
+        "mode": 1,
+        "elements": 1048576
+      },
+      "1024": {
+        "calls": 1,
+        "mismatches": 0,
+        "mode": 1,
+        "elements": 262144
+      }
+    }
+  }
+}
