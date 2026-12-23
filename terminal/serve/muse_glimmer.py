@@ -9,7 +9,7 @@ import math
 import re
 from pathlib import Path
 
-from serve.frontend import Event, ToolCall, _SKIP, coerce_value
+from serve.frontend import Event, ToolCall, _SKIP, coerce_value, declared_type
 
 ARCH = "muse_glimmer"
 EFFORTS = ("low", "medium", "high", "xhigh")
@@ -134,8 +134,14 @@ class OutputParser:
             if key not in props and schema.get("additionalProperties") is False:
                 return None
             seen.add(key)
-            declared = props.get(key, {})
-            value = coerce_value(raw, declared.get("type") if isinstance(declared, dict) else None, self.notes)
+            declared = declared_type(props.get(key))
+            # ATEM has no separate quoting for strings. Only the literal null
+            # has special meaning for a nullable string (Strata #10918).
+            if (isinstance(declared, list) and "string" in declared
+                    and all(t in ("string", "null") for t in declared)):
+                value = None if "null" in declared and raw.strip() == "null" else raw
+            else:
+                value = coerce_value(raw, declared, self.notes)
             if value is not _SKIP:
                 args[key] = value
                 if not isinstance(value, str):

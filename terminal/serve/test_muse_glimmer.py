@@ -34,6 +34,58 @@ def parse(text, reason="stop", **kwargs):
 
 
 class GlimmerProtocolTests(unittest.TestCase):
+    def test_string_parameter_types_on_streamed_calls(self):
+        string, null = {"type": "string"}, {"type": "null"}
+        cases = (string, {"type": ["string", "null"]}, {"type": ["null", "string"]},
+                 {"anyOf": [string, null]}, {"oneOf": [null, string]},
+                 {"anyOf": [null, {"oneOf": [string, null]}]})
+        for schema in cases:
+            tool = {"name": "lookup", "parameters": {
+                "type": "object", "required": ["text"], "properties": {"text": schema}}}
+            for value in ("true", "false", "123", '{"team":"red"}', "[1,2]", "Brandys",
+                          "null", " null\n", "NULL", "", "  0123  ", "a &amp; b"):
+                packet = OPEN + f'<atem:parameter name="text">{value}</atem:parameter>\n' + END
+                want = None if schema != string and value.strip() == "null" else value
+                for step in (1, 7, len(packet)):
+                    with self.subTest(schema=schema, value=value, step=step):
+                        parser = g.OutputParser(tools=[{"type": "function", "function": tool}])
+                        events = []
+                        for offset in range(0, len(packet), step):
+                            events.extend(parser.feed(packet[offset:offset + step]))
+                        events.extend(parser.finish())
+                        self.assertEqual([e.kind for e in events], ["tool_call"])
+                        self.assertEqual(events[0].call.arguments, {"text": want})
+                        self.assertEqual(events[0].call.written, {} if want is not None else {"text": value})
+
+    def test_non_string_and_open_parameters_keep_type_directed_parsing(self):
+        for schema, raw, expected in (
+                ({"oneOf": [{"type": "boolean"}, {"type": "null"}]}, "True", True),
+                ({"anyOf": [{"type": "integer"}, {"type": "null"}]}, "+23", 23),
+                ({"type": ["boolean", "null"]}, "null", None),
+                ({"type": ["string", "boolean"]}, "true", True),
+                ({"anyOf": [{"type": "string"}, {"$ref": "#/other"}]}, "123", 123),
+                ({"type": "array"}, "[1]", [1]),
+                ({}, '{"a":1}', {"a": 1})):
+            with self.subTest(schema=schema, raw=raw):
+                tool = {"name": "lookup", "parameters": {"properties": {"text": schema}}}
+                p = g.OutputParser(tools=[tool])
+                p.feed_token(" to=lookup", is_special=False)
+                p.feed_token("<|message|>", is_special=True)
+                p.feed_token(OPEN.split("<|message|>")[1] +
+                             f'<atem:parameter name="text">{raw}</atem:parameter>\n' + END, is_special=False)
+                event, = p.feed_token("<|eom|>", is_special=True)
+                self.assertIs(type(event.call.arguments["text"]), type(expected))
+                self.assertEqual(event.call.arguments["text"], expected)
+
+    def test_invisible_tool_name_does_not_select_an_alias(self):
+        # R5 has exact constrained headers. Neither spelling may win an ambiguous repair.
+        tools = [{"name": "lookup"}, {"name": "look_up"}, {"name": "look.up"}]
+        for recipient in ("tool", "look\u200bup", "lookup"):
+            p = g.OutputParser(tools=tools)
+            bad = OPEN.replace("to=lookup", "to=" + recipient).replace('name="lookup"', 'name="look\u200bup"')
+            self.assertEqual(p.feed(bad + BODY + END) + p.finish(), [])
+            self.assertEqual(p.unread, 1)
+
     def test_header_paths_bind_recipient_and_function(self):
         class TestTok:
             def encode(self, text, parse_special):
