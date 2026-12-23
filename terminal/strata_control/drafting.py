@@ -2703,9 +2703,16 @@ def take_note() -> str:
     return note
 
 
-def engine_info(args: list[Any], log_text: str = "", note: str = "") -> dict[str, str]:
+def engine_info(args: list[Any], log_text: str = "", note: str = "", *,
+                worker_info: dict[str, Any] | None = None) -> dict[str, str]:
     """The facts of one engine start for /metrics and the apps: ``drafting`` (mtp | dflash2 | dspark | off) and ``drafting_note`` (plain words, or ""): the one drafter this
     start loads (``--draft dflash2`` without ``--mtp``, ``--draft dspark``, ``--mtp`` without ``--draft``), and why it is not the one asked for. The engine's own log wins over the choice."""
+    # #11191. Our Gufo worker loads a directory with --dflash-model.
+    # Its INFO line is authoritative after the assistant upload completes.
+    if worker_info and worker_info.get("arch") == "muse_glimmer":
+        loaded = worker_info.get("drafter")
+        if loaded in ("dflash2", "none"):
+            return {"drafting": "dflash2" if loaded == "dflash2" else "off", "drafting_note": ""}
     items = [str(a) for a in args]
     if ("--draft", "dfly") in zip(items, items[1:]):
         disabled = ("--draft-max", "0") in zip(items, items[1:])

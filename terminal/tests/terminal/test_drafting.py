@@ -747,6 +747,18 @@ class WhatTheEngineSaid(unittest.TestCase):
         log = "strata generate: --draft dflash2 is off: it is for one card and the CLI run (not --serve, --batch or a layer split) in this build; the MTP drafts instead\n"
         self.assertEqual(drafting.engine_info(self.ARGS, log)["drafting_note"], "Drafting: MTP (DFlash2 isn't available in this mode)")
 
+    def test_muse_worker_reports_the_loaded_drafter(self):
+        for value, expected in (("dflash2", "dflash2"), ("none", "off")):
+            info = {"arch": "muse_glimmer", "drafter": value}
+            for args in ([], ["--dflash-model", "/models/INT4-assistant"]):
+                with self.subTest(value=value, args=args):
+                    self.assertEqual(drafting.engine_info(args, worker_info=info),
+                                     {"drafting": expected, "drafting_note": ""})
+        # A launch argument alone cannot tell whether the upload succeeded.
+        info = {"arch": "other", "drafter": "dflash2"}
+        self.assertEqual(drafting.engine_info(["--mtp", "/m"], worker_info=info)["drafting"], "mtp")
+        self.assertEqual(drafting.engine_info([], worker_info={"arch": "muse_glimmer"})["drafting"], "off")
+
     def test_it_ran(self):
         log = "strata generate: DFlash2 drafter on (/p, graphs captured in 3 ms), the MTP layer stays as the fallback\n"
         self.assertEqual(drafting.engine_info(self.ARGS, log), {"drafting": "dflash2", "drafting_note": ""})

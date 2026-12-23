@@ -1113,7 +1113,8 @@ class StrataEngine:
                 if left_out:                            # the engine kept DFlash 2 out to keep the model on the card: say it where the person reads the start (Terminal, app log)
                     print(f"[strata] {left_out}", flush=True)
             else:
-                self.info.update(drafting.engine_info(args, start_log_text(log, log_start), drafting.take_note()))
+                self.info.update(drafting.engine_info(args, start_log_text(log, log_start), drafting.take_note(),
+                                                      worker_info=self.info))
         except Exception:                               # noqa: BLE001 - a note must never stop a start
             pass
         self.ended = False                              # READY: alive from here (restart() set it True, #344)
