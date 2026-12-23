@@ -47,6 +47,9 @@ class ToolArgumentTypes(unittest.TestCase):
                 self.check_value("boolean", value, expected)
 
     def test_numbers(self):
+        for value in ("NaN", "Infinity", "-Infinity", "1e999", "-1e999"):
+            self.check_value("number", value, value)
+        self.check_value("number", "1234567890123456789", 1234567890123456789)
         for declared in ("integer", "number"):
             for value, expected in (("10", 10), ("10.0", 10.0), ('"10"', "10"), ("1e2", 100.0),
                                     ("+10", 10 if declared == "integer" else 10.0),
