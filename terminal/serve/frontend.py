@@ -15,6 +15,7 @@ and the formats change often; the engine boundary is token ids in, text deltas o
 """
 from __future__ import annotations
 
+import bisect
 import json
 import math
 import logging
@@ -1240,6 +1241,32 @@ def _close_verdict(after: str, final: bool) -> str:
 
 
 
+# An XML file can itself contain parameter elements. Track matching pairs
+# before using the damaged-call recovery rules on their closing tags.
+_ELEMENT_TAG = re.compile(r"<(?:/parameter>|parameter[\s>=](?![^<>]*/>))")
+_ELEMENT_NEXT = re.compile(r"</parameter>|(?!<[^<>]*>\s*<parameter=)</?\w")
+_ELEMENT_ROOT = re.compile(r"\s*<([\w.:-]+)(?=[\s>])")
+_ELEMENT_TAIL = re.compile(r"(?:</(?!function>|tool_call>|parameter>|invoke>)([\w.:-]+)>\s*)+")
+
+
+def _element_closes(text: str) -> set[int]:
+    """Positions of closers belonging to the file in a tool argument (#11220)."""
+    opens, found = [], set()
+    for m in _ELEMENT_TAG.finditer(text):
+        if m[0] != PARAM_END:
+            opens.append(m.start())
+        elif opens:
+            start = opens.pop()
+            # A bare mention in a sentence on a previous line is not a pair.
+            if text.find("\n", start, m.start()) < 0:
+                found.add(m.start())
+            else:
+                before = text[text.rfind("\n", 0, start) + 1:start].rstrip()
+                if not before or before.endswith(">"):
+                    found.add(m.start())
+    return found
+
+
 def param_end(text: str, final: bool = False, name: str | None = None, hold: bool = True,
               allow_reopen: bool = False, names=None, closer: str | None = None) -> int:
     """Where a parameter value in `text` ends: the first PARAM_END followed (after whitespace) by the next
@@ -1254,10 +1281,16 @@ def param_end(text: str, final: bool = False, name: str | None = None, hold: boo
         a = text.find(PARAM_END, start)
         b = text.find(closer, start) if closer else -1
         return a if b < 0 or 0 <= a < b else b
-    at = nxt(0)
+    at, held = nxt(0), -1
+    if at < 0:
+        return -1
+    opens = [m.start() for m in _QUOTED_OPEN.finditer(text)]
+    closes = [m.start() for m in re.finditer(FUNC_END, text)] if opens else []
+    elements = _element_closes(text) if "<parameter" in text else set()
+    first_nested = text.find(PARAM_START) if hold else -1
     while at >= 0:
-        if len(_QUOTED_OPEN.findall(text, 0, at)) <= text.count(FUNC_END, 0, at):
-            if hold and text.startswith(PARAM_END, at) and _nested_close(text, at):
+        if bisect.bisect_left(opens, at) <= bisect.bisect_left(closes, at):
+            if 0 <= first_nested < at and text.startswith(PARAM_END, at) and _nested_close(text, at):
                 # #5756: this `</parameter>` closes a `<parameter=X>` the value itself holds (a file that documents the format) on the same
                 # line, so it is value text.  The model often skips the value's own closer after such a pair: then the call's end (or the
                 # next declared parameter) follows the nested closer, and the value ends AFTER it (close_len is 0 there).
@@ -1280,6 +1313,20 @@ def param_end(text: str, final: bool = False, name: str | None = None, hold: boo
                 at = nxt(at + 1)
                 continue
             after = text[at + close_len(text, at, closer):].lstrip()
+            if names is not None and at in elements and (tail := _ELEMENT_TAIL.match(after)):
+                # This fork has no general missing-closer recovery. For a
+                # complete XML tail with a missing outer delimiter, keep
+                # the file through its final tag and the next call separate.
+                rest = after[tail.end():]
+                root = _ELEMENT_ROOT.match(text)
+                if rest.startswith((FUNC_END, CALL_END)) and root and root[1] == tail[1]:
+                    verdict = _close_verdict(rest, final)
+                    if verdict == "end":
+                        return len(text) - len(rest)
+                    if verdict == "hold":
+                        return -2
+                elif not final and (not rest or re.fullmatch(r"<(?:/[\w.:-]*)?", rest)):
+                    return -2
             if after.startswith(PARAM_START):
                 gt = after.find(">")
                 if gt < 0:
@@ -1292,19 +1339,26 @@ def param_end(text: str, final: bool = False, name: str | None = None, hold: boo
                     return at
                 if verdict == "hold":
                     return -2
-            elif after.startswith(FOLLOWERS) or _follower_form(after):    # #6032 R1: the damaged followers
-                return at
-            elif names and opener_at(after, names, final) not in (None, "pending"):
-                return at                       # #6032 R2: `<NAME>` / `</NAME>` of a declared parameter not set yet
-            elif names is not None and _stub_follows(after):
-                return at                       # #6032 R5 (recover): the model's empty stub, or a repeated closer
+            elif names and (opener := opener_at(after, names, final)) is not None:
+                return -2 if opener == "pending" else at
+            elif after.startswith(FOLLOWERS) or _follower_form(after) or (names is not None and _stub_follows(after)):
+                # Prefer a matching XML element over a damaged delimiter.
+                # Wait if a streamed tag could precede the next real parameter.
+                if at not in elements or not _ELEMENT_NEXT.match(after):
+                    return at
+                if not final and PARAM_START.startswith(after[re.match(r"<[^<>]*(?:>\s*)?", after).end():]):
+                    return -2
+                later = re.search(r"</parameter>|<parameter name=|<tool_call>", after)
+                if later and later[0] == CALL_START:
+                    return at
+                if held < 0 and not later:
+                    held = at
             elif not after or PARAM_START.startswith(after) or FUNC_END.startswith(after) or CALL_END.startswith(after) \
                     or any(t.startswith(after) for t in FOLLOWERS) or _follower_form(after) is None \
-                    or (names and opener_at(after, names, final) == "pending") \
                     or (names is not None and _stub_follows(after) is None):
                 return at if final else -2
         at = nxt(at + 1)
-    return -1
+    return -1 if held < 0 else held if final else -2
 
 
 def _nested_close(text: str, at: int) -> bool:
