@@ -1639,6 +1639,18 @@ def json_tool_call(body: str, schemas: dict) -> ToolCall | None:
 LENIENT_MAX = 1 << 20           # the longest value lenient_json will try (it is a python loop)
 
 
+def _argument_float(text: str):
+    value = float(text)
+    return value if math.isfinite(value) else text
+
+
+def _argument_json(text: str):
+    # #11144 also applies inside a tool parameter. Keep the spelling of
+    # each nonfinite leaf without converting its siblings or the whole
+    # document to text. Integers keep the standard exact decoder.
+    return json.loads(text, parse_float=_argument_float, parse_constant=str)
+
+
 class _Lenient:
     """A JSON reader for the slips a model makes inside an array or object argument (#4427): a trailing or doubled comma,
     single quotes and Python's True/False/None, a bare string between two members of an object (`"status": "pending",
@@ -1708,7 +1720,7 @@ class _Lenient:
         self.i = m.end()
         if m.group() in self._WORDS:
             return self._WORDS[m.group()]
-        return json.loads(m.group())            # a number, or ValueError
+        return _argument_json(m.group())        # a number, its nonfinite spelling, or ValueError
 
     def obj(self, depth: int):
         self.i += 1
@@ -1853,7 +1865,7 @@ def coerce_value(value: str, declared, notes: list | None = None):
     if declared is not None and not _declares(declared, "string") and (not s or s.lower() in ("null", "none")):
         return None if _declares(declared, "null") else _SKIP
     try:
-        v = json.loads(value)
+        v = _argument_json(value) if s.startswith(("[", "{")) else json.loads(value)
     except ValueError:
         if not _declares(declared, "string"):
             # Python-form numbers JSON refuses (+10, 010, .5) are the declared integer / number
@@ -1878,7 +1890,7 @@ def coerce_value(value: str, declared, notes: list | None = None):
         return value
     if isinstance(v, str) and (_declares(declared, "array") or _declares(declared, "object")) and v.lstrip().startswith(("[", "{")):
         try:
-            return json.loads(v)
+            return _argument_json(v)
         except ValueError:
             return coerce_value(v, declared, notes)
     return v

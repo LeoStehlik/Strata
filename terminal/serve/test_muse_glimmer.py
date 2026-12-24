@@ -66,6 +66,7 @@ class GlimmerProtocolTests(unittest.TestCase):
                 ({"type": "number"}, "NaN", "NaN"),
                 ({"type": "number"}, "-Infinity", "-Infinity"),
                 ({"type": "number"}, "1e999", "1e999"),
+                ({"type": "object"}, '{"items":[1,1e999,NaN]}', {"items": [1, "1e999", "NaN"]}),
                 ({"type": ["string", "boolean"]}, "true", True),
                 ({"anyOf": [{"type": "string"}, {"$ref": "#/other"}]}, "123", 123),
                 ({"type": "array"}, "[1]", [1]),

@@ -61,6 +61,17 @@ class ToolArgumentTypes(unittest.TestCase):
         self.check_value("number", ".5", 0.5)
         self.check_value("integer", ".5", ".5")
 
+    def test_nonfinite_leaves_in_structured_parameters(self):
+        # Exercise the normal, double-encoded and comma-recovery readers.
+        bad = '{"values":[NaN,Infinity,-Infinity,1e999,-1E+400,1.25,1234567890123456789]}'
+        good = {"values": ["NaN", "Infinity", "-Infinity", "1e999", "-1E+400", 1.25, 1234567890123456789]}
+        for value in (bad, json.dumps(bad)):
+            with self.subTest(value=value):
+                self.check_value("object", value, good)
+        self.check_value("array", "[1e999,2,]", ["1e999", 2])
+        self.check_value("array", '["NaN", 1.0, null, true]', ["NaN", 1.0, None, True])
+        self.check_value("string", bad, bad)
+
     def test_nullable_and_union_types(self):
         for declared in (["boolean", "null"], ["null", "boolean"]):
             for value, expected in (("None", None), ("NONE", None), ("null", None), ("False", False),
