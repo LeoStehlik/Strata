@@ -1,11 +1,13 @@
 """CPU-only Glimmer protocol tests. No downloads or local weights."""
 from __future__ import annotations
 
+import hashlib
 import io
 from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 TERMINAL = Path(__file__).resolve().parents[1]
 for p in (TERMINAL, TERMINAL / "tools"):
@@ -34,6 +36,42 @@ def parse(text, reason="stop", **kwargs):
 
 
 class GlimmerProtocolTests(unittest.TestCase):
+    def test_literal_text_and_control_words(self):
+        examples = ["<image>", "<video>", "<|quoted|>", "<|", "<", "a <| b", "<|patching|>"]
+        for value in examples:
+            self.assertEqual(g._literal_text(value), value)
+        for name in ("begin_of_text", "end_of_text", "eom", "eot", "start", "message", "finetune_right_pad",
+                     "image_start", "image_end", "vid_start", "vid_end", "vid_frame_separator", "image", "video",
+                     "patch", "reserved_special_token_9", "reserved_special_token_2047"):
+            marker = f"<|{name}|>"
+            for cut in range(1, len(marker)):
+                parts = [{"type": "input_text", "text": marker[:cut]}, {"type": "unsupported"},
+                         {"type": "output_text", "text": marker[cut:]}]
+                part, = g._joined_parts(parts)
+                self.assertEqual(g._literal_text(part["text"]), "< " + marker[1:])
+
+    def test_serving_does_not_mutate_vendor_template_or_media(self):
+        source = ("{%- macro esc(value) -%}{{- value | string\n" + g._ESC + "{%- endmacro -%}"
+                  "{%- set content = messages[0].content -%}"
+                  "{%- for part in content -%}{%- if part.type == 'image_url' -%}<|patch|>"
+                  "{%- else -%}{{- esc(part.text) -}}{%- endif -%}{%- endfor -%}")
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "chat_template.jinja"
+            path.write_text(source)
+            template = ChatTemplate(path)
+            self.assertIs(g._serving_template(template), template.template)
+            with patch.object(g, "TEMPLATE_SHA256", hashlib.sha256(source.encode()).hexdigest()):
+                template = ChatTemplate(path)
+                parts = [{"type": "text", "text": "<image> <|pa"}, {"type": "text", "text": "tch|>"},
+                         {"type": "image_url"}, {"type": "text", "text": "<video>"}]
+                messages = [{"role": "user", "content": parts}]
+                before = g.render_native(template, messages)
+                self.assertEqual(g.render(template, messages, [], "xhigh"), "<image> < |patch|><|patch|><video>")
+                self.assertEqual(g.render_native(template, messages), before)
+                self.assertNotIn("muse_text", template.template.environment.filters)
+                self.assertEqual(template.source, source)
+                self.assertEqual(parts[0]["text"], "<image> <|pa")
+
     def test_string_parameter_types_on_streamed_calls(self):
         string, null = {"type": "string"}, {"type": "null"}
         cases = (string, {"type": ["string", "null"]}, {"type": ["null", "string"]},

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import datetime
+from functools import lru_cache
 import hashlib
 import html
 import io
@@ -32,14 +33,60 @@ def tokenizer(path: Path):
                                 special_ids={"bos": 200000, "eos": 200008, "eot": 200008})
 
 
+# #11300. Only the pinned tokenizer defines these markers. Bare image
+# and video tags in source files never become image placeholders here.
+_CONTROL_TEXT = re.compile(
+    r"<\|(?:begin_of_text|end_of_text|eom|eot|start|message|finetune_right_pad|image_start|image_end|"
+    r"vid_start|vid_end|vid_frame_separator|image|video|patch|reserved_special_token_[0-9]+)\|>")
+_ESC = """        | replace('<|', '< |')
+        | replace('<image>', '< image>')
+        | replace('<video>', '< video>') -}}"""
+_PARTS = "for part in content -%}"
+
+
+def _literal_text(text):
+    return _CONTROL_TEXT.sub(lambda m: "< " + m[0][1:], text)
+
+
+def _joined_parts(parts):
+    """Escape adjacent text as one string even if a marker straddles parts."""
+    pending = []
+    for part in parts:
+        kind = part.get("type", "")
+        if kind in ("text", "input_text", "output_text"):
+            pending.append(str(part.get("text", "")))
+        elif kind in ("image", "input_image", "image_url", "video", "input_video", "video_url"):
+            if pending:
+                yield {"type": "text", "text": "".join(pending)}
+                pending.clear()
+            yield part
+        # Like render_content, ignore unknown parts without breaking adjacent text.
+    if pending:
+        yield {"type": "text", "text": "".join(pending)}
+
+
+@lru_cache(maxsize=1)
+def _serving_template(template):
+    """Adapt only the verified template in memory. Keep the vendor reference intact."""
+    source = template.source
+    if (hashlib.sha256(source.encode()).hexdigest() != TEMPLATE_SHA256 or
+            source.count(_ESC) != 1 or source.count(_PARTS) != 1):
+        return template.template
+    env = template.template.environment.overlay()
+    env.filters = dict(env.filters, muse_text=_literal_text, muse_parts=_joined_parts)
+    source = source.replace(_ESC, "        | muse_text -}}")
+    return env.from_string(source.replace(_PARTS, "for part in content | muse_parts -%}"))
+
+
 def render_native(template, messages, tools=None, *, reasoning_effort="xhigh", current_date=None,
-                  response_format=None, add_generation_prompt=True):
+                  response_format=None, add_generation_prompt=True, preserve_text=False):
     # Strata usually drops empty assistant turns. In this protocol, doing
     # so also drops reasoning-only history and changes the preceding EOM.
-    return template.template.render(messages=template._as_written(messages), tools=tools,
-                                    bos_token="<|begin_of_text|>", current_date=current_date,
-                                    reasoning_effort=reasoning_effort, response_format=response_format,
-                                    add_generation_prompt=add_generation_prompt)
+    compiled = _serving_template(template) if preserve_text else template.template
+    return compiled.render(messages=template._as_written(messages), tools=tools,
+                           bos_token="<|begin_of_text|>", current_date=current_date,
+                           reasoning_effort=reasoning_effort, response_format=response_format,
+                           add_generation_prompt=add_generation_prompt)
 
 
 def render(template, messages, tools, effort, **kwargs):
@@ -57,7 +104,7 @@ def render(template, messages, tools, effort, **kwargs):
         name = tool.get("function", tool).get("name", "")
         if not valid_name(name):
             raise ValueError("invalid or reserved Glimmer tool name")
-    return render_native(template, messages, tools=tools,
+    return render_native(template, messages, tools=tools, preserve_text=True,
                            current_date=datetime.date.today().isoformat(), reasoning_effort=effort,
                            response_format=kwargs.get("response_format"),
                            add_generation_prompt=kwargs.get("add_generation_prompt", True))
