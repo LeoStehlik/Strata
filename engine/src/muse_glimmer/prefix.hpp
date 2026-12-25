@@ -64,16 +64,7 @@ class PrefixCache {
         const auto &c = engine_.config();
         auto &[global, local, draft] = parts;
         global.count = n;
-        // The experimental worker may move the boundary between mixed and
-        // native precision on extension. Save enough history to re-evaluate
-        // the old tail without reading overwritten slots. The regular worker
-        // keeps the original window and byte accounting.
-#ifdef STRATA_MUSE_A4_LAB
-        constexpr std::uint32_t rewind = 384;
-        local.count = std::min(n, c.sliding_window + rewind);
-#else
         local.count = std::min(n, c.sliding_window);
-#endif
         local.first = n - local.count;
         global.view.kv_heads = local.view.kv_heads = c.num_kv_heads;
         for (std::uint32_t i = 0; i < c.num_layers; ++i) {
@@ -81,11 +72,7 @@ class PrefixCache {
             part.add(session.cache->layers.at(i));
         }
         if (const auto *d = engine_.draft_config()) {
-#ifdef STRATA_MUSE_A4_LAB
-            draft.count = std::min(n, d->sliding_window + rewind);
-#else
             draft.count = std::min(n, d->sliding_window);
-#endif
             draft.first = n - draft.count;
             draft.view.kv_heads = d->num_kv_heads;
             for (const auto &kv : session.cache->draft) draft.add(kv);

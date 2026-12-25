@@ -1,9 +1,5 @@
 #include "decode.hpp"
 #include "pictures.hpp"
-#ifdef STRATA_MUSE_A4_LAB
-#include "a4/calibration.hpp"
-#include "a4/state.hpp"
-#endif
 #include <chrono>
 #include <iomanip>
 #include <iostream>
@@ -15,9 +11,6 @@ static double elapsed(Clock::time_point start) {
 }
 
 struct Options {
-#ifdef STRATA_MUSE_A4_LAB
-    std::string a4 = "all";
-#endif
     std::string model, draft;
     std::uint32_t context = 131072, chunk = 2048;
     unsigned cache_mib = 4096, slots = 4, minimum = 256, floor_mib = 16384;
@@ -40,9 +33,6 @@ struct Options {
             else if (key == "--conversation-cache-slots") slots = number(value, 0u, 64u, key);
             else if (key == "--conversation-cache-min-tokens") minimum = number(value, 0u, 262144u, key);
             else if (key == "--min-free-mib") floor_mib = number(value, 0u, 131072u, key);
-#ifdef STRATA_MUSE_A4_LAB
-            else if (key == "--a4-profile") a4 = value;
-#endif
             else throw std::invalid_argument("unknown option: " + key);
         }
         if (model.empty() || serve == inspect)
@@ -51,12 +41,6 @@ struct Options {
 };
 
 static int start(const Options &o) {
-#ifdef STRATA_MUSE_A4_LAB
-    namespace mix = mg::rocm::split;
-    const auto mask = mix::profile(o.a4);
-    if (o.vision || o.chunk != 2048 || o.context < o.chunk)
-        throw std::invalid_argument("A4 lab requires text, --chunk 2048 and --ctx >= 2048");
-#endif
     std::string error;
     auto target = mg::ModelWeights::Open(o.model, &error);
     if (!target) throw std::runtime_error(error);
@@ -93,10 +77,6 @@ static int start(const Options &o) {
         throw std::runtime_error("this worker needs a gfx1151 GPU");
     const auto floor = o.floor_mib * MiB;
     const auto estimate = (22 * 1024 + (o.vision ? 2048 : 0)) * MiB + std::size_t(o.context) * 16384;
-#ifdef STRATA_MUSE_A4_LAB
-    if (mask && available_ram() < floor + estimate + 2048 * MiB)
-        throw std::runtime_error("insufficient free RAM for experimental residuals");
-#endif
     if (available_ram() < floor + estimate) throw std::runtime_error("insufficient free RAM for Glimmer and the reserve");
     auto gpu = mg::rocm::DeviceModel::Upload(*target, &error);
     if (!gpu) throw std::runtime_error(error);
@@ -107,24 +87,8 @@ static int start(const Options &o) {
         if (!assistant) throw std::runtime_error(error);
         draft.reset();
     }
-#ifdef STRATA_MUSE_A4_LAB
-    mix::State mixed(*gpu, mask);
-#endif
     mg::Engine engine(std::move(gpu), std::move(assistant), {o.context, o.chunk});
     auto session = engine.NewSession();
-#ifdef STRATA_MUSE_A4_LAB
-    const auto setup = Clock::now();
-    if (mask) {
-        if (!engine.Prefill(*session, mix::calibration, {}))
-            throw std::runtime_error("failed to calibrate split activations");
-        check_hip(hipDeviceSynchronize());
-        // Discard all calibration KV state before accepting requests.
-        session.reset();
-        session = engine.NewSession();
-    }
-    mixed.finish_calibration();
-    const double setup_ms = elapsed(setup);
-#endif
     PrefixCache cache(engine, o.cache_mib * MiB, o.slots, o.minimum, floor);
     if (available_ram() < floor) throw std::runtime_error("free RAM below reserve after Glimmer load");
     std::cout << std::fixed << std::setprecision(3)
@@ -133,10 +97,6 @@ static int start(const Options &o) {
               << " drafter=" << (engine.has_drafter() ? "dflash2" : "none")
               << " prompt_lookup=" << o.prompt_lookup
               << " images=" << bool(vision) << " weight_bytes=" << engine.WeightBytes()
-#ifdef STRATA_MUSE_A4_LAB
-              << " experimental_a4=" << o.a4 << " calibration_ms=" << setup_ms
-              << " correction_bytes=" << mixed.bytes
-#endif
               << " state_bytes=" << engine.SessionBytes() << " conversation_cache_mib=" << o.cache_mib
               << " conversation_cache_slots=" << o.slots << " gdsf=" << cache.gdsf() << '\n'
               << "READY " << o.context << " stop\n" << std::flush;
@@ -146,9 +106,6 @@ static int start(const Options &o) {
     std::string line;
     Ids live;
     Images live_images;
-#ifdef STRATA_MUSE_A4_LAB
-    std::size_t live_boundary = 0;
-#endif
     while (commands.next(line)) {
         if (line.empty() || line == "STOP") continue;
         if (line == "CLEAR") {
@@ -163,28 +120,12 @@ static int start(const Options &o) {
             const auto start = Clock::now();
             Pictures pictures(r);
             if (!r.images.empty() && !vision) throw std::invalid_argument("vision is disabled");
-#ifdef STRATA_MUSE_A4_LAB
-            const auto boundary = mask ? mix::boundary(r.ids.size()) : 0;
-#endif
             const bool extends = r.cache && !live.empty() && live.size() <= r.ids.size() &&
-#ifdef STRATA_MUSE_A4_LAB
-                                 // A long generated tail can displace earlier ring rows.
-                                 live_boundary == boundary &&
-#endif
                                  live_images == pictures.keys && std::equal(live.begin(), live.end(), r.ids.begin());
             std::size_t reused = 0;
             if (extends) reused = live.size();
             else if (r.cache) reused = cache.restore(*session, r.ids, pictures.keys);
             else { session->position = session->written = 0; session->logits.clear(); }
-#ifdef STRATA_MUSE_A4_LAB
-            // The native tail of a parked prompt can now be part of the mixed
-            // prefix. Re-evaluate only this tail, preserving all earlier KV.
-            if (mask && reused && !extends && mix::boundary(reused) != boundary) {
-                reused = mix::boundary(reused);
-                session->position = session->written = static_cast<std::uint32_t>(reused);
-                session->logits.clear();
-            }
-#endif
             live.clear();
             live_images.clear();
             if (reused) std::cout << "RESUME " << reused << '\n' << std::flush;
@@ -192,10 +133,6 @@ static int start(const Options &o) {
             while (session->position < r.ids.size()) {
                 const auto at = session->position;
                 auto count = std::min<std::size_t>(o.chunk, r.ids.size() - at);
-#ifdef STRATA_MUSE_A4_LAB
-                mixed.enabled = at < boundary;
-                if (mixed.enabled) count = std::min(count, boundary - at);
-#endif
                 if (commands.cancelled()) { cancelled = true; break; }
                 const auto inputs = pictures.inputs(vision.get(), at, at + count, commands);
                 if (!inputs) { cancelled = true; break; }
@@ -206,14 +143,8 @@ static int start(const Options &o) {
                 std::cout << "PP " << session->position << ' ' << r.ids.size() << ' ' << ms << ' '
                           << (session->position - reused) * 1e3 / std::max(ms, 0.001) << '\n' << std::flush;
             }
-#ifdef STRATA_MUSE_A4_LAB
-            mixed.enabled = false;
-#endif
             if (!cancelled) {
                 if (r.cache && r.checkpoint && reused != r.ids.size()) cache.save(*session, r.ids, pictures.keys);
-#ifdef STRATA_MUSE_A4_LAB
-                live_boundary = boundary;
-#endif
                 live = r.ids;
                 live_images = pictures.keys;
             }
@@ -245,9 +176,6 @@ static int start(const Options &o) {
 int main(int argc, char **argv) {
     try {
         if (argc == 2 && std::string_view(argv[1]) == "--help") {
-#ifdef STRATA_MUSE_A4_LAB
-            std::cout << "Experimental mixed precision. --a4-profile hybrid|all|ffn|gate|control (text only)\n";
-#endif
             std::cout << "strata-muse-glimmer --inspect|--serve --model DIR [--dflash-model DIR] [--vision] [--prompt-lookup]\n"
                          "  [--ctx 131072] [--chunk 2048] [--min-free-mib 16384]\n"
                          "  [--conversation-cache-mib 4096] [--conversation-cache-slots 4]\n"
@@ -256,9 +184,6 @@ int main(int argc, char **argv) {
             return 0;
         }
         if (argc == 2 && std::string_view(argv[1]) == "--version") {
-#ifdef STRATA_MUSE_A4_LAB
-            std::cout << "experimental-a4 ";
-#endif
             std::cout << "strata-muse-glimmer 1.5 HIP gfx1151 model sources " << STRATA_MUSE_REV << '\n';
             return 0;
         }
