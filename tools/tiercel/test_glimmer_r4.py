@@ -26,7 +26,7 @@ class CandidateTests(unittest.TestCase):
             manifest = self.manifest()
             (root / "BUILD.json").write_text(json.dumps(manifest))
             mixed, native = root / r4.WORKER, root / (r4.WORKER + "-native")
-            self.assertEqual(glimmer.worker_paths(root), (native, native, mixed))
+            self.assertEqual(glimmer.native_worker(root), native)
             with patch.object(r4, "sha", side_effect={mixed: r4.MIXED, native: r4.NATIVE}.__getitem__):
                 r4.check_package(root, manifest)
                 for key, value in (("model_source", "b" * 40), ("source", "bad"), ("binary_sha256", r4.OLD_MIXED),

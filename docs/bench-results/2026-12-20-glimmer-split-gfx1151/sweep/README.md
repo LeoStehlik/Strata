@@ -1,5 +1,7 @@
 # Which positions and layers need extra precision?
 
+**Historical experiment.** Use the [R3 checkout](https://github.com/LeoStehlik/skeptikal-strata/tree/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r3) to reproduce the mixed worker. R5.2 retired that build target.
+
 The first all-four-bit prototype changed 64 of 256 top predictions. The [split worker](../README.md#what-about-the-64-changed-predictions) cut that to 21. We tried two ways to reduce the remaining drift while keeping the speed. These tests use the split worker **before** the wave32 attention change. Each variant reruns the same input tokens against a native W4A8 control in the same process.
 
 The tables report agreement with the reference at the final 256 positions of each of eight inputs. A confident match means that the reference assigned more than 80% probability to its first choice and the candidate picked the same token. KL measures how much the complete probability distributions changed. Smaller is closer. These tests have no free-running generation and say little about the quality of an entire answer.

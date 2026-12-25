@@ -1,4 +1,4 @@
-"""Offline checks for Qwen4 R2.1 and Glimmer R5.1 packages."""
+"""Offline checks for Qwen4 R2.1 and Glimmer R5.1/R5.2 packages."""
 import importlib.util
 import io
 import json
@@ -60,7 +60,9 @@ class MaintenanceTests(unittest.TestCase):
                 check.package(self.root)
 
     def test_native_uses_the_measured_worker_at_the_standard_path(self):
-        b = dict(revision="r5.1-native", source=self.control, control_source=self.control, engine_source=check.G_SOURCE,
+        (self.root / "bin").mkdir()
+        (self.root / "bin/strata-muse-glimmer").touch()
+        b = dict(revision="r5.2", source=self.control, control_source=self.control, engine_source=check.G52_SOURCE,
                  binary_sha256=check.NATIVE, native_worker="bin/strata-muse-glimmer", gpu="gfx1151",
                  arch="muse_glimmer", default_precision="native", prompt_lookup_default=False,
                  prefill="gfx1151-r5-native", stage_global_kv=True, packed_split=False)
@@ -69,10 +71,26 @@ class MaintenanceTests(unittest.TestCase):
             self.assertEqual(check.package(self.root, self.control)["workers"], 1)
             digest.assert_called_once_with(self.root / "bin/strata-muse-glimmer")
             for override in (dict(default_precision="mixed"), dict(prefill="gfx1151-r5-mixed"),
-                             dict(binary_sha256=check.GLIMMER), dict(revision="r5.1"), dict(packed_split=True)):
+                             dict(binary_sha256=check.GLIMMER), dict(revision="r5.1"), dict(packed_split=True),
+                             dict(engine_source=check.G_SOURCE)):
                 self.build.write_text(json.dumps(dict(b, **override)))
                 with self.subTest(override), self.assertRaises(ValueError):
                     check.package(self.root)
+
+        self.build.write_text(json.dumps(b))
+        (self.root / "bin/strata-muse-glimmer-native").touch()
+        with self.assertRaisesRegex(ValueError, "exactly one"):
+            check.package(self.root)
+
+    def test_native_maintenance_runs_only_glimmer_server_checks(self):
+        with patch("sys.argv", ["maintenance_check.py", "--package"]), \
+                patch.object(check, "package", return_value={"revision": "r5.2"}), \
+                patch.object(check, "service_checks", return_value={}), \
+                patch.object(check, "xml_cases", side_effect=AssertionError("Qwen check on Glimmer")), \
+                patch.object(check, "glimmer_cases", return_value={"passed": True}), \
+                patch("sys.stdout", new_callable=io.StringIO) as out:
+            check.main()
+        self.assertTrue(json.loads(out.getvalue())["glimmer"]["passed"])
 
     def test_glimmer_requires_both_workers_and_the_same_control(self):
         b = dict(revision="r5.1", source=self.control, control_source=self.control, engine_source=check.G_SOURCE,

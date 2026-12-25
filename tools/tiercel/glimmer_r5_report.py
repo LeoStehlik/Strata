@@ -37,8 +37,8 @@ def check_package(package, build):
                     checkpoints="tools/tiercel/glimmer_weights.json")
     if build.get("prefill") == "gfx1151-r5-native":
         expected.update(default_precision="native", native_worker=WORKER, packed_split=False)
-        require(not {"mixed_worker", "mixed_chunk", "mixed_text_only", "experimental_a4", "native_binary_sha256"}
-                .intersection(build), "unexpected dual-worker metadata")
+        legacy = {"mixed_worker", "mixed_chunk", "mixed_text_only", "experimental_a4", "native_binary_sha256"}
+        require(legacy.isdisjoint(build), "unexpected dual-worker metadata")
         require(set((package / "bin").glob("strata-muse-glimmer*")) == {package / WORKER},
                 "expected only the native worker")
         workers = [(WORKER, "binary_sha256", NATIVE)]

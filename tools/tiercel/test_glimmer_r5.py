@@ -41,7 +41,7 @@ class R5Tests(unittest.TestCase):
             cfg = manifest()
             for build in ("gfx1151-r3-mixed", "gfx1151-r4-mixed", "gfx1151-r5-mixed", "custom-mixed"):
                 (root / "BUILD.json").write_text(json.dumps(dict(cfg, prefill=build)))
-                self.assertEqual(glimmer.worker_paths(root), (native, native, mixed))
+                self.assertEqual(glimmer.native_worker(root), native)
             with patch.object(report, "sha", side_effect={mixed: report.MIXED, native: report.NATIVE}.__getitem__):
                 report.check_package(root, cfg)
                 for key, value in (("stage_global_kv", False), ("packed_split", 1), ("source", "bad"),
@@ -69,7 +69,7 @@ class R5Tests(unittest.TestCase):
             worker = root / report.WORKER
             worker.parent.mkdir()
             worker.touch()
-            self.assertEqual(glimmer.worker_paths(root)[:2], (worker, worker))
+            self.assertEqual(glimmer.native_worker(root), worker)
             with patch.object(report, "sha", return_value=report.NATIVE):
                 report.check_package(root, cfg)
                 for override in (dict(default_precision="mixed"), dict(native_worker=report.WORKER + "-native"),

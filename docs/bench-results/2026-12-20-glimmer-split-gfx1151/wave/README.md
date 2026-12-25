@@ -1,5 +1,7 @@
 # Faster Glimmer prefill on Strix Halo with wave32 attention
 
+**Historical experiment.** Use the [R3 checkout](https://github.com/LeoStehlik/skeptikal-strata/tree/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r3) to reproduce the mixed worker. R5.2 retired that build target.
+
 20 December 2026 · Skeptikal Strata · local experiment on a single AMD gfx1151
 
 **Reading 65,536 tokens of Strata source took 77.60 seconds on the new worker, down from 108.88 on R2.** That saves 31.27 seconds of GPU prompt work. Two reads per build. Every input token was fresh.

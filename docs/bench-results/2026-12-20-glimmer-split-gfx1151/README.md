@@ -1,5 +1,7 @@
 # A thousand uncached prompt tokens a second on Glimmer
 
+**Historical experiment.** Use the [R3 checkout](https://github.com/LeoStehlik/skeptikal-strata/tree/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r3) to reproduce the mixed worker. R5.2 retired that build target.
+
 20 December 2026 · Skeptikal Strata on AMD Strix Halo · research behind the R3 preview
 
 **The [latest experiment with wave32 attention](wave/README.md) read 8,192 fresh source tokens at 1,013 tok/s in a warmed process.** The first request after loading reached 974 tok/s. Two 65,536-token reads averaged 77.6 seconds against 108.9 seconds for R2. That report includes the GPU timings and tool calls.
@@ -32,7 +34,7 @@ The [model](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-INT4) alread
 
 We took the idea of inspecting the compiler output and scheduling transfers around tensor work from [Alex Fateev's CUDA experiments](https://github.com/alesha-pro/Strata/blob/3ab42c3f42caae9b621348fddaffc254471c1150/engine/src/glimmer15/glimmer/kernels/linear_prefill.cuh). The HIP implementation extends [Francesco Moca's Glimmer kernels for Gufo](https://github.com/franzmoca/muse-glimmer-gufo-extension/tree/ba4ba6727473771e0e7956dd0dfa69ec6d1c5caf). It uses the 32-lane matrix instructions available on gfx1151.
 
-1. Calibrate once using [512 fixed public tokens](../../../engine/src/muse_glimmer/a4/calibration.hpp). In each group of 256 channels, rank the energy outside a signed four-bit range. Save 32 channel indices and a compact copy of the corresponding weight codes. No user prompt trains this table.
+1. Calibrate once using [512 fixed public tokens](scores/calibration-ids.json). In each group of 256 channels, rank the energy outside a signed four-bit range. Save 32 channel indices and a compact copy of the corresponding weight codes. No user prompt trains this table.
 2. During prefill, choose a sign and a per-group quantization step by testing reconstruction error. Give every channel a signed low nibble. The selected 32 also get a signed high nibble. The hardware first multiplies the small correction, shifts its integer sum left by four, then adds the low products. The original weights, group scales and offsets stay in place.
 3. Stage 64 inputs at once. Three register slots and shared memory overlap the next transfers with the current matrix operations. The integer products in a group can be accumulated in a different order before applying the floating-point scales. The [earlier](scores/previous-layout.jsonl) and [current](scores/source.jsonl) schedules produced identical score hashes across 3,584 positions and 202,048 vocabulary entries each. That is 724,140,032 score values from two **split** schedules.
 4. Keep the final layer, the last 256–383 prompt tokens, the assistant, output projection and token generation on their normal arithmetic. Use native activations throughout below 512 tokens. Deep layers and generated answers can still differ because they consume the earlier mixed state.
@@ -56,7 +58,7 @@ On native generation, the two runs produced 65,374 and 59,765 tokens, respective
 | 14 code and documentation excerpts | 3,359 / 3,584 | 2,161 / 2,162 | 0.03126 | +0.485% |
 | 32 WikiText-2 raw test excerpts | 7,560 / 8,192 | 3,479 / 3,483 | 0.03761 | +0.776% |
 
-The [comparison program](../../../engine/src/muse_glimmer/a4/compare.cpp) reads the same tokens twice with the same loaded weights. It resets the KV state between paths and compares each complete vocabulary distribution to native W4A8. The 256 scored positions are in the protected end of the prompt. Any change there reflects the earlier prefix or a change in the split. For perplexity we score the 255 known next tokens per excerpt and exponentiate the difference of the mean negative log likelihoods. This is a sampled suffix test. It excludes unprotected positions and does not give whole-corpus perplexity. The comparison program uses the native path in the same process, while the timed A/B used separate binaries.
+The [comparison program](https://github.com/LeoStehlik/skeptikal-strata/blob/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r3/engine/src/muse_glimmer/a4/compare.cpp) reads the same tokens twice with the same loaded weights. It resets the KV state between paths and compares each complete vocabulary distribution to native W4A8. The 256 scored positions are in the protected end of the prompt. Any change there reflects the earlier prefix or a change in the split. For perplexity we score the 255 known next tokens per excerpt and exponentiate the difference of the mean negative log likelihoods. This is a sampled suffix test. It excludes unprotected positions and does not give whole-corpus perplexity. The comparison program uses the native path in the same process, while the timed A/B used separate binaries.
 
 ### What about the 64 changed predictions?
 

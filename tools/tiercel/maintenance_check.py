@@ -21,6 +21,7 @@ GLIMMER = "3f6789f7f641da516bd29ceb923b461996c5282ba0f403aa087c6a30a68d1c01"
 NATIVE = "6bd448028c0390f40f7aa8a0514758ad1d42964c5b5d02669cad0ae947aa3791"
 Q_SOURCE = "027fa4393a3d00d089a2e84ecd2ea1702274fc77"
 G_SOURCE = "8be7a73e85d556ea2e3582a8a8f5421fbbf48f2a"
+G52_SOURCE = "3dd34d9d1d9389c81460211bc4edb6700811d42b"
 
 
 def check(ok, detail):
@@ -49,13 +50,15 @@ def package(root, expected_source=None):
         workers = [("strata", "binary_sha256", QWEN)]
         reference = json.loads((root / "tools/tiercel/release/qwen4-q8-bf16.json").read_text(encoding="utf-8"))
         check(b == dict(reference, revision=revision, control_source=source), "changed Qwen4 R2 profile")
-    elif revision == "r5.1-native":
+    elif revision == "r5.2":
         check(b["arch"] == "muse_glimmer" and b["gpu"] == "gfx1151" and b["source"] == source
-              and b["engine_source"] == G_SOURCE and b["prefill"] == "gfx1151-r5-native"
+              and b["engine_source"] == G52_SOURCE and b["prefill"] == "gfx1151-r5-native"
               and b["native_worker"] == "bin/strata-muse-glimmer" and b["default_precision"] == "native"
               and b["stage_global_kv"] is True and b["packed_split"] is False
               and b["prompt_lookup_default"] is False and "mixed_worker" not in b,
               "wrong native Glimmer build")
+        check(set((root / "bin").glob("strata-muse-glimmer*")) == {root / b["native_worker"]},
+              "R5.2 requires exactly one native worker")
         workers = [("strata-muse-glimmer", "binary_sha256", NATIVE)]
     elif revision == "r5.1":
         check(b["arch"] == "muse_glimmer" and b["gpu"] == "gfx1151" and b["source"] == source
@@ -65,7 +68,7 @@ def package(root, expected_source=None):
         workers = [("strata-muse-glimmer", "binary_sha256", GLIMMER),
                    ("strata-muse-glimmer-native", "native_binary_sha256", NATIVE)]
     else:
-        raise ValueError("expected Qwen4 R2.1 or Glimmer R5.1")
+        raise ValueError("expected Qwen4 R2.1 or Glimmer R5.1/R5.2")
     for exe, field, sha in workers:
         check(b[field] == sha == digest(root / "bin" / exe), f"unexpected worker {exe}")
     check((root / "terminal/serve/fifo_lock.py").is_file(), "missing queue implementation")
@@ -233,7 +236,7 @@ def main():
         result.update(package(ROOT, args.expected_source))
     if not args.identity_only:
         sys.path.insert(0, str(CONTROL))
-        if result.get("revision") != "r5.1":
+        if result.get("revision") not in ("r5.1", "r5.2"):
             result["qwen4"] = xml_cases()
         if result.get("revision") != "r2.1":
             result["glimmer"] = glimmer_cases()

@@ -1,5 +1,7 @@
 # Muse Glimmer 1.5 R5 on Strix Halo
 
+**Historical experiment.** Use the [R5.1 checkout](https://github.com/LeoStehlik/skeptikal-strata/tree/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r5.1) to reproduce the mixed worker. R5.2 retired that build target.
+
 **On the same 96,682-token input, the mixed worker saved 2.41 seconds on the cold read.** The R4 mean was 122.07 seconds. R5 took 119.67 seconds. Both generated at 29.97 tokens per second on that request. The practical gain is a shorter wait for a long new prompt.
 
 This is a local Linux candidate for the Radeon 8060S (gfx1151), based on Skeptikal Strata v0.2.34 and [Gufo 0.1.1](https://github.com/franzmoca/muse-glimmer-gufo-extension/tree/e88cc56961804482520df82a85ec7bebe83a6dea). [Build instructions](../../MUSE_GLIMMER.md#build-from-source) · [R4 baseline](../2026-12-21-glimmer-r4-gfx1151/README.md) · [Measurements](raw) · [Offline verifier](../../../tools/tiercel/glimmer_r5_report.py)
@@ -10,7 +12,7 @@ If a long prompt has 2,048 new rows, each attention workgroup needs many of the 
 
 The [staging patch](../../../engine/src/muse_glimmer/gfx1151-stage.patch) requires the global packed layout, two KV heads, 1,024 to 2,048 new rows, a contiguous logical prefix in the ring and enough aligned space for both arrays. A missing or short buffer, a window or ring wrap, a smaller batch or an out-of-range position leaves the prior path in use. The original FP32 add, multiply, saturation, half conversion and attention summation order are preserved. The 39 sliding-window layers keep their usual half-precision cache.
 
-The [mixed encoder](../../../engine/src/muse_glimmer/a4/split.hip.hpp) uses a pair of 16-bit integers per lane to find the positive and negative extrema in a single reduction. Its inputs are signed bytes, so their magnitude divided by 130 cannot raise the original minimum step above one. The final division and rounding still happen in the original order. Both nibbles come from the same rounded integer. Protected channels fetch their high nibble with one wave shuffle. The matrix multiplication itself is unchanged.
+The [mixed encoder](https://github.com/LeoStehlik/skeptikal-strata/blob/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r5.1/engine/src/muse_glimmer/a4/split.hip.hpp) uses a pair of 16-bit integers per lane to find the positive and negative extrema in a single reduction. Its inputs are signed bytes, so their magnitude divided by 130 cannot raise the original minimum step above one. The final division and rounding still happen in the original order. Both nibbles come from the same rounded integer. Protected channels fetch their high nibble with one wave shuffle. The matrix multiplication itself is unchanged.
 
 This is why the integer precision label needs a qualifier. The mixed worker uses real AMD INT4 matrix instructions on eligible projection tiles, with 32 of 256 activation channels given an extra nibble. The native worker uses eight-bit activations with the same four-bit weights. Both use the native path for the prompt tail and generation. Global attention unpacks four-bit storage into FP16 values for multiplication with FP32 accumulation.
 
@@ -55,7 +57,7 @@ The [trace reader](../../../tools/tiercel/glimmer_trace.py) checks for one calib
 
 ## How we checked the maths
 
-The [attention test](../../../engine/src/muse_glimmer/wave_test.cpp) builds an extra copy of the exact R4 HIP code captured immediately before the staging patch. The existing pre-Wave32 comparison runs separately. The [encoder test](../../../engine/src/muse_glimmer/a4/split_test.hip.cpp) compiles both implementations and decodes the resulting packed values independently on the CPU. Short inputs check every group. The larger cases check every output word against R4 and independently decode a sample.
+The [attention test](../../../engine/src/muse_glimmer/wave_test.cpp) builds an extra copy of the exact R4 HIP code captured immediately before the staging patch. The existing pre-Wave32 comparison runs separately. The [encoder test](https://github.com/LeoStehlik/skeptikal-strata/blob/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r5.1/engine/src/muse_glimmer/a4/split_test.hip.cpp) compiles both implementations and decodes the resulting packed values independently on the CPU. Short inputs check every group. The larger cases check every output word against R4 and independently decode a sample.
 
 | Check | Result |
 | --- | --- |

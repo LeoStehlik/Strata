@@ -43,10 +43,10 @@ class ReleaseTests(unittest.TestCase):
 
     def test_declared_worker_choice(self):
         normal = self.root / "build-glimmer" / glimmer.WORKER
-        self.assertEqual(glimmer.worker_paths(self.root), (normal, normal, normal.with_name(normal.name + "-a4-lab")))
+        self.assertEqual(glimmer.native_worker(self.root), normal)
         (self.root / "BUILD.json").write_text(json.dumps(self.control))
         fast, native = self.root / r3.WORKER, self.root / (r3.WORKER + "-native")
-        self.assertEqual(glimmer.worker_paths(self.root), (native, native, fast))
+        self.assertEqual(glimmer.native_worker(self.root), native)
         fast.parent.mkdir()
         (self.root / "config.json").touch()
         for exe in (fast, native):
@@ -58,17 +58,16 @@ class ReleaseTests(unittest.TestCase):
                 glimmer.main(["--plan", "--model", str(self.root), *options])
             return json.loads(out.getvalue())
 
-        default, regular, lab = glimmer.worker_paths(self.root)
-        with patch.multiple(glimmer, DEFAULT_EXE=default, NATIVE_EXE=regular, MIXED_EXE=lab):
+        with patch.object(glimmer, "DEFAULT_EXE", glimmer.native_worker(self.root)):
             self.assertEqual(plan()["exe"], str(native))
             self.assertEqual(plan(), plan("--precision", "native"))
-            self.assertEqual(plan("--precision", "mixed")["exe"], str(fast))
             profile = plan("--vision", "--chunk", "256", "--context", "1024")
             self.assertEqual(profile["exe"], str(native))
             self.assertIn("--vision", profile["args"])
-            for args in (["--vision"], ["--context", "1024"], ["--chunk", "256"], ["--exe", str(native)]):
+            for args in (["--precision", "mixed"], ["--exe", str(fast)],
+                         ["--precision", "native", "--exe", str(native)]):
                 with self.subTest(args=args), self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
-                    plan("--precision", "mixed", *args)
+                    plan(*args)
             native.unlink()
             with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()) as err:
                 plan()

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 import shutil
 import struct
 import sys
@@ -61,9 +60,8 @@ class SplitResults(unittest.TestCase):
             report.verify(self.root)
 
     def test_calibration(self):
-        path = report.ROOT / "engine/src/muse_glimmer/a4/calibration.hpp"
-        code = path.read_text().split("calibration = {", 1)[1].split("}", 1)[0]
-        ids = list(map(int, re.findall(r"\d+", code)))
+        ids = report.read(self.root / "scores/calibration-ids.json")
+        self.assertEqual(len(ids), 512)
         expected = report.read(self.root / "scores/inputs.json")[0]
         self.assertEqual(expected["name"], "calibration")
         self.assertEqual(hashlib.sha256(struct.pack("<512I", *ids)).hexdigest(), expected["sha256"])

@@ -9,10 +9,10 @@ out=$(realpath -m "${2:-dist}")
 rev=$(git rev-parse HEAD)
 short=$(git rev-parse --short=12 HEAD)
 name="skeptikal-techie-strata-glimmer-1.5-gfx1151-$short"
-# The original R5.1 asset is immutable. Checked native builds keep the commit in their name.
+# Reserve the R5.2 filename for the verified native worker.
 checked=false
 case "${3:-}" in
-    --release) checked=true; name="$name-native" ;;
+    --release) checked=true; name="skeptikal-strata-v0.2.34-gfx1151-glimmer-1.5-int4-r5.2" ;;
     "") ;;
     *) echo "Use package-glimmer.sh [build-dir] [out-dir] [--release]" >&2; exit 2 ;;
 esac
@@ -36,9 +36,9 @@ if enabled GFX1151_PREFILL && enabled GFX1151_WAVE && enabled GFX1151_TAIL && en
     prefill=gfx1151-r5-native
 fi
 if $checked; then
-    git diff --exit-code 8be7a73e85d556ea2e3582a8a8f5421fbbf48f2a "$rev" -- engine
+    git diff --exit-code 3dd34d9d1d9389c81460211bc4edb6700811d42b "$rev" -- engine
     if [[ $prefill != gfx1151-r5-native ]] || enabled A4_LAB || enabled GFX1151_SPLIT; then
-        echo "Use the native R5 build in docs/MUSE_GLIMMER.md with A4_LAB and SPLIT disabled." >&2
+        echo "Use the native R5.2 build in docs/MUSE_GLIMMER.md and a clean CMake directory." >&2
         exit 1
     fi
 fi
@@ -103,8 +103,8 @@ build = {"source": sys.argv[1], "binary_sha256": hashlib.sha256(exe.read_bytes()
 if build["prefill"] == "gfx1151-r5-native":
     build.update(stage_global_kv=True, packed_split=False)
 if sys.argv[4] == "true":
-    build.update(revision="r5.1-native", control_source=build["source"],
-                 engine_source="8be7a73e85d556ea2e3582a8a8f5421fbbf48f2a")
+    build.update(revision="r5.2", control_source=build["source"],
+                 engine_source="3dd34d9d1d9389c81460211bc4edb6700811d42b")
 pathlib.Path("BUILD.json").write_text(json.dumps(build, indent=2) + "\n")
 PY
     if $checked; then

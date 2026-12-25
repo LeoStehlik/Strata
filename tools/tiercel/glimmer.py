@@ -14,27 +14,29 @@ MODEL_ID = "muse-glimmer-1.5-30b-int4"
 WORKER = "strata-muse-glimmer"
 
 
-def worker_paths(root):
-    """Prefer native even in legacy archives where the unsuffixed executable is mixed."""
+def native_worker(root):
+    """The unsuffixed executable in R3 through R5.1 used mixed activations."""
     manifest = root / "BUILD.json"
     main = root / "bin" / WORKER
     legacy = main.with_name(WORKER + "-native")
     if manifest.is_file():
         build = json.loads(manifest.read_text(encoding="utf-8"))
-        if build.get("prefill") in ("gfx1151-r3-mixed", "gfx1151-r4-mixed", "gfx1151-r5-mixed", "custom-mixed"):
-            return legacy, legacy, main
-    elif legacy.is_file():
-        return legacy, legacy, main
-    elif not main.is_file():
-        main = root / "build-glimmer" / WORKER
-    return main, main, main.with_name(WORKER + "-a4-lab")
+        if build.get("prefill", "").endswith("-mixed") or "mixed_worker" in build:
+            return legacy
+        return main
+    if legacy.is_file():
+        return legacy
+    return main if main.is_file() else root / "build-glimmer" / WORKER
 
 
-DEFAULT_EXE, NATIVE_EXE, MIXED_EXE = worker_paths(ROOT)
+DEFAULT_EXE = native_worker(ROOT)
 
 
 def mixed_worker(exe):
-    return exe.resolve() == MIXED_EXE.resolve() or exe.name == WORKER + "-a4-lab"
+    """Recognise legacy paths for migration errors and historical diagnostics."""
+    return (exe.name == WORKER + "-a4-lab" or
+            (exe.name == WORKER and exe.parent.name == "bin" and
+             native_worker(exe.parent.parent).name == WORKER + "-native"))
 
 
 def profile(args):
@@ -44,12 +46,11 @@ def profile(args):
         if not lo <= getattr(args, name) <= hi:
             raise ValueError(f"--{name.replace('_', '-')} must be in {lo}..{hi}")
     model = args.model.resolve()
-    exe = (args.exe or {"native": NATIVE_EXE, "mixed": MIXED_EXE, None: DEFAULT_EXE}[args.precision]).resolve()
+    exe = (args.exe or DEFAULT_EXE).resolve()
     if not exe.is_file() or not os.access(exe, os.X_OK):
         raise ValueError(f"missing executable {exe}")
-    if mixed_worker(exe) and (args.vision or args.chunk != 2048 or args.context < 2048):
-        raise ValueError("Mixed prefill requires text, --chunk 2048 and --context >= 2048. "
-                         "For images or other chunk sizes select --precision native.")
+    if mixed_worker(exe):
+        raise ValueError("Mixed prefill was retired in R5.2. Use the native worker or reproduce mixed runs with R5.1.")
     if not (model / "config.json").is_file():
         raise ValueError(f"missing model config in {model}")
     worker = ["--model", str(model), "--ctx", str(args.context), "--chunk", str(args.chunk),
@@ -79,8 +80,8 @@ def main(argv=None):
                      help="propose exact text continuations before DFlash-2 and verify every token")
     worker = cli.add_mutually_exclusive_group()
     worker.add_argument("--exe", type=Path, help="path to a custom worker")
-    worker.add_argument("--precision", choices=("native", "mixed"),
-                        help="prompt activations (native by default, mixed requires a separate laboratory worker)")
+    worker.add_argument("--precision", choices=("native",), default="native",
+                        help="eight-bit prompt activations with INT4 weights")
     cli.add_argument("--context", type=int, default=131072)
     cli.add_argument("--chunk", type=int, default=2048)
     cli.add_argument("--cache-mib", type=int, default=4096)
