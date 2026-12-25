@@ -150,5 +150,169 @@ class ChunkedBody(unittest.TestCase):
         self.assertIn(status, (200, 409), got)
 
 
+def decode_chunked(raw: bytes) -> tuple[bytes, bool]:
+    """Decode RFC 9112 chunked body -> (decoded_bytes, saw_terminating_zero_chunk)."""
+    out = bytearray()
+    i = 0
+    while i < len(raw):
+        nl = raw.find(CRLF, i)
+        if nl < 0:
+            return bytes(out), False
+        size = int(raw[i:nl].split(b";", 1)[0].strip(), 16)
+        i = nl + 2
+        if size == 0:
+            return bytes(out), raw[i:] == CRLF
+        if raw[i + size:i + size + 2] != CRLF:
+            return bytes(out), False
+        out.extend(raw[i:i + size])
+        i += size + 2
+    return bytes(out), False
+
+
+class ChunkedWriterTests(unittest.TestCase):
+    def test_finish_is_idempotent_and_counts_bytes(self):
+        import io
+        raw = io.BytesIO()
+        out = server._ChunkedWriter(raw)
+        self.assertEqual(out.write(b""), 0)
+        self.assertEqual(out.write("č".encode("utf-8")), 2)
+        out.finish()
+        out.finish()
+        self.assertEqual(out.write(b"more"), 0)
+        self.assertEqual(raw.getvalue(), b"2\r\n\xc4\x8d\r\n0\r\n\r\n")
+
+    def test_no_second_attempt_or_success_marker_after_io_failure(self):
+        from unittest.mock import Mock
+        for phase in ("write", "flush"):
+            with self.subTest(phase):
+                raw = Mock()
+                getattr(raw, phase).side_effect = OSError("disconnected")
+                out = server._ChunkedWriter(raw)
+                with self.assertRaises(OSError):
+                    out.write(b"abc")
+                    out.flush()
+                calls = list(raw.mock_calls)
+                out.finish()
+                out.finish()
+                out.flush()
+                self.assertEqual(out.write(b"extra"), 0)
+                self.assertEqual(raw.mock_calls, calls)
+
+
+class ChunkedSSEResponses(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        tok = ByteTokenizer()
+        cls.engine = MockEngine(tok, "hello there", max_context=4096)
+        cls.svc = Service(cls.engine, tok, ChatTemplate(ROOT / "serve/chat_template.jinja"))
+        cls.httpd = serve(cls.svc, port=0)
+        cls.port = cls.httpd.server_address[1]
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.httpd.shutdown()
+        cls.httpd.server_close()
+
+    def raw_request(self, method: bytes, path: bytes, body: bytes | None = None,
+                    version=b"HTTP/1.1") -> tuple[bytes, dict[str, str], bytes]:
+        hdrs = [method + b" " + path + b" " + version, b"Host: 127.0.0.1"]
+        if body is not None:
+            hdrs.append(b"Content-Type: application/json")
+            hdrs.append(b"Content-Length: %d" % len(body))
+        req = CRLF.join(hdrs) + CRLF + CRLF + (body or b"")
+        with socket.create_connection(("127.0.0.1", self.port), timeout=10) as s:
+            s.settimeout(10)
+            s.sendall(req)
+            data = bytearray()
+            while True:
+                piece = s.recv(65536)
+                if not piece:
+                    break
+                data.extend(piece)
+        head, _, payload = bytes(data).partition(CRLF + CRLF)
+        lines = head.split(CRLF)
+        status_line = lines[0]
+        parsed = {}
+        for ln in lines[1:]:
+            k, _, v = ln.decode("latin-1").partition(":")
+            parsed[k.strip().lower()] = v.strip()
+        return status_line, parsed, payload
+
+    def test_http10_stream_remains_close_delimited(self):
+        body = json.dumps({"messages": [{"role": "user", "content": "hi"}], "max_tokens": 20, "stream": True}).encode()
+        line, headers, raw = self.raw_request(b"POST", b"/v1/chat/completions", body, version=b"HTTP/1.0")
+        self.assertTrue(line.startswith(b"HTTP/1.0 200"), line)
+        self.assertNotIn("transfer-encoding", headers)
+        self.assertEqual(headers["content-type"], "text/event-stream; charset=utf-8")
+        self.assertTrue(raw.startswith(b"data: "), raw[:40])
+        self.assertTrue(raw.endswith(b"data: [DONE]\n\n"), raw[-40:])
+
+    def test_chat_completions_sse_uses_http11_chunked_and_terminates(self):
+        body = json.dumps({"messages": [{"role": "user", "content": "hi"}], "max_tokens": 20, "stream": True}).encode()
+        status_line, hdrs, raw = self.raw_request(b"POST", b"/v1/chat/completions", body)
+        self.assertTrue(status_line.startswith(b"HTTP/1.1 200"), status_line)
+        self.assertEqual(hdrs.get("transfer-encoding", "").lower(), "chunked")
+        self.assertEqual(hdrs.get("connection", "").lower(), "close")
+        self.assertEqual(hdrs["content-type"], "text/event-stream; charset=utf-8")
+        self.assertNotIn("content-length", hdrs)
+        decoded, terminated = decode_chunked(raw)
+        self.assertTrue(terminated, raw[-40:])
+        self.assertTrue(decoded.endswith(b"data: [DONE]\n\n"), decoded[-80:])
+
+    def test_non_streaming_and_non_sse_routes_remain_http10_unchanged(self):
+        body = json.dumps({"messages": [{"role": "user", "content": "hi"}], "max_tokens": 20}).encode()
+        status_line, hdrs, raw = self.raw_request(b"POST", b"/v1/chat/completions", body)
+        self.assertTrue(status_line.startswith(b"HTTP/1.0 200"), status_line)
+        self.assertEqual(hdrs["content-type"], "application/json; charset=utf-8")
+        self.assertEqual(int(hdrs["content-length"]), len(raw))
+        self.assertIn("choices", json.loads(raw))
+
+        opt_line, _, _ = self.raw_request(b"OPTIONS", b"/v1/chat/completions")
+        self.assertTrue(opt_line.startswith(b"HTTP/1.0 204"), opt_line)
+
+        nf_line, _, _ = self.raw_request(b"GET", b"/does-not-exist-8121")
+        self.assertTrue(nf_line.startswith(b"HTTP/1.0 404"), nf_line)
+
+        bad_line, _, _ = self.raw_request(b"POST", b"/v1/chat/completions", b"{bad json")
+        self.assertTrue(bad_line.startswith(b"HTTP/1.0 400"), bad_line)
+
+    def test_messages_and_responses_sse_emit_chunked_terminator_on_success_and_error(self):
+        msg_body = json.dumps({"model": "strata", "max_tokens": 20, "stream": True,
+                               "messages": [{"role": "user", "content": "hi"}]}).encode()
+        m_line, m_hdrs, m_raw = self.raw_request(b"POST", b"/v1/messages", msg_body)
+        self.assertTrue(m_line.startswith(b"HTTP/1.1 200"), m_line)
+        self.assertEqual(m_hdrs.get("transfer-encoding", "").lower(), "chunked")
+        self.assertEqual(m_hdrs.get("connection", "").lower(), "close")
+        _, m_term = decode_chunked(m_raw)
+        self.assertTrue(m_term, m_raw[-40:])
+
+        resp_body = json.dumps({"model": "strata", "input": "hi", "max_output_tokens": 20, "stream": True}).encode()
+        r_line, r_hdrs, r_raw = self.raw_request(b"POST", b"/v1/responses", resp_body)
+        self.assertTrue(r_line.startswith(b"HTTP/1.1 200"), r_line)
+        self.assertEqual(r_hdrs.get("transfer-encoding", "").lower(), "chunked")
+        self.assertEqual(r_hdrs.get("connection", "").lower(), "close")
+        _, r_term = decode_chunked(r_raw)
+        self.assertTrue(r_term, r_raw[-40:])
+
+        # Error paths mid-stream must still emit the terminating 0\r\n\r\n chunk.
+        from unittest import mock
+
+        def boom(*a, **kw):
+            raise RuntimeError("injected mid-stream failure")
+
+        with mock.patch.object(self.svc, "run", side_effect=boom):
+            em_line, em_hdrs, em_raw = self.raw_request(b"POST", b"/v1/messages", msg_body)
+            self.assertTrue(em_line.startswith(b"HTTP/1.1 200"), em_line)
+            self.assertEqual(em_hdrs.get("transfer-encoding", "").lower(), "chunked")
+            _, em_term = decode_chunked(em_raw)
+            self.assertTrue(em_term, em_raw[-40:])
+
+            er_line, er_hdrs, er_raw = self.raw_request(b"POST", b"/v1/responses", resp_body)
+            self.assertTrue(er_line.startswith(b"HTTP/1.1 200"), er_line)
+            self.assertEqual(er_hdrs.get("transfer-encoding", "").lower(), "chunked")
+            _, er_term = decode_chunked(er_raw)
+            self.assertTrue(er_term, er_raw[-40:])
+
+
 if __name__ == "__main__":
     unittest.main()
