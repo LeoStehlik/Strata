@@ -1,5 +1,6 @@
 """Offline checks for Qwen4 R2.1 and Glimmer R5.1 packages."""
 import importlib.util
+import io
 import json
 from pathlib import Path
 import tempfile
@@ -22,6 +23,21 @@ class MaintenanceTests(unittest.TestCase):
         fifo.touch()
         self.control = "c" * 40
         self.build = self.root / "BUILD.json"
+
+    def test_server_progress_stays_out_of_json(self):
+        def replay(queue):
+            print("request finished")
+            return {"queue": queue}
+
+        with patch("sys.argv", ["maintenance_check.py", "--queue"]), \
+                patch.object(check, "service_checks", side_effect=replay), \
+                patch.object(check, "xml_cases", return_value={}), \
+                patch.object(check, "glimmer_cases", return_value={}), \
+                patch("sys.stdout", new_callable=io.StringIO) as out, \
+                patch("sys.stderr", new_callable=io.StringIO) as err:
+            check.main()
+        self.assertTrue(json.loads(out.getvalue())["server"]["queue"])
+        self.assertIn("request finished", err.getvalue())
 
     def test_only_the_control_pin_and_revision_change_for_qwen(self):
         path = "tools/tiercel/release/qwen4-q8-bf16.json"

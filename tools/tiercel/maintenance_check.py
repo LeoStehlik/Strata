@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import http.client
 import itertools
@@ -228,7 +229,9 @@ def main():
             result["qwen4"] = xml_cases()
         if result.get("revision") != "r2.1":
             result["glimmer"] = glimmer_cases()
-        result["server"] = service_checks(args.queue)
+        # Server logs go to the terminal, leaving one JSON document on stdout.
+        with contextlib.redirect_stdout(sys.stderr):
+            result["server"] = service_checks(args.queue)
     print(json.dumps(result, indent=2))
 
 

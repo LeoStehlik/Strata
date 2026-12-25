@@ -20,14 +20,24 @@ The two new tags point to the same fork commit. They package different workers. 
 - [Qwen4 XML, #11220](https://github.com/Niko1221/Strata/pull/11220). An inner `</parameter>` in a file can look like the end of the tool argument. The parser now preserves the complete XML file, including streamed arguments. In the scripted replay, 72 of 192 completed calls matched before and 192 after. The streamed subset went from 36/96 to 96/96.
 - Glimmer keeps [nullable text](https://github.com/Niko1221/Strata/pull/10918), preserves [non-finite numbers as text](https://github.com/Niko1221/Strata/pull/11177) even when nested, keeps [literal markup in tool results](https://github.com/Niko1221/Strata/pull/11300) and reports the [loaded DFlash-2 assistant](https://github.com/Niko1221/Strata/pull/11191) in `/metrics`. This can change the prompt for a file containing markup. It can also change the arguments a tool receives.
 
-These are server tests with scripted responses. They measure delivery of the arguments a model supplied. They do not measure whether the model chose the right arguments, and they make no promise about inference speed.
+The queue and parser tests use scripted responses. Glimmer preserved the intended types in 28 of 28 text cases, up from 13. These checks measure whether the server delivers the supplied arguments intact. They say nothing about the model’s choice of arguments or inference speed.
+
+## How we checked the packages
+
+We used OpenCode and OpenClaw in isolated sessions with temporary files. A scripted worker asked each client to read a file, waited for the tool result and returned a UTF-8 reply. We held the slot past the ten-second keepalive. In a separate trial we disconnected mid-stream and checked that the server saw the cancellation, released the slot and left the queue empty.
+
+We also ran the workers with real weights. Qwen4 streamed an arithmetic answer, passed a four-line XML file to a tool unchanged and read back a receipt. We checked the full 262,144-token launch profile separately and limited the second copy of Qwen4 to an 8,192-token context for inference. Both Glimmer workers handled the HTTP and tool checks. Native also handled an image change and a return to the original image. See the attached `maintenance-checks.json` for the tested settings and limits. These are short functional checks. We did not repeat the coding benchmark.
 
 ## Check a download
 
-Use a fresh directory for each release. Download the matching archive and `SHA256SUMS`. Run the checksum check before extracting anything. Then change into the extracted folder and verify its contents.
+Use a fresh directory for each release. Download its one `.tar.gz` archive, `maintenance-checks.json` and `SHA256SUMS`. From that directory, verify both files, then check the extracted contents.
 
 ```bash
-sha256sum --check --quiet SHA256SUMS
+sha256sum --check SHA256SUMS || exit 1
+archive=(skeptikal-strata-*.tar.gz)
+tar -xzf "${archive[0]}" || exit 1
+cd "${archive[0]%.tar.gz}" || exit 1
+sha256sum --check --quiet SHA256SUMS || exit 1
 python3 -ISB tools/tiercel/maintenance_check.py --package --identity-only
 ```
 
