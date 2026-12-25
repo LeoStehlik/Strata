@@ -1,0 +1,66 @@
+"""Offline checks for Qwen4 R2.1 and Glimmer R5.1 packages."""
+import importlib.util
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+HERE = Path(__file__).resolve().parent
+SPEC = importlib.util.spec_from_file_location("maintenance_check", HERE / "maintenance_check.py")
+check = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(check)
+
+
+class MaintenanceTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        fifo = self.root / "terminal/serve/fifo_lock.py"
+        fifo.parent.mkdir(parents=True)
+        fifo.touch()
+        self.control = "c" * 40
+        self.build = self.root / "BUILD.json"
+
+    def test_only_the_control_pin_and_revision_change_for_qwen(self):
+        path = "tools/tiercel/release/qwen4-q8-bf16.json"
+        reference = (HERE / "release" / Path(path).name).read_bytes()
+        (self.root / path).parent.mkdir(parents=True)
+        (self.root / path).write_bytes(reference)
+        b = dict(json.loads(reference), revision="r2.1", control_source=self.control)
+        self.build.write_text(json.dumps(b))
+        with patch.object(check, "digest", return_value=check.QWEN):
+            self.assertEqual(check.package(self.root, self.control)["workers"], 1)
+            with self.assertRaisesRegex(ValueError, "Control"):
+                check.package(self.root, "b" * 40)
+            b["launch"]["env"]["STRATA_CONV_CACHE_GDSF"] = "0"
+            self.build.write_text(json.dumps(b))
+            with self.assertRaisesRegex(ValueError, "profile"):
+                check.package(self.root)
+        with patch.object(check, "digest", return_value="0" * 64):
+            self.build.write_text(json.dumps(dict(json.loads(reference), revision="r2.1", control_source=self.control)))
+            with self.assertRaisesRegex(ValueError, "worker"):
+                check.package(self.root)
+
+    def test_glimmer_requires_both_workers_and_the_same_control(self):
+        b = dict(revision="r5.1", source=self.control, control_source=self.control, engine_source=check.G_SOURCE,
+                 binary_sha256=check.GLIMMER, native_binary_sha256=check.NATIVE, gpu="gfx1151",
+                 arch="muse_glimmer", default_precision="mixed", prompt_lookup_default=False,
+                 prefill="gfx1151-r5-mixed")
+        self.build.write_text(json.dumps(b))
+        with patch.object(check, "digest", side_effect=[check.GLIMMER, check.NATIVE]):
+            self.assertEqual(check.package(self.root, self.control)["workers"], 2)
+        with patch.object(check, "digest", return_value=check.GLIMMER):
+            with self.assertRaisesRegex(ValueError, "native"):
+                check.package(self.root)
+        for override in (dict(source="b" * 40), dict(prompt_lookup_default=True),
+                         dict(default_precision="native"), dict(revision="r6")):
+            with self.subTest(override):
+                self.build.write_text(json.dumps(dict(b, **override)))
+                with self.assertRaises(ValueError):
+                    check.package(self.root)
+
+
+if __name__ == "__main__":
+    unittest.main()
