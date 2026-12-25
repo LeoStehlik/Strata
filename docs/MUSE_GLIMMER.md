@@ -2,17 +2,17 @@
 
 **Experimental Linux x86-64 build for the Radeon 8060S (gfx1151).** Two HIP workers for Meta’s Muse Glimmer 1.5 30B INT4, tested on a Ryzen AI Max+ 395 with 128 GB of unified memory. Both use the same weights. The Qwen releases are separate.
 
-[Download R3](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r3) · [GPU experiments](https://github.com/LeoStehlik/skeptikal-strata/tree/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r3/docs/bench-results/2026-12-20-glimmer-split-gfx1151/wave) · [Changed answers](https://github.com/LeoStehlik/skeptikal-strata/tree/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r3/docs/bench-results/2026-12-20-glimmer-split-gfx1151/precision) · [Blind OpenCode review](https://github.com/LeoStehlik/skeptikal-strata/tree/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r3/docs/bench-results/2026-12-20-glimmer-split-gfx1151/review) · [Previous R2 download](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r2)
+[Download R5.1](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r5.1) · [Maintenance notes](STRIX_MAINTENANCE.md) · [Previous R3](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r3) · [GPU experiments](https://github.com/LeoStehlik/skeptikal-strata/tree/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r3/docs/bench-results/2026-12-20-glimmer-split-gfx1151/wave) · [Changed answers](https://github.com/LeoStehlik/skeptikal-strata/tree/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r3/docs/bench-results/2026-12-20-glimmer-split-gfx1151/precision) · [Blind OpenCode review](https://github.com/LeoStehlik/skeptikal-strata/tree/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r3/docs/bench-results/2026-12-20-glimmer-split-gfx1151/review) · [Previous R2 download](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r2)
 
-## Glimmer R5 source candidate
+## Glimmer R5.1 preview
 
-**The first question to ask is which worker is running.** The Glimmer download linked above is R3. This checkout can build both the R4 control and R5. Qwen R2 uses other executables. A matching model revision alone does not identify a Glimmer build. Check the SHA-256 digest of the worker against [the R5 measurements](bench-results/2026-12-22-glimmer-r5-gfx1151/README.md).
+**The first question to ask is which worker is running.** R5.1 includes the R5 mixed and native workers. This checkout can also build the R4 control. The earlier public Glimmer preview used R3. Qwen has separate executables. A matching model revision alone does not identify a Glimmer build. Check the SHA-256 digest of the worker against [the R5 measurements](bench-results/2026-12-22-glimmer-r5-gfx1151/README.md).
 
 R5 gives both workers a faster way to read packed global keys and values. For eligible long reads the GPU expands each tile once for a batch of queries. It borrows the existing attention workspace. Small batches, wrapped caches and undersized workspaces keep the prior path. The mixed worker also packs activations with fewer operations. The two switches are independent.
 
-### R5 server maintenance candidate
+### R5.1 server changes
 
-The December 25 source revision keeps the R5 workers, sampler, draft policy and launch defaults. The original R5 package from December 22 lacks these server fixes.
+R5.1 keeps the December 22 R5 workers, sampler, draft policy and launch defaults. It includes the shared queue, worker command and streaming fixes. The Glimmer server also handles the following cases.
 
 * A tool parameter declared as text or null keeps strings such as `123` and `true` as text. A literal `null` still yields null when the schema allows it.
 * Tool values such as `NaN`, `Infinity` and `1e999` keep their spelling as text, including inside arrays and objects. Ordinary numbers retain their types.
@@ -50,8 +50,8 @@ The archive contains both HIP workers, Strata server, launcher, benchmark data, 
 
 ```bash
 set -eo pipefail
-release=https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r3
-pkg=skeptikal-strata-v0.2.34-gfx1151-glimmer-1.5-int4-r3
+release=https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r5.1
+pkg=skeptikal-strata-v0.2.34-gfx1151-glimmer-1.5-int4-r5.1
 curl -fLO "$release/$pkg.tar.gz"
 curl -fLO "$release/SHA256SUMS"
 grep -F "  $pkg.tar.gz" SHA256SUMS | sha256sum --check -
@@ -93,7 +93,7 @@ The model implementation and original GPU kernels come from [Francesco Moca’s 
 
 Use a Linux x86-64 machine with Radeon 8060S, a working ROCm 7 development environment, CMake 3.24 or newer, Ninja, a C++20 compiler, OpenSSL development headers, OpenMP, GNU patch, curl and Python 3.12. We use ROCm 7.14.1 on Tiercel. The source build takes the HIP compiler from `ROCM_PATH`. The GPU tests need access to the render node and `/dev/kfd`.
 
-From the root of this checkout, use the commands below to build the R5 candidate. The source benchmarks use an earlier commit for their input text and require a checkout with that history. To reproduce the earlier R3 binaries, use a separate checkout at the `skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r3` tag and follow its own instructions.
+From the root of this checkout, use the commands below to build the R5 workers included in R5.1. The source benchmarks use an earlier commit for their input text and require a checkout with that history. To reproduce the earlier R3 binaries, use a separate checkout at the `skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r3` tag and follow its own instructions.
 
 ```bash
 export ROCM_PATH=/opt/rocm
@@ -265,6 +265,6 @@ These are RAM snapshots at completed prompt boundaries. A matching prefix alone 
 
 ## Local packaging
 
-From a clean source revision with a tested build, run `bash tools/tiercel/package-glimmer.sh build-glimmer dist`. The helper reruns the native tests, copies the installed workers, third-party notices and committed Strata files, and writes `BUILD.json` plus internal and external SHA-256 checksums. In this checkout, `--release` as the third argument selects the R5 candidate filename. It requires the complete configuration above, all 14 native checks including the GPU tests, and both workers to match their measured digests. Both modes write local files only.
+From a clean source revision with a tested build, run `bash tools/tiercel/package-glimmer.sh build-glimmer dist`. The helper reruns the native tests, copies the installed workers, third-party notices and committed Strata files, and writes `BUILD.json` plus internal and external SHA-256 checksums. In this checkout, `--release` as the third argument selects the R5.1 release filename. It requires the complete configuration above, all 14 native checks including the GPU tests, and both workers to match their measured digests. Both modes write local files only.
 
 In a source checkout, `python3 tools/tiercel/glimmer_report.py` checks the saved JSON data. In an extracted preview, add `--package` to compare the packaged binaries with their measurements. The R5 checks cover the new build flags, both worker digests, paired attention and encoder tests, score hashes, cache returns and HTTP results. The verifier retains the original preview, R2, R3 and R4 checks. To generate your own token sequences, use the native check above.

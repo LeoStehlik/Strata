@@ -1,8 +1,10 @@
-# Skeptikal Strata v0.2.34 R2 · Linux HIP on AMD Strix Halo
+# Skeptikal Strata v0.2.34 · Qwen4 R2.1 and Flash-Next R2 · Linux HIP on AMD Strix Halo
 
-**[Download Qwen R2 and SHA256SUMS](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-gfx1151-r2).** Choose one archive, verify it in a fresh directory, then run `python3 start.py --help`. Keep your existing model files. Start Flash-Next with fresh state after upgrading. The [original v0.2.34 packages](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-gfx1151) remain available for rollback.
+**[Qwen4 R2.1](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-gfx1151-r2.1) · [Flash-Next R2](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-gfx1151-r2) · [Maintenance notes](STRIX_MAINTENANCE.md)**
 
-These two builds share the same engine and Control sources. They run different model geometries, so each has its own executable and launch profile. Both use [upstream v0.2.34](https://github.com/Niko1221/Strata/tree/eb6613fa60b2cf8ce565bd240950988ff67baf22) and the Skeptikal Techie changes from [v0.2.33 R2](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.33-gfx1151-r2).
+Download the archive and `SHA256SUMS` from the same release. Verify it in a fresh directory, then run `python3 start.py --help`. Keep your existing model files. Start Flash-Next with fresh state after upgrading. The [original v0.2.34 packages](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-gfx1151) remain available for rollback.
+
+Both profiles pin the R2 engine sources. Qwen4 R2.1 carries the new server. Flash-Next uses the original R2 server. They run different model geometries, so each has its own executable and launch profile. Both use [upstream v0.2.34](https://github.com/Niko1221/Strata/tree/eb6613fa60b2cf8ce565bd240950988ff67baf22) and the Skeptikal Techie changes from [v0.2.33 R2](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.33-gfx1151-r2).
 
 | Archive suffix | Engine geometry | Model | Draft |
 | --- | --- | --- | --- |
@@ -12,11 +14,12 @@ These two builds share the same engine and Control sources. They run different m
 Both report `strata 0.1.84`. Check the geometry and binary digest in `BUILD.json` before using a local rebuild.
 
 - Engine source `027fa4393a3d00d089a2e84ecd2ea1702274fc77`
-- Control source `0eff505cfc045fe47ae0cd014275871dea5f9439`
+- Control source for Flash-Next and historical Qwen4 R2 `0eff505cfc045fe47ae0cd014275871dea5f9439`
+- Qwen4 R2.1 Control source is the commit at the R2.1 tag, recorded in `BUILD.json`. Its default state directory ends in `v0.2.34-r2.1`.
 
 Extract each archive into its own directory. Keep the old profiles and state directories for rollback. The examples below use Bash in the extracted folder. Load one model at a time on a 128 GB APU.
 
-**Looking for Muse Glimmer 1.5?** [Download the experimental Linux HIP build](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r3) and use [its own setup guide](MUSE_GLIMMER.md#install-the-linux-binary). It loads the packed INT4 safetensors directly. The commands below apply to the two Qwen archives.
+**Looking for Muse Glimmer 1.5?** [Download the experimental Linux HIP build](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r5.1) and use [its own setup guide](MUSE_GLIMMER.md#install-the-linux-binary). It loads the packed INT4 safetensors directly. The commands below apply to the two Qwen archives.
 
 ## What changed in Qwen R2
 

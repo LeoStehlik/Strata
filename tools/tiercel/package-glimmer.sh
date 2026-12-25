@@ -102,7 +102,7 @@ git archive "$rev" LICENSE terminal/strata.py terminal/setup.py terminal/require
         echo "Unexpected model or fixture data in Glimmer archive" >&2
         exit 1
     fi
-    sed -e 's@](bench-results/@](docs/bench-results/@g' -e 's@]([.][.]/tools/@](tools/@g' docs/MUSE_GLIMMER.md > README.md
+    sed -e 's@](bench-results/@](docs/bench-results/@g' -e 's@](STRIX_MAINTENANCE.md@](docs/STRIX_MAINTENANCE.md@g' -e 's@]([.][.]/tools/@](tools/@g' docs/MUSE_GLIMMER.md > README.md
     python3 -ISB - "$rev" "$prefill" "$segments" "$publish" <<'PY'
 import hashlib, json, pathlib, subprocess, sys
 exe = pathlib.Path("bin/strata-muse-glimmer")

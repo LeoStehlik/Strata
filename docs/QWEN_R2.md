@@ -1,5 +1,7 @@
 # Qwen R2 on the Radeon 8060S
 
+These measurements and archive checks cover the original R2 pair. [Qwen4 R2.1](STRIX_MAINTENANCE.md) keeps the measured Qwen4 executable and updates the server. Flash-Next remains on R2.
+
 Skeptikal Strata on Linux, AMD Strix Halo gfx1151, 40 compute units, 128 GB shared memory, ROCm 7.14.1. The base is Strata v0.2.34. The [build guide](SKEPTIKAL_TECHIE.md#what-changed-in-qwen-r2) lists the separate controls for the two Qwen profiles.
 
 We fixed the Flash-Next two-pass adapter and checked all 210 pairs of factors on the GPU. The layouts tied on twelve short prompts. For Qwen4 the two projections saved 38.7% at 4,096 rows. In a [test through the package](#repeat-through-the-qwen4-package), the full set of 15 requests went from 200.72 to 192.81 seconds on average, saving 3.9%. The [direct worker run](#qwen4-source-reads) used a different memory setting and saved 5.5%. [Download the Qwen R2 packages](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-gfx1151-r2). The original v0.2.34 release predates these changes.

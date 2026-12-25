@@ -1,8 +1,8 @@
 # Skeptikal Strata for AMD Strix Halo
 
-**v0.2.34 · Qwen R2 · Linux x86-64 · Radeon 8060S (gfx1151)**
+**v0.2.34 · Qwen4 R2.1 · Flash-Next R2 · Glimmer R5.1 preview · Linux x86-64 · Radeon 8060S (gfx1151)**
 
-[**Qwen R2 builds and checksums**](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-gfx1151-r2) · [**Muse Glimmer R3 and checksums**](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r3) · [Qwen setup](docs/SKEPTIKAL_TECHIE.md#runtime) · [Glimmer setup](docs/MUSE_GLIMMER.md#install-the-linux-binary)
+[**Qwen4 R2.1**](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-gfx1151-r2.1) · [**Glimmer R5.1**](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r5.1) · [**Flash-Next R2**](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-gfx1151-r2) · [Qwen setup](docs/SKEPTIKAL_TECHIE.md#runtime) · [Glimmer setup](docs/MUSE_GLIMMER.md#install-the-linux-binary)
 
 I’m Leo, the Skeptikal Techie. I maintain this independent fork of [Niko Veit’s Strata](https://github.com/Niko1221/Strata) for the Radeon 8060S in AMD’s Strix Halo. I build and test it on Tiercel, my Ryzen AI Max+ 395 with 128 GB of unified memory.
 
@@ -12,9 +12,15 @@ I care about how long an agent takes to get the job done. That includes reading 
 
 | Linux download | Model | What's enabled |
 | --- | --- | --- |
-| [Qwen4 Q8_0 + BF16 R2](https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-gfx1151-r2/skeptikal-strata-v0.2.34-gfx1151-r2-qwen4-q8-bf16.tar.gz) | Qwen4-35B-A3B, Q8_0 backbone and BF16 per-layer embeddings | One pass, MTP depth 3, verified HIP projections, 8 GiB conversation cache, GDSF eviction and short prefix checkpoints |
+| [Qwen4 Q8_0 + BF16 R2.1](https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-gfx1151-r2.1/skeptikal-strata-v0.2.34-gfx1151-r2.1-qwen4-q8-bf16.tar.gz) | Qwen4-35B-A3B, Q8_0 backbone and BF16 per-layer embeddings | One pass, MTP depth 3, verified HIP projections, 8 GiB conversation cache, GDSF eviction and short prefix checkpoints |
 | [Flash-Next T2 R2](https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-gfx1151-r2/skeptikal-strata-v0.2.34-gfx1151-r2-flash-next-t2.tar.gz) | Qwen3.8 Flash-Next UD-Q4_K_XL with Alexey Fateev’s loop adapter | Two passes with corrected GDN head order and DFlash2 up to eight tokens. Adaptive windows are opt-in with `--hybridspec`. |
-| [Muse Glimmer 1.5 R3 preview](https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r3/skeptikal-strata-v0.2.34-gfx1151-glimmer-1.5-int4-r3.tar.gz) | Meta Muse Glimmer 1.5 30B INT4, packed safetensors | Mixed prompt precision for text, native option for text and images. 131,072 tokens, xhigh reasoning, optional DFlash-2. |
+| [Muse Glimmer 1.5 R5.1 preview](https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r5.1/skeptikal-strata-v0.2.34-gfx1151-glimmer-1.5-int4-r5.1.tar.gz) | Meta Muse Glimmer 1.5 30B INT4, packed safetensors | Mixed prompt precision for text, native option for text and images. 131,072 tokens, xhigh reasoning, optional DFlash-2. |
+
+## December 25 maintenance releases
+
+**The first request came fifth.** While one job held the GPU, the next request sent a keepalive and lost its place in line. We fixed that in both servers. In a six-request replay the first request came first again. The downloads include [the replay and exact test conditions](docs/STRIX_MAINTENANCE.md).
+
+**Qwen4 R2.1** keeps the R2 executable. It preserves XML inside file writes, including streamed tool arguments. **Glimmer R5.1** is our first public download with packed snapshots and the R5 GPU changes. It also preserves literal source markup and nullable strings in tool calls. Both releases finish HTTP/1.1 streams explicitly. Flash-Next stays on R2.
 
 ## Qwen R2 on Strix Halo
 
@@ -28,11 +34,11 @@ Both profiles enable Wave32 INT8 attention and split selection across workgroups
 
 ## Muse Glimmer 1.5 on Strix Halo
 
-**Glimmer R5 is a source candidate.** On the same 96,682-token input, the mixed worker took 119.67 seconds to read the prompt, down from 122.07 on R4. Two reads per build, order reversed. Decode stayed at 29.97 tok/s on that prompt. [R5 measurements and reproduction](docs/bench-results/2026-12-22-glimmer-r5-gfx1151/README.md) · [Build guide](docs/MUSE_GLIMMER.md#build-from-source).
+**Glimmer R5.1 ships both measured R5 workers.** On the same 96,682-token input, the mixed worker took 119.67 seconds to read the prompt, down from 122.07 on R4. Two reads per build, order reversed. Decode stayed at 29.97 tok/s on that prompt. [R5 measurements and reproduction](docs/bench-results/2026-12-22-glimmer-r5-gfx1151/README.md) · [Build guide](docs/MUSE_GLIMMER.md#build-from-source).
 
-**R4 introduced packed snapshots.** With a deliberately tight 640 MiB cache, R3 missed all six returns across three 8,192-token conversations. R4 hit all six. This checkout keeps [Gufo 0.1.1](https://github.com/franzmoca/muse-glimmer-gufo-extension/tree/e88cc56961804482520df82a85ec7bebe83a6dea) and the [R4 numerical safeguards](docs/bench-results/2026-12-21-glimmer-r4-gfx1151/README.md). The downloadable Glimmer preview below is R3. Qwen R2 is a separate release.
+**R4 introduced packed snapshots.** With a deliberately tight 640 MiB cache, R3 missed all six returns across three 8,192-token conversations. R4 hit all six. This checkout keeps [Gufo 0.1.1](https://github.com/franzmoca/muse-glimmer-gufo-extension/tree/e88cc56961804482520df82a85ec7bebe83a6dea) and the [R4 numerical safeguards](docs/bench-results/2026-12-21-glimmer-r4-gfx1151/README.md). Mixed precision can change answers. Use `--precision native` to compare.
 
-### R3 preview
+### Earlier R3 preview
 
 **Another 31 seconds off the same 65,536 tokens of source code.** R2 took 108.88 seconds to read them. R3 took 77.60. Both numbers are averages of two uncached reads on my Ryzen AI Max+ 395. The clock stops before generation.
 
@@ -45,7 +51,7 @@ Both profiles enable Wave32 INT8 attention and split selection across workgroups
 
 The weights are the same. We changed how the Radeon 8060S handles attention and how many bits it uses while reading a long prompt. [The GPU work and timing records](docs/bench-results/2026-12-20-glimmer-split-gfx1151/wave/README.md) include all three builds and the cost of loading them.
 
-**R3 gives you a choice.** The download starts in mixed precision. That can change the answer even with sampling off. On 24 short questions it got one more right and one more wrong than R2. Both scored 14/24. For native activation precision, add `--precision native`. That worker matched all 4,839 generated token IDs in 65 R2 comparisons. [See the answers and limits](docs/bench-results/2026-12-20-glimmer-split-gfx1151/precision/README.md).
+**R3 introduced a choice.** The preview starts in mixed precision. That can change the answer even with sampling off. On 24 short questions it got one more right and one more wrong than R2. Both scored 14/24. For native activation precision, add `--precision native`. That worker matched all 4,839 generated token IDs in 65 R2 comparisons. [See the answers and limits](docs/bench-results/2026-12-20-glimmer-split-gfx1151/precision/README.md).
 
 **A real task.** I gave Glimmer a blind code review in OpenCode. It said **do not merge** in 12m41s. The December 19 preview took 21m14s. The new run used 22 fewer model calls, found one of four target issues and reproduced an extra bug. Both missed two deadlocks. [What the model checked and where the 513 seconds went](docs/bench-results/2026-12-20-glimmer-split-gfx1151/review/README.md).
 
@@ -94,15 +100,18 @@ Cold throughput was essentially unchanged across the three test lengths. Both en
 
 <a id="qwen-quick-start-for-v0234"></a>
 
-## Qwen quick start for v0.2.34 R2
+<a id="qwen-quick-start-for-v0234-r2"></a>
+
+## Qwen quick start for Qwen4 R2.1 and Flash-Next R2
 
 Use a fresh directory. You'll need **glibc 2.43**, libstdc++ with `GLIBCXX_3.4.32` and OpenSSL 3. Each archive contains the engine, matching Control code, launch profile, instructions and checksums. Supply the [HIP runtime and model files](docs/SKEPTIKAL_TECHIE.md#runtime) separately.
 
 ```bash
 set -eo pipefail
-release=https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-gfx1151-r2
-pkg=skeptikal-strata-v0.2.34-gfx1151-r2-qwen4-q8-bf16
-# For Flash-Next, select this package instead.
+release=https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-gfx1151-r2.1
+pkg=skeptikal-strata-v0.2.34-gfx1151-r2.1-qwen4-q8-bf16
+# For Flash-Next, uncomment BOTH lines below.
+# release=https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-gfx1151-r2
 # pkg=skeptikal-strata-v0.2.34-gfx1151-r2-flash-next-t2
 curl -fLO "$release/$pkg.tar.gz"
 curl -fLO "$release/SHA256SUMS"
