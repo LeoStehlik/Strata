@@ -7,6 +7,11 @@ expert, the head and every routed expert two conversations share are read once p
 Combined with a layer split across several GPUs and `--batch-groups`, the cards also work on different
 conversations at the same time instead of waiting for each other.
 
+With one turn available, the server picks the request that has waited longest among those currently
+waiting. A request keeps its original arrival time when it rejoins after a keepalive or a picture
+cancellation check. If the engine becomes free while a client is sending a keepalive, another waiter can
+start immediately. A disconnected client leaves no reservation behind.
+
 It is opt-in and changes nothing when the options are absent (#465; the engine part is PR #559).
 
 **If your agent or app sends small side requests between turns (titles, summaries, suggestions), start the engine with `--parallel 2`

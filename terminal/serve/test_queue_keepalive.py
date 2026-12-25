@@ -1,5 +1,6 @@
 """#1619: a request waiting for the single request turn sends keep-alive comments (a client with a stream idle
 timeout must not abort a healthy queued request), and one cancelled while queued leaves without taking the turn.
+#4271, #9922: the turn goes to the request that came first, also after its wait ran out for a keep-alive.
 
     python -m unittest serve.test_queue_keepalive -v
 """
@@ -12,6 +13,7 @@ from pathlib import Path
 from unittest import mock
 
 import serve.server as server
+from serve.fifo_lock import FifoLock
 from serve.frontend import ChatTemplate
 from serve.server import ByteTokenizer, MockEngine, Service, serve
 
@@ -71,6 +73,72 @@ class QueueKeepAlive(unittest.TestCase):
         next(run)
         run.close()
         self.assertEqual(self.svc.status["queued"], 0)
+
+
+class ArrivalOrder(unittest.TestCase):
+    def test_the_turn_goes_to_the_request_that_waited_longest(self):
+        tok, served = ByteTokenizer(), []
+
+        class Engine(MockEngine):
+            def generate(self, ids, *args, **kwargs):
+                served.append(tok.decode(ids))
+                yield from super().generate(ids, *args, **kwargs)
+
+        svc = Service(Engine(tok, "ok"), tok, ChatTemplate(ROOT / "serve/chat_template.jinja"))
+
+        def text(name, cancel):
+            list(svc.run(tok.encode(name), False, None, 8, {}, cancel))
+
+        def picture(name, cancel):
+            with svc._turn(cancel):
+                served.append(name)
+
+        asked = ["text 1", "text 2", "picture 1", "text 3", "text 4", "picture 2", "text 5", "text 6"]
+        # Expire the first two attempts of each request with the engine held. Rejoin
+        # in reverse order to make a reset timestamp fail without relying on sleeps.
+        expired = {n: threading.Event() for n in asked}
+        resume = {n: threading.Event() for n in asked}
+        joined = {n: threading.Event() for n in asked}
+        attempts = dict.fromkeys(asked, 0)
+
+        class RetriedTurn(FifoLock):
+            def acquire(self, blocking=True, timeout=-1, since=None):
+                name = threading.current_thread().name
+                if name not in attempts:
+                    return super().acquire(blocking, timeout, since)
+                attempts[name] += 1
+                if attempts[name] <= 2:
+                    return super().acquire(timeout=0, since=since)
+                expired[name].set()
+                if not resume[name].wait(10):
+                    raise AssertionError("retry never allowed")
+                with self._changed:
+                    joined[name].set()  # release() can only enter after we start waiting
+                    return super().acquire(timeout=10, since=since)
+
+        svc.fifo = RetriedTurn()
+        threads = []
+        with svc.fifo:
+            for name in asked:
+                threads.append(threading.Thread(target=picture if "picture" in name else text, name=name,
+                                                args=(name, threading.Event()), daemon=True))
+                threads[-1].start()
+                self.assertTrue(expired[name].wait(10))
+            for name in reversed(asked):
+                resume[name].set()
+                self.assertTrue(joined[name].wait(10))
+        for t in threads:
+            t.join(10)
+            self.assertFalse(t.is_alive())
+        self.assertEqual(served, asked)
+
+    def test_one_that_is_away_or_gone_holds_nobody_up(self):
+        turn = FifoLock()
+        first = time.perf_counter()
+        turn.acquire()
+        self.assertFalse(turn.acquire(timeout=0.01, since=first))
+        turn.release()                                      # the first one is away now: sending its keep-alive, or gone
+        self.assertTrue(turn.acquire(timeout=0))
 
 
 if __name__ == "__main__":
