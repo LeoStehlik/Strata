@@ -89,7 +89,7 @@ git archive "$rev" LICENSE terminal/strata.py terminal/setup.py terminal/require
     tools/tiercel/glimmer_weights.py tools/tiercel/glimmer_weights.json tools/tiercel/glimmer_report.py \
     tools/tiercel/glimmer_a4_report.py tools/tiercel/glimmer_r3_report.py tools/tiercel/glimmer_a4_check.py \
     tools/tiercel/glimmer_trace.py tools/tiercel/glimmer_replay_check.py tools/tiercel/glimmer_r4_report.py tools/tiercel/glimmer_r5_report.py \
-    tools/tiercel/glimmer_tool_check.py tools/tiercel/glimmer_repeat.py tools/tiercel/glimmer_kernel_audit.py \
+    tools/tiercel/glimmer_tool_check.py tools/tiercel/glimmer_text_check.py tools/tiercel/glimmer_repeat.py tools/tiercel/glimmer_kernel_audit.py \
     docs/MUSE_GLIMMER.md engine/src/muse_glimmer \
     "$proof" "$pre" "$split" "$r4" "$r5" 'engine/third_party/*/LICENSE' 'engine/third_party/*/NOTICE.md' | tar --no-same-permissions -xf - -C "$pkg"
 (

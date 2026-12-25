@@ -10,6 +10,17 @@
 
 R5 gives both workers a faster way to read packed global keys and values. For eligible long reads the GPU expands each tile once for a batch of queries. It borrows the existing attention workspace. Small batches, wrapped caches and undersized workspaces keep the prior path. The mixed worker also packs activations with fewer operations. The two switches are independent.
 
+### R5 server maintenance candidate
+
+The December 25 source revision keeps the R5 workers, sampler, draft policy and launch defaults. The original R5 package from December 22 lacks these server fixes.
+
+* A tool parameter declared as text or null keeps strings such as `123` and `true` as text. A literal `null` still yields null when the schema allows it.
+* Tool values such as `NaN`, `Infinity` and `1e999` keep their spelling as text, including inside arrays and objects. Ordinary numbers retain their types.
+* Messages and tool results preserve literal source fragments such as `<image>`, `<video>` and `a <| b`. Actual control words in text remain escaped, even when split across adjacent text parts. Real media retains its markers. This can change the input tokens for affected files.
+* The drafting field in `/metrics` reports whether the Glimmer worker loaded DFlash-2. Per-request counters show whether a particular turn used it.
+
+To check the renderer offline with the pinned tokenizer, run `python3 tools/tiercel/glimmer_text_check.py --model "$WEIGHTS/INT4"` from the project or package root. The check reads the tokenizer and template without loading the model. The [R5 numerical comparisons](bench-results/2026-12-22-glimmer-r5-gfx1151/README.md#how-we-checked-the-maths) still apply to the unchanged workers. Mixed and native precision can give different answers.
+
 ### Which parts use four bits?
 
 The mixed worker uses real AMD INT4 matrix instructions on eligible projection tiles. It gives 32 of every 256 input channels a second nibble. A calibration pass selects those channels. Native here means W4A8, with four-bit weights and eight-bit activations. It handles the end of the prompt and generation. Global attention **stores** four-bit keys and values. Its matrix operations use FP16 inputs and FP32 accumulators in both workers. The R5 switches leave these choices alone.
