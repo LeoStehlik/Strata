@@ -65,7 +65,8 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(profile["exe"], str(native))
             self.assertIn("--vision", profile["args"])
             for args in (["--precision", "mixed"], ["--exe", str(fast)],
-                         ["--precision", "native", "--exe", str(native)]):
+                         ["--precision", "native", "--exe", str(native)],
+                         ["--exe", str(native), "--precision", "native"]):
                 with self.subTest(args=args), self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
                     plan(*args)
             native.unlink()

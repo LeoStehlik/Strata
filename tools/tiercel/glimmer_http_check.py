@@ -167,7 +167,7 @@ def exercise(client):
                        "the original image state was not reused")
 
 
-def long_reuse(client):
+def long_reuse(client, followup_max_tokens=1536):
     """Two conversations with the same long tail and different facts up front."""
     stream = {"stream": True, "stream_options": {"include_usage": True}}
     filler = " Grey stone and a quiet sea." * 2700
@@ -177,8 +177,9 @@ def long_reuse(client):
                     "Below is a collection of unimportant notes." + filler +
                     "\nWhat is the active project? Only the single word in uppercase.")
 
-    def ask(name, messages, expected):
-        text, calls, row = client.send(name, messages, **stream)
+    def ask(name, messages, expected, max_tokens=1536):
+        text, calls, row = client.send(name, messages, max_tokens=max_tokens, **stream)
+        row["max_tokens"] = max_tokens
         row["correct"] = text == expected and row["finish"] == "stop" and not calls
         expect(row["correct"], name + " answer differs")
         return row
@@ -188,7 +189,7 @@ def long_reuse(client):
     warm = ask("long_A_parked", a, "ORANGE")
     extra = a + [{"role": "assistant", "content": "ORANGE"},
                  {"role": "user", "content": "Now change the project name to RUBY. Reply only with the new name in uppercase."}]
-    suffix = ask("long_A_followup", extra, "RUBY")
+    suffix = ask("long_A_followup", extra, "RUBY", max_tokens=followup_max_tokens)
     again = ask("long_B_parked", b, "PURPLE")
     expect(cold["cached_tokens"] == other["cached_tokens"] == 0, "run on an empty cache to check both cold prompts")
     expect(warm["cached_tokens"] == cold["prompt_tokens"] and again["cached_tokens"] == other["prompt_tokens"],
@@ -201,13 +202,17 @@ def main():
     parser.add_argument("--port", type=int, default=18261)
     parser.add_argument("--out", type=Path)
     parser.add_argument("--long-reuse", action="store_true", help="also check two long conversations on a fresh server")
+    parser.add_argument("--followup-max-tokens", type=int,
+                        help="change only the rename request's output cap in --long-reuse (default 1536)")
     args = parser.parse_args()
+    if args.followup_max_tokens is not None and (not args.long_reuse or args.followup_max_tokens < 1):
+        parser.error("--followup-max-tokens requires --long-reuse and a positive token count")
     client = Client(args.port, os.environ["STRATA_API_KEY"])
     passed = False
     try:
         exercise(client)
         if args.long_reuse:
-            long_reuse(client)
+            long_reuse(client, args.followup_max_tokens or 1536)
         passed = True
     finally:
         if args.out:

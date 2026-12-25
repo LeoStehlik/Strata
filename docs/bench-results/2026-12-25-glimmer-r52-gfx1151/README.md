@@ -45,6 +45,19 @@ These are the earlier [R5 measurements](../2026-12-22-glimmer-r5-gfx1151/README.
 | 8,192 | 745.45 | 1,005.94 | 10.989 | 8.144 | 2.845 |
 | 65,536 | 651.31 | 881.80 | 100.622 | 74.321 | 26.301 |
 
+## One long follow-up
+
+Separately, the [optional HTTP test](../../MUSE_GLIMMER.md#optional-long-follow-up) asks the model to rename the active project from ORANGE to RUBY. On 25 December the 19,120-token follow-up failed at the original 1,536-token output limit. We repeated it on new workers, holding the date, chat messages, model, assistant, xhigh and greedy decoding fixed.
+
+| Worker | Input tokens reused | Output limit | Generated tokens | Final answer |
+| --- | ---: | ---: | ---: | --- |
+| R5.1 native | 19,090 | 1,536 | 1,035 | ORANGE |
+| R5.2 | 0 | 1,536 | 1,035 | ORANGE |
+| R5.2 | 19,090 | 1,536 | 1,035 | ORANGE |
+| R5.2 | 0 | 4,096 | 3,082 | RUBY |
+
+Cold controls sent the complete follow-up as the first request. Warm controls first sent both original documents, then returned to the first one before asking for the rename. The server ended reasoning at 1,024 and 3,072 tokens respectively to leave room for an answer. One higher limit changed this result. We kept the original limit and assertion in the test. The result shows why we check the final answer even on a cache hit.
+
 ## Reproduce the comparison
 
 From the unpacked R5.2 directory run the offline check with standard Python. It reads the saved results, recomputes scores and paired outcomes, checks input and result digests and verifies the worker. It does not load model weights.

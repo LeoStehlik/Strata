@@ -80,8 +80,10 @@ def main(argv=None):
                      help="propose exact text continuations before DFlash-2 and verify every token")
     worker = cli.add_mutually_exclusive_group()
     worker.add_argument("--exe", type=Path, help="path to a custom worker")
-    worker.add_argument("--precision", choices=("native",), default="native",
-                        help="eight-bit prompt activations with INT4 weights")
+    # DEFAULT_EXE already picks native. Older argparse versions can miss a
+    # conflict with --exe if an explicit argument is identical to its default.
+    worker.add_argument("--precision", choices=("native",), default=argparse.SUPPRESS,
+                        help="native is the default, with eight-bit activations and INT4 weights")
     cli.add_argument("--context", type=int, default=131072)
     cli.add_argument("--chunk", type=int, default=2048)
     cli.add_argument("--cache-mib", type=int, default=4096)

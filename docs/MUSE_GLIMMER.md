@@ -242,10 +242,22 @@ When a request offers tools, Strata restricts the recipient and the ATEM functio
 With the server running, use the HTTP check from a shell with the same API key. It checks authentication, chat streaming, named and automatic tool calls, the result turn, a choice between two file tools and Anthropic Messages. If vision is enabled, it sends two equal-size images with different pixels and then revisits the first. Its first-content times include the model’s reasoning.
 
 ```bash
-python tools/tiercel/glimmer_http_check.py --port 18261 --out http.json --long-reuse
+python tools/tiercel/glimmer_http_check.py --port 18261 --out http.json
 ```
 
-Run `--long-reuse` on a fresh instance. It adds two long synthetic prompts with different facts at the start, returns to each, and changes one in a follow-up. Omit the option for the shorter checks. Counts for Messages combine uncached input, cache creation and cache reads.
+Counts for Messages combine uncached input, cache creation and cache reads.
+
+### Optional long follow-up
+
+Run each command against a fresh server. The first adds two long synthetic prompts, returns to them and asks for a project rename. The second changes only the output limit on the rename. Both require the correct answer and the expected cache hits.
+
+```bash
+python tools/tiercel/glimmer_http_check.py --port 18261 --out long.json --long-reuse
+# Start a fresh server before this second run.
+python tools/tiercel/glimmer_http_check.py --port 18261 --out larger.json --long-reuse --followup-max-tokens 4096
+```
+
+**Known failure on 25 December.** The first command failed on the rename. At the 1,536-token output limit the model repeated ORANGE when asked to rename it RUBY. We saw the same error on a full read and with 19,090 of 19,120 prompt tokens reused. R5.1 native also missed the warm rename. The [precision report](bench-results/2026-12-25-glimmer-r52-gfx1151/README.md#one-long-follow-up) explains the separate controls. The server includes the current date when rendering a chat, so results on another day can differ.
 
 ## OpenCode
 
