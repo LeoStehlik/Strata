@@ -46,7 +46,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(glimmer.worker_paths(self.root), (normal, normal, normal.with_name(normal.name + "-a4-lab")))
         (self.root / "BUILD.json").write_text(json.dumps(self.control))
         fast, native = self.root / r3.WORKER, self.root / (r3.WORKER + "-native")
-        self.assertEqual(glimmer.worker_paths(self.root), (fast, native, fast))
+        self.assertEqual(glimmer.worker_paths(self.root), (native, native, fast))
         fast.parent.mkdir()
         (self.root / "config.json").touch()
         for exe in (fast, native):
@@ -58,16 +58,21 @@ class ReleaseTests(unittest.TestCase):
                 glimmer.main(["--plan", "--model", str(self.root), *options])
             return json.loads(out.getvalue())
 
-        with patch.multiple(glimmer, DEFAULT_EXE=fast, NATIVE_EXE=native, MIXED_EXE=fast):
-            self.assertEqual(plan()["exe"], str(fast))
+        default, regular, lab = glimmer.worker_paths(self.root)
+        with patch.multiple(glimmer, DEFAULT_EXE=default, NATIVE_EXE=regular, MIXED_EXE=lab):
+            self.assertEqual(plan()["exe"], str(native))
+            self.assertEqual(plan(), plan("--precision", "native"))
             self.assertEqual(plan("--precision", "mixed")["exe"], str(fast))
-            profile = plan("--precision", "native", "--vision")
+            profile = plan("--vision", "--chunk", "256", "--context", "1024")
             self.assertEqual(profile["exe"], str(native))
             self.assertIn("--vision", profile["args"])
-            for args in (["--vision"], ["--context", "1024"], ["--chunk", "256"],
-                         ["--precision", "mixed", "--exe", str(native)]):
+            for args in (["--vision"], ["--context", "1024"], ["--chunk", "256"], ["--exe", str(native)]):
                 with self.subTest(args=args), self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
-                    plan(*args)
+                    plan("--precision", "mixed", *args)
+            native.unlink()
+            with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()) as err:
+                plan()
+            self.assertIn("missing executable", err.getvalue())
 
     def test_wrong_executable_or_metadata(self):
         main = self.root / r3.WORKER

@@ -9,10 +9,10 @@ out=$(realpath -m "${2:-dist}")
 rev=$(git rev-parse HEAD)
 short=$(git rev-parse --short=12 HEAD)
 name="skeptikal-techie-strata-glimmer-1.5-gfx1151-$short"
-# The stable asset name is reserved for the measured experimental release.
-publish=false
+# The original R5.1 asset is immutable. Checked native builds keep the commit in their name.
+checked=false
 case "${3:-}" in
-    --release) publish=true; name="skeptikal-strata-v0.2.34-gfx1151-glimmer-1.5-int4-r5.1" ;;
+    --release) checked=true; name="$name-native" ;;
     "") ;;
     *) echo "Use package-glimmer.sh [build-dir] [out-dir] [--release]" >&2; exit 2 ;;
 esac
@@ -29,27 +29,18 @@ r5=docs/bench-results/2026-12-22-glimmer-r5-gfx1151
 git diff --exit-code "$rev" -- engine terminal tools/tiercel docs/MUSE_GLIMMER.md docs/STRIX_MAINTENANCE.md "$proof" "$pre" "$split" "$r4" "$r5"
 enabled() { grep -Fxq "STRATA_MUSE_$1:BOOL=ON" "$build/CMakeCache.txt"; }
 prefill=original
-dual=false
 if enabled GFX1151_PREFILL || enabled GFX1151_TAIL || enabled GFX1151_WAVE; then
     prefill=custom-native
 fi
-if enabled A4_LAB; then
-    dual=true
-    prefill=custom-mixed
-    if enabled GFX1151_PREFILL && enabled GFX1151_WAVE && enabled GFX1151_TAIL && ! enabled LONG_SEGMENTS; then
-        if enabled GFX1151_STAGE && enabled GFX1151_SPLIT; then
-            prefill=gfx1151-r5-mixed
-        elif ! enabled GFX1151_STAGE && ! enabled GFX1151_SPLIT; then
-            prefill=gfx1151-r4-mixed
-        fi
-    fi
+if enabled GFX1151_PREFILL && enabled GFX1151_WAVE && enabled GFX1151_TAIL && enabled GFX1151_STAGE && ! enabled LONG_SEGMENTS; then
+    prefill=gfx1151-r5-native
 fi
-if $publish; then
+if $checked; then
     git diff --exit-code 8be7a73e85d556ea2e3582a8a8f5421fbbf48f2a "$rev" -- engine
-fi
-if $publish && [[ $prefill != gfx1151-r5-mixed ]]; then
-    echo "R5 requires PREFILL, WAVE, TAIL, A4_LAB, STAGE, SPLIT and 256-key segments. See docs/MUSE_GLIMMER.md." >&2
-    exit 1
+    if [[ $prefill != gfx1151-r5-native ]] || enabled A4_LAB || enabled GFX1151_SPLIT; then
+        echo "Use the native R5 build in docs/MUSE_GLIMMER.md with A4_LAB and SPLIT disabled." >&2
+        exit 1
+    fi
 fi
 segments=256
 if enabled LONG_SEGMENTS || ! enabled GFX1151_PREFILL; then segments=1024; fi
@@ -57,21 +48,18 @@ grep -Fxq "CMAKE_HOME_DIRECTORY:INTERNAL=$root/engine" "$build/CMakeCache.txt"
 grep -Fxq "STRATA_MUSE_GLIMMER:BOOL=ON" "$build/CMakeCache.txt"
 grep -Fxq "BUILD_TESTING:BOOL=ON" "$build/CMakeCache.txt"
 cmake --build "$build" --parallel 4
-if $dual; then
-    cmake --build "$build" --parallel 4 --target strata-muse-glimmer-a4-lab
-fi
 stage=$(mktemp -d)
 trap 'rm -rf -- "$stage"' EXIT
 ctest --test-dir "$build" --no-tests=error --output-on-failure --timeout 120 --output-junit "$stage/tests.xml"
-if $publish; then
+if $checked; then
     python3 -ISB - "$stage/tests.xml" <<'PY'
 from xml.etree import ElementTree
 import sys
 tests = ElementTree.parse(sys.argv[1]).getroot().findall("testcase")
 sys.path.insert(0, "tools/tiercel")
-from glimmer_r5_report import TESTS
+from glimmer_r5_report import NATIVE_TESTS
 
-if (len(tests) != len(TESTS) or {t.get("name") for t in tests} != TESTS
+if (len(tests) != len(NATIVE_TESTS) or {t.get("name") for t in tests} != NATIVE_TESTS
         or any(t.get("status") != "run" or any(t.find(tag) is not None for tag in ("skipped", "failure", "error"))
                for t in tests)):
     sys.exit("The release requires all native checks, including the HIP cases.")
@@ -79,10 +67,6 @@ PY
 fi
 pkg="$stage/$name"
 cmake --install "$build" --prefix "$pkg"
-if $dual; then
-    mv "$pkg/bin/strata-muse-glimmer" "$pkg/bin/strata-muse-glimmer-native"
-    install -m 755 "$build/strata-muse-glimmer-a4-lab" "$pkg/bin/strata-muse-glimmer"
-fi
 # Keep Strata's server, CLI and helpers. Other families' draft vocabularies,
 # expert profiles, projected GGUF weights and image fixtures have no role here.
 git archive "$rev" LICENSE terminal/strata.py terminal/setup.py terminal/requirements.txt \
@@ -103,34 +87,27 @@ git archive "$rev" LICENSE terminal/strata.py terminal/setup.py terminal/require
         exit 1
     fi
     sed -e 's@](bench-results/@](docs/bench-results/@g' -e 's@](STRIX_MAINTENANCE.md@](docs/STRIX_MAINTENANCE.md@g' -e 's@]([.][.]/tools/@](tools/@g' docs/MUSE_GLIMMER.md > README.md
-    python3 -ISB - "$rev" "$prefill" "$segments" "$publish" <<'PY'
+    python3 -ISB - "$rev" "$prefill" "$segments" "$checked" <<'PY'
 import hashlib, json, pathlib, subprocess, sys
 exe = pathlib.Path("bin/strata-muse-glimmer")
 identity = subprocess.check_output([exe, "--version"], text=True).strip()
-prefix = "experimental-a4 " if sys.argv[2].endswith("-mixed") else ""
-if not identity.startswith(prefix + "strata-muse-glimmer 1.5 HIP gfx1151 model sources "):
+if not identity.startswith("strata-muse-glimmer 1.5 HIP gfx1151 model sources "):
     sys.exit("unexpected binary")
 print(identity)
 build = {"source": sys.argv[1], "binary_sha256": hashlib.sha256(exe.read_bytes()).hexdigest(),
          "arch": "muse_glimmer", "backend": "hip", "gpu": "gfx1151",
          "model_source": identity.split()[-1], "status": "experimental", "prefill": sys.argv[2],
          "checkpoints": "tools/tiercel/glimmer_weights.json", "kv_dtype": "int4_global_f16_window",
-         "long_segment_keys": int(sys.argv[3]), "prompt_lookup_default": False}
-if build["prefill"] == "gfx1151-r5-mixed":
-    build.update(stage_global_kv=True, packed_split=True)
-if prefix:
-    native = exe.with_name(exe.name + "-native")
-    if prefix + subprocess.check_output([native, "--version"], text=True).strip() != identity:
-        sys.exit("native and mixed workers have different identities")
-    build.update(default_precision="mixed", native_binary_sha256=hashlib.sha256(native.read_bytes()).hexdigest(),
-                 mixed_worker=str(exe), native_worker=str(native), experimental_a4="all",
-                 mixed_chunk=2048, mixed_text_only=True)
+         "long_segment_keys": int(sys.argv[3]), "prompt_lookup_default": False,
+         "default_precision": "native", "native_worker": str(exe)}
+if build["prefill"] == "gfx1151-r5-native":
+    build.update(stage_global_kv=True, packed_split=False)
 if sys.argv[4] == "true":
-    build.update(revision="r5.1", control_source=build["source"],
+    build.update(revision="r5.1-native", control_source=build["source"],
                  engine_source="8be7a73e85d556ea2e3582a8a8f5421fbbf48f2a")
 pathlib.Path("BUILD.json").write_text(json.dumps(build, indent=2) + "\n")
 PY
-    if $publish; then
+    if $checked; then
         python3 -ISB tools/tiercel/glimmer_report.py --package
         python3 -ISB tools/tiercel/maintenance_check.py --package --identity-only --expected-source "$rev"
     fi

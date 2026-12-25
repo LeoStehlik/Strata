@@ -1,5 +1,7 @@
 # Qwen4 R2.1 and Muse Glimmer 1.5 R5.1
 
+**Glimmer precision.** The published R5.1 archive defaults to mixed. Pass `--precision native` to its launcher. The [current source build](MUSE_GLIMMER.md#build-from-source) packages only the native worker. Use a fresh folder when extracting it.
+
 **25 December 2026 · Skeptikal Strata v0.2.34 · Linux x86-64 · Radeon 8060S (gfx1151)**
 
 The oldest of six requests went fifth. We reproduced that on both servers by holding the single slot, sending six requests over ten seconds and letting the first request send a keepalive. After the patch the server took requests 1, 2, 3, 4, 5 and 6 in that order. You can run the same check in eleven seconds without loading weights.

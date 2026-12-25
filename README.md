@@ -14,7 +14,7 @@ I care about how long an agent takes to get the job done. That includes reading 
 | --- | --- | --- |
 | [Qwen4 Q8_0 + BF16 R2.1](https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-gfx1151-r2.1/skeptikal-strata-v0.2.34-gfx1151-r2.1-qwen4-q8-bf16.tar.gz) | Qwen4-35B-A3B, Q8_0 backbone and BF16 per-layer embeddings | One pass, MTP depth 3, verified HIP projections, 8 GiB conversation cache, GDSF eviction and short prefix checkpoints |
 | [Flash-Next T2 R2](https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-gfx1151-r2/skeptikal-strata-v0.2.34-gfx1151-r2-flash-next-t2.tar.gz) | Qwen3.8 Flash-Next UD-Q4_K_XL with Alexey Fateev’s loop adapter | Two passes with corrected GDN head order and DFlash2 up to eight tokens. Adaptive windows are opt-in with `--hybridspec`. |
-| [Muse Glimmer 1.5 R5.1 preview](https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r5.1/skeptikal-strata-v0.2.34-gfx1151-glimmer-1.5-int4-r5.1.tar.gz) | Meta Muse Glimmer 1.5 30B INT4, packed safetensors | Mixed prompt precision for text, native option for text and images. 131,072 tokens, xhigh reasoning, optional DFlash-2. |
+| [Muse Glimmer 1.5 R5.1 preview](https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r5.1/skeptikal-strata-v0.2.34-gfx1151-glimmer-1.5-int4-r5.1.tar.gz) | Meta Muse Glimmer 1.5 30B INT4, packed safetensors | Use `--precision native` for text and images. This download defaults to mixed. 131,072 tokens, xhigh reasoning, optional DFlash-2. |
 
 ## December 25 maintenance releases
 
@@ -34,9 +34,11 @@ Both profiles enable Wave32 INT8 attention and split selection across workgroups
 
 ## Muse Glimmer 1.5 on Strix Halo
 
-**Glimmer R5.1 ships both measured R5 workers.** On the same 96,682-token input, the mixed worker took 119.67 seconds to read the prompt, down from 122.07 on R4. Two reads per build, order reversed. Decode stayed at 29.97 tok/s on that prompt. [R5 measurements and reproduction](docs/bench-results/2026-12-22-glimmer-r5-gfx1151/README.md) · [Build guide](docs/MUSE_GLIMMER.md#build-from-source).
+**Native is the default in this checkout.** New packages use the R5 native worker for all text. It keeps eight-bit activations and the same INT4 weights. Reading 65,536 fresh source tokens took 100.62 seconds with native and 74.32 seconds with mixed. We chose the extra precision because rounding the prompt can change a greedy answer.
 
-**R4 introduced packed snapshots.** With a deliberately tight 640 MiB cache, R3 missed all six returns across three 8,192-token conversations. R4 hit all six. This checkout keeps [Gufo 0.1.1](https://github.com/franzmoca/muse-glimmer-gufo-extension/tree/e88cc56961804482520df82a85ec7bebe83a6dea) and the [R4 numerical safeguards](docs/bench-results/2026-12-21-glimmer-r4-gfx1151/README.md). Mixed precision can change answers. Use `--precision native` to compare.
+**Using the published R5.1 download?** Add `--precision native` to `tools/tiercel/glimmer.py`. That archive still ships both measured R5 workers. On the same 96,682-token input, the mixed worker took 119.67 seconds to read the prompt, down from 122.07 on R4. Two reads per build, order reversed. Decode stayed at 29.97 tok/s on that prompt. [R5 measurements and reproduction](docs/bench-results/2026-12-22-glimmer-r5-gfx1151/README.md) · [Build guide](docs/MUSE_GLIMMER.md#build-from-source).
+
+**R4 introduced packed snapshots.** With a deliberately tight 640 MiB cache, R3 missed all six returns across three 8,192-token conversations. R4 hit all six. This checkout keeps [Gufo 0.1.1](https://github.com/franzmoca/muse-glimmer-gufo-extension/tree/e88cc56961804482520df82a85ec7bebe83a6dea) and the [R4 numerical safeguards](docs/bench-results/2026-12-21-glimmer-r4-gfx1151/README.md).
 
 ### Earlier R3 preview
 
@@ -51,7 +53,7 @@ Both profiles enable Wave32 INT8 attention and split selection across workgroups
 
 The weights are the same. We changed how the Radeon 8060S handles attention and how many bits it uses while reading a long prompt. [The GPU work and timing records](docs/bench-results/2026-12-20-glimmer-split-gfx1151/wave/README.md) include all three builds and the cost of loading them.
 
-**R3 introduced a choice.** The preview starts in mixed precision. That can change the answer even with sampling off. On 24 short questions it got one more right and one more wrong than R2. Both scored 14/24. For native activation precision, add `--precision native`. That worker matched all 4,839 generated token IDs in 65 R2 comparisons. [See the answers and limits](docs/bench-results/2026-12-20-glimmer-split-gfx1151/precision/README.md).
+**R3 introduced a choice.** The R3 preview started in mixed precision. That can change the answer even with sampling off. On 24 short questions it got one more right and one more wrong than R2. Both scored 14/24. For native activation precision, add `--precision native`. That worker matched all 4,839 generated token IDs in 65 R2 comparisons. [See the answers and limits](docs/bench-results/2026-12-20-glimmer-split-gfx1151/precision/README.md).
 
 **A real task.** I gave Glimmer a blind code review in OpenCode. It said **do not merge** in 12m41s. The December 19 preview took 21m14s. The new run used 22 fewer model calls, found one of four target issues and reproduced an extra bug. Both missed two deadlocks. [What the model checked and where the 513 seconds went](docs/bench-results/2026-12-20-glimmer-split-gfx1151/review/README.md).
 

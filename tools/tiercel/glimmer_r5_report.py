@@ -27,20 +27,30 @@ TESTS = {"muse." + name for name in (
     "attention_wave", "attention_stage", "split_encode", "input", "cache_decode",
     "cache_gdsf", "config", "draft_policy", "weights", "projection", "attention",
     "executor", "drafter", "vision_encoder")}
+NATIVE_TESTS = TESTS - {"muse.split_encode"}
 
 
 def check_package(package, build):
     expected = dict(arch="muse_glimmer", backend="hip", gpu="gfx1151",
-                    prefill="gfx1151-r5-mixed", default_precision="mixed", mixed_worker=WORKER,
-                    native_worker=WORKER + "-native", mixed_chunk=2048, experimental_a4="all",
-                    mixed_text_only=True, status="experimental", model_source=r4.MODEL, kv_dtype=r4.KV,
+                    status="experimental", model_source=r4.MODEL, kv_dtype=r4.KV,
                     long_segment_keys=256, prompt_lookup_default=False, stage_global_kv=True,
-                    packed_split=True, checkpoints="tools/tiercel/glimmer_weights.json")
+                    checkpoints="tools/tiercel/glimmer_weights.json")
+    if build.get("prefill") == "gfx1151-r5-native":
+        expected.update(default_precision="native", native_worker=WORKER, packed_split=False)
+        require(not {"mixed_worker", "mixed_chunk", "mixed_text_only", "experimental_a4", "native_binary_sha256"}
+                .intersection(build), "unexpected dual-worker metadata")
+        require(set((package / "bin").glob("strata-muse-glimmer*")) == {package / WORKER},
+                "expected only the native worker")
+        workers = [(WORKER, "binary_sha256", NATIVE)]
+    else:
+        expected.update(prefill="gfx1151-r5-mixed", default_precision="mixed", mixed_worker=WORKER,
+                        native_worker=WORKER + "-native", mixed_chunk=2048, experimental_a4="all",
+                        mixed_text_only=True, packed_split=True)
+        workers = [(WORKER, "binary_sha256", MIXED), (WORKER + "-native", "native_binary_sha256", NATIVE)]
     require(re.fullmatch(r"[a-f0-9]{40}", build.get("source", "")), "invalid R5 source revision")
     for key, value in expected.items():
         require(type(build.get(key)) is type(value) and build[key] == value, f"invalid R5 metadata: {key}")
-    for path, key, digest in ((WORKER, "binary_sha256", MIXED),
-                              (WORKER + "-native", "native_binary_sha256", NATIVE)):
+    for path, key, digest in workers:
         require(sha(package / path) == build.get(key) == digest, f"unexpected R5 binary: {path}")
 
 

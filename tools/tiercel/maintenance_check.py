@@ -49,6 +49,14 @@ def package(root, expected_source=None):
         workers = [("strata", "binary_sha256", QWEN)]
         reference = json.loads((root / "tools/tiercel/release/qwen4-q8-bf16.json").read_text(encoding="utf-8"))
         check(b == dict(reference, revision=revision, control_source=source), "changed Qwen4 R2 profile")
+    elif revision == "r5.1-native":
+        check(b["arch"] == "muse_glimmer" and b["gpu"] == "gfx1151" and b["source"] == source
+              and b["engine_source"] == G_SOURCE and b["prefill"] == "gfx1151-r5-native"
+              and b["native_worker"] == "bin/strata-muse-glimmer" and b["default_precision"] == "native"
+              and b["stage_global_kv"] is True and b["packed_split"] is False
+              and b["prompt_lookup_default"] is False and "mixed_worker" not in b,
+              "wrong native Glimmer build")
+        workers = [("strata-muse-glimmer", "binary_sha256", NATIVE)]
     elif revision == "r5.1":
         check(b["arch"] == "muse_glimmer" and b["gpu"] == "gfx1151" and b["source"] == source
               and b["engine_source"] == G_SOURCE and b["prefill"] == "gfx1151-r5-mixed"

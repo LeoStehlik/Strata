@@ -15,15 +15,17 @@ WORKER = "strata-muse-glimmer"
 
 
 def worker_paths(root):
-    """Source builds stay native. Dual-worker archives default to mixed."""
+    """Prefer native even in legacy archives where the unsuffixed executable is mixed."""
     manifest = root / "BUILD.json"
-    if manifest.is_file():
-        main = root / "bin" / WORKER
-        if json.loads(manifest.read_text(encoding="utf-8")).get("prefill") in (
-                "gfx1151-r3-mixed", "gfx1151-r4-mixed", "gfx1151-r5-mixed", "custom-mixed"):
-            return main, main.with_name(WORKER + "-native"), main
     main = root / "bin" / WORKER
-    if not main.is_file():
+    legacy = main.with_name(WORKER + "-native")
+    if manifest.is_file():
+        build = json.loads(manifest.read_text(encoding="utf-8"))
+        if build.get("prefill") in ("gfx1151-r3-mixed", "gfx1151-r4-mixed", "gfx1151-r5-mixed", "custom-mixed"):
+            return legacy, legacy, main
+    elif legacy.is_file():
+        return legacy, legacy, main
+    elif not main.is_file():
         main = root / "build-glimmer" / WORKER
     return main, main, main.with_name(WORKER + "-a4-lab")
 
@@ -77,8 +79,8 @@ def main(argv=None):
                      help="propose exact text continuations before DFlash-2 and verify every token")
     worker = cli.add_mutually_exclusive_group()
     worker.add_argument("--exe", type=Path, help="path to a custom worker")
-    worker.add_argument("--precision", choices=("mixed", "native"),
-                        help="prompt activations, mixed in dual-worker archives and native in source builds")
+    worker.add_argument("--precision", choices=("native", "mixed"),
+                        help="prompt activations (native by default, mixed requires a separate laboratory worker)")
     cli.add_argument("--context", type=int, default=131072)
     cli.add_argument("--chunk", type=int, default=2048)
     cli.add_argument("--cache-mib", type=int, default=4096)

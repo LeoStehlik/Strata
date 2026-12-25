@@ -258,7 +258,7 @@ def verify(folder=REPORT, package=None, prefill=PREFILL):
     current, r2 = verify_prefill(prefill, digest, shared)
     if package is not None:
         build = read(package / "BUILD.json")
-        if build.get("prefill") == "gfx1151-r5-mixed":
+        if build.get("prefill") in ("gfx1151-r5-mixed", "gfx1151-r5-native"):
             from glimmer_r3_report import verify_release
             from glimmer_r4_report import verify_r4
             from glimmer_r5_report import verify_r5

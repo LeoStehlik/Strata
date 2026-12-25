@@ -59,6 +59,21 @@ class MaintenanceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "worker"):
                 check.package(self.root)
 
+    def test_native_uses_the_measured_worker_at_the_standard_path(self):
+        b = dict(revision="r5.1-native", source=self.control, control_source=self.control, engine_source=check.G_SOURCE,
+                 binary_sha256=check.NATIVE, native_worker="bin/strata-muse-glimmer", gpu="gfx1151",
+                 arch="muse_glimmer", default_precision="native", prompt_lookup_default=False,
+                 prefill="gfx1151-r5-native", stage_global_kv=True, packed_split=False)
+        self.build.write_text(json.dumps(b))
+        with patch.object(check, "digest", return_value=check.NATIVE) as digest:
+            self.assertEqual(check.package(self.root, self.control)["workers"], 1)
+            digest.assert_called_once_with(self.root / "bin/strata-muse-glimmer")
+            for override in (dict(default_precision="mixed"), dict(prefill="gfx1151-r5-mixed"),
+                             dict(binary_sha256=check.GLIMMER), dict(revision="r5.1"), dict(packed_split=True)):
+                self.build.write_text(json.dumps(dict(b, **override)))
+                with self.subTest(override), self.assertRaises(ValueError):
+                    check.package(self.root)
+
     def test_glimmer_requires_both_workers_and_the_same_control(self):
         b = dict(revision="r5.1", source=self.control, control_source=self.control, engine_source=check.G_SOURCE,
                  binary_sha256=check.GLIMMER, native_binary_sha256=check.NATIVE, gpu="gfx1151",

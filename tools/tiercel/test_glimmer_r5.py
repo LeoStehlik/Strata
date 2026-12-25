@@ -41,7 +41,7 @@ class R5Tests(unittest.TestCase):
             cfg = manifest()
             for build in ("gfx1151-r3-mixed", "gfx1151-r4-mixed", "gfx1151-r5-mixed", "custom-mixed"):
                 (root / "BUILD.json").write_text(json.dumps(dict(cfg, prefill=build)))
-                self.assertEqual(glimmer.worker_paths(root), (mixed, native, mixed))
+                self.assertEqual(glimmer.worker_paths(root), (native, native, mixed))
             with patch.object(report, "sha", side_effect={mixed: report.MIXED, native: report.NATIVE}.__getitem__):
                 report.check_package(root, cfg)
                 for key, value in (("stage_global_kv", False), ("packed_split", 1), ("source", "bad"),
@@ -55,6 +55,30 @@ class R5Tests(unittest.TestCase):
                         report.check_package(root, {k: v for k, v in cfg.items() if k != key})
             with patch.object(report, "sha", side_effect={mixed: report.NATIVE, native: report.MIXED}.__getitem__):
                 with self.assertRaises(ValueError):
+                    report.check_package(root, cfg)
+
+    def test_native_package_requires_one_matching_worker(self):
+        cfg = manifest()
+        for key in ("mixed_worker", "mixed_chunk", "mixed_text_only", "experimental_a4", "native_binary_sha256"):
+            del cfg[key]
+        cfg.update(prefill="gfx1151-r5-native", default_precision="native", native_worker=report.WORKER,
+                   binary_sha256=report.NATIVE, packed_split=False)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "BUILD.json").write_text(json.dumps(cfg))
+            worker = root / report.WORKER
+            worker.parent.mkdir()
+            worker.touch()
+            self.assertEqual(glimmer.worker_paths(root)[:2], (worker, worker))
+            with patch.object(report, "sha", return_value=report.NATIVE):
+                report.check_package(root, cfg)
+                for override in (dict(default_precision="mixed"), dict(native_worker=report.WORKER + "-native"),
+                                 dict(mixed_worker=report.WORKER), dict(binary_sha256=report.MIXED),
+                                 dict(packed_split=True), dict(stage_global_kv=False)):
+                    with self.subTest(override), self.assertRaises(ValueError):
+                        report.check_package(root, dict(cfg, **override))
+                (root / (report.WORKER + "-a4-lab")).touch()
+                with self.assertRaisesRegex(ValueError, "only the native worker"):
                     report.check_package(root, cfg)
 
     def test_all_measurements(self):
