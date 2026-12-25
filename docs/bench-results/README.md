@@ -4,7 +4,7 @@ Raw results and short reports from measurement runs, one folder per run, named b
 the Strata version, hardware and method of its own day, and none is a statement about a later release. Current numbers are in the
 [docs](../README.md) and the [README](../../README.md); how to measure is in [BENCHMARK_PROTOCOL.md](../BENCHMARK_PROTOCOL.md).
 
-This page is built by `python tools/bench_results_index.py` (`--check` fails when a folder is missing from it). 189 folders and 3 loose files, 2889 files in all.
+This page is built by `python tools/bench_results_index.py` (`--check` fails when a folder is missing from it). 190 folders and 3 loose files, 2897 files in all.
 
 
 ## 2026-09
@@ -211,10 +211,11 @@ This page is built by `python tools/bench_results_index.py` (`--check` fails whe
 | [2026-12-06-standard-rtx-4070-ti-20261206T084831Z-8a415bcd](2026-12-06-standard-rtx-4070-ti-20261206T084831Z-8a415bcd/) | Strata standard benchmark: NVIDIA GeForce RTX 4070 Ti | 9 |
 | [2026-12-19-glimmer-gfx1151](2026-12-19-glimmer-gfx1151/) | Muse Glimmer 1.5 on a single Strix Halo with Strata and DFlash-2 | 20 |
 | [2026-12-20-glimmer-prefill-gfx1151](2026-12-20-glimmer-prefill-gfx1151/) | Glimmer 1.5 R2 prefill on one Strix Halo | 27 |
-| [2026-12-20-glimmer-split-gfx1151](2026-12-20-glimmer-split-gfx1151/) | A thousand uncached prompt tokens a second on Glimmer | 103 |
+| [2026-12-20-glimmer-split-gfx1151](2026-12-20-glimmer-split-gfx1151/) | A thousand uncached prompt tokens a second on Glimmer | 105 |
 | [2026-12-21-glimmer-r4-gfx1151](2026-12-21-glimmer-r4-gfx1151/) | Glimmer R4 on Strix Halo · fitting another conversation in memory | 57 |
 | [2026-12-22-glimmer-r5-gfx1151](2026-12-22-glimmer-r5-gfx1151/) | Muse Glimmer 1.5 R5 on Strix Halo | 65 |
 | [2026-12-22-qwen-r2-gfx1151](2026-12-22-qwen-r2-gfx1151/) | Qwen R2 on gfx1151 | 7 |
+| [2026-12-25-glimmer-r52-gfx1151](2026-12-25-glimmer-r52-gfx1151/) | Why Glimmer R5.2 uses native precision | 6 |
 
 ## Loose files
 

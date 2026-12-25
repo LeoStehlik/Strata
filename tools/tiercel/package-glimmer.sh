@@ -26,7 +26,8 @@ pre=docs/bench-results/2026-12-20-glimmer-prefill-gfx1151
 split=docs/bench-results/2026-12-20-glimmer-split-gfx1151
 r4=docs/bench-results/2026-12-21-glimmer-r4-gfx1151
 r5=docs/bench-results/2026-12-22-glimmer-r5-gfx1151
-git diff --exit-code "$rev" -- engine terminal tools/tiercel docs/MUSE_GLIMMER.md docs/STRIX_MAINTENANCE.md "$proof" "$pre" "$split" "$r4" "$r5"
+r52=docs/bench-results/2026-12-25-glimmer-r52-gfx1151
+git diff --exit-code "$rev" -- engine terminal tools/tiercel docs/MUSE_GLIMMER.md docs/STRIX_MAINTENANCE.md "$proof" "$pre" "$split" "$r4" "$r5" "$r52"
 enabled() { grep -Fxq "STRATA_MUSE_$1:BOOL=ON" "$build/CMakeCache.txt"; }
 prefill=original
 if enabled GFX1151_PREFILL || enabled GFX1151_TAIL || enabled GFX1151_WAVE; then
@@ -78,8 +79,8 @@ git archive "$rev" LICENSE terminal/strata.py terminal/setup.py terminal/require
     tools/tiercel/glimmer_a4_report.py tools/tiercel/glimmer_r3_report.py tools/tiercel/glimmer_a4_check.py \
     tools/tiercel/glimmer_trace.py tools/tiercel/glimmer_replay_check.py tools/tiercel/glimmer_r4_report.py tools/tiercel/glimmer_r5_report.py \
     tools/tiercel/glimmer_tool_check.py tools/tiercel/glimmer_text_check.py tools/tiercel/glimmer_repeat.py tools/tiercel/glimmer_kernel_audit.py \
-    tools/tiercel/maintenance_check.py docs/STRIX_MAINTENANCE.md docs/MUSE_GLIMMER.md engine/src/muse_glimmer \
-    "$proof" "$pre" "$split" "$r4" "$r5" 'engine/third_party/*/LICENSE' 'engine/third_party/*/NOTICE.md' | tar --no-same-permissions -xf - -C "$pkg"
+    tools/tiercel/glimmer_precision.py tools/tiercel/maintenance_check.py docs/STRIX_MAINTENANCE.md docs/MUSE_GLIMMER.md engine/src/muse_glimmer \
+    "$proof" "$pre" "$split" "$r4" "$r5" "$r52" 'engine/third_party/*/LICENSE' 'engine/third_party/*/NOTICE.md' | tar --no-same-permissions -xf - -C "$pkg"
 (
     cd "$pkg"
     if find . -type f \( -name '*.bin' -o -name '*.gguf' -o -name '*.safetensors' \) -print -quit | grep -q .; then

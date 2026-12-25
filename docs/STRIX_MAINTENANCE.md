@@ -1,6 +1,10 @@
-# Qwen4 R2.1 and Muse Glimmer 1.5 R5.1
+# Qwen4 R2.1 and Muse Glimmer 1.5 R5.2
 
-**Glimmer precision.** The published R5.1 archive defaults to mixed. Pass `--precision native` to its launcher. The [current source build](MUSE_GLIMMER.md#build-from-source) packages only the native worker. Use a fresh folder when extracting it.
+**[Glimmer R5.2 preview](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r5.2)** ships the R5.1 native worker alone. Native got 60 of 72 immediate answers right, compared with 53 for mixed. With xhigh both got all 72 right. [Read the evidence and speed cost](bench-results/2026-12-25-glimmer-r52-gfx1151/README.md). The normal in-memory prefix cache stays. There is no edit-checkpoint experiment in this build.
+
+Extract into a new directory and regenerate saved profiles with `--plan`. The new `bin/strata-muse-glimmer` matches the previous `bin/strata-muse-glimmer-native`. The R5.1 server, tool handling, streaming, DFlash-2 and weight files are unchanged. To reproduce this behaviour with the [R5.1 archive](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r5.1), pass `--precision native`.
+
+## Earlier R5.1 and Qwen4 R2.1 maintenance checks
 
 **25 December 2026 · Skeptikal Strata v0.2.34 · Linux x86-64 · Radeon 8060S (gfx1151)**
 
@@ -12,7 +16,7 @@ The oldest of six requests went fifth. We reproduced that on both servers by hol
 | [Glimmer R5.1 preview](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r5.1) | Glimmer 1.5 30B INT4 weights, R5 mixed and native workers, DFlash-2 policy | First public package with R4 and R5 GPU work, plus text rendering, tool argument and reporting fixes |
 | [Flash-Next T2 R2](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-gfx1151-r2) | Existing two-pass release | No new archive |
 
-The two new tags point to the same fork commit. They package different workers. We stayed on our v0.2.34 base and brought over selected changes after reviewing upstream [v0.2.41](https://github.com/Niko1221/Strata/releases/tag/v0.2.41), [v0.2.42](https://github.com/Niko1221/Strata/releases/tag/v0.2.42) and pending patches. The experimental R6 two-path decoder stays out. Our [R5 and R6 comparison](https://github.com/LeoStehlik/qwen4-vs-qwen3.8-flash-next-coding-bakeoff/blob/main/docs/glimmer-r5-r6.md) explains the decision.
+The R5.1 and R2.1 tags point to the same fork commit. They package different workers. We stayed on our v0.2.34 base and brought over selected changes after reviewing upstream [v0.2.41](https://github.com/Niko1221/Strata/releases/tag/v0.2.41), [v0.2.42](https://github.com/Niko1221/Strata/releases/tag/v0.2.42) and pending patches. The experimental R6 two-path decoder stays out. Our [R5 and R6 comparison](https://github.com/LeoStehlik/qwen4-vs-qwen3.8-flash-next-coding-bakeoff/blob/main/docs/glimmer-r5-r6.md) explains the decision.
 
 ## What changes for a client
 
@@ -28,7 +32,7 @@ The queue and parser tests use scripted responses. Glimmer preserved the intende
 
 We used OpenCode and OpenClaw in isolated sessions with temporary files. A scripted worker asked each client to read a file, waited for the tool result and returned a UTF-8 reply. We held the slot past the ten-second keepalive. In a separate trial we disconnected mid-stream and checked that the server saw the cancellation, released the slot and left the queue empty.
 
-We also ran the workers with real weights. Qwen4 streamed an arithmetic answer, passed a four-line XML file to a tool unchanged and read back a receipt. We checked the full 262,144-token launch profile separately and limited the second copy of Qwen4 to an 8,192-token context for inference. Both Glimmer workers handled the HTTP and tool checks. Native also handled an image change and a return to the original image. See the attached `maintenance-checks.json` for the tested settings and limits. These are short functional checks. We did not repeat the coding benchmark.
+We also ran the workers with real weights. Qwen4 streamed an arithmetic answer, passed a four-line XML file to a tool unchanged and read back a receipt. We checked the full 262,144-token launch profile separately and limited the second copy of Qwen4 to an 8,192-token context for inference. Both Glimmer workers handled the HTTP and tool checks. Native also handled an image change and a return to the original image. See each earlier release’s `maintenance-checks.json` for the tested settings and limits. These are short functional checks. We did not repeat the coding benchmark.
 
 ## Check a download
 
@@ -62,7 +66,8 @@ It uses a loopback server and a scripted engine. It checks chat completions, Mes
 | Qwen4 R2 | `027fa4393a3d00d089a2e84ecd2ea1702274fc77` | `d71f9a5952a5` |
 | Glimmer R5 mixed | `8be7a73e85d556ea2e3582a8a8f5421fbbf48f2a` | `3f6789f7f641` |
 | Glimmer R5 native | same | `6bd448028c03` |
+| Glimmer R5.2 native | `3dd34d9d1d9389c81460211bc4edb6700811d42b` | `6bd448028c03` |
 
-Keep old folders and state directories separate. Qwen4 uses a fresh `v0.2.34-r2.1` state directory unless you supply one. To roll back, stop the new server and launch [Qwen R2](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-gfx1151-r2) or [Glimmer R3](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r3) from its own folder. The model weights can stay in place. Start a fresh conversation when changing builds.
+Keep old folders and state directories separate. Qwen4 uses a fresh `v0.2.34-r2.1` state directory unless you supply one. To roll back, stop the new server and launch [Qwen R2](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-gfx1151-r2) or [Glimmer R5.1](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r5.1) with `--precision native` from its own folder. The model weights can stay in place. Start a fresh conversation when changing builds.
 
-For source builds see the [Qwen4 guide](https://github.com/LeoStehlik/skeptikal-strata/blob/skeptikal-techie-v0.2.34-gfx1151-r2.1/docs/SKEPTIKAL_TECHIE.md#build-from-source) and [Glimmer guide](https://github.com/LeoStehlik/skeptikal-strata/blob/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r5.1/docs/MUSE_GLIMMER.md#build-from-source). The release packagers require the measured worker digests. Build paths can affect HIP symbol names even with identical sources. To reproduce the Qwen4 archive from the published executable, run `bash tools/tiercel/package.sh --qwen4 /path/to/bin/strata new-output-directory` from the exact release commit.
+For source builds see the [Qwen4 guide](https://github.com/LeoStehlik/skeptikal-strata/blob/skeptikal-techie-v0.2.34-gfx1151-r2.1/docs/SKEPTIKAL_TECHIE.md#build-from-source) and [Glimmer guide](https://github.com/LeoStehlik/skeptikal-strata/blob/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r5.2/docs/MUSE_GLIMMER.md#build-from-source). The release packagers require the measured worker digests. Build paths can affect HIP symbol names even with identical sources. To reproduce the Qwen4 archive from the published executable, run `bash tools/tiercel/package.sh --qwen4 /path/to/bin/strata new-output-directory` from the exact release commit.

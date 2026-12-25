@@ -285,6 +285,11 @@ def verify(folder=REPORT, package=None, prefill=PREFILL):
         from glimmer_r5_report import verify_r5
         r2 = verify_r5() + [""] + verify_r4() + [""] + verify_release(current, digest) + [""] + r2
 
+    if ((package is None and folder == REPORT and prefill == PREFILL)
+            or (package is not None and build.get("revision") == "r5.2")):
+        from glimmer_precision import verify_precision
+        r2 = verify_precision() + [""] + r2
+
     return r2 + ["", "Original Glimmer preview, 19 Dec 2026"] + results
 
 

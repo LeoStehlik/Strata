@@ -1,0 +1,732 @@
+{
+  "mode": "direct",
+  "precision": "mixed",
+  "binary": "3f6789f7f641da516bd29ceb923b461996c5282ba0f403aa087c6a30a68d1c01",
+  "inputs": "e809471dd660650eb4ce165fc40abd9c18e150c5785f505d4394a713cf2b5389",
+  "options": "cache_prompt=0 temperature=0 dflash2=1",
+  "cap": 48,
+  "score": 53,
+  "outcome": "eed3f20d4b94f387ae65bdf1b93b5a71c91c216a4eef7e807bcba2a04f787708",
+  "runs": [
+    {
+      "label": "changes-00",
+      "prompt": 1265,
+      "prompt_sha256": "4fd3be8fdff52abc5767c8c8b1e17a778c8e9df4918d4cd5a67244e089e6c5a7",
+      "tokens": 2,
+      "sha256": "afb00d2be461d3eba55b5260dde371e7187742ec39fdfb9ab39729371f2da575",
+      "finish": "eos",
+      "expected": "146",
+      "answer": "109"
+    },
+    {
+      "label": "changes-01",
+      "prompt": 1621,
+      "prompt_sha256": "589da90d7cbdf120d72302e28d493413c1b3cefeae096f6e61c545e46d2b503b",
+      "tokens": 2,
+      "sha256": "36324ffc53f2c86435d206d69735f3988a3fe243b2c2aeffc2c6a3b20a6102b5",
+      "finish": "eos",
+      "expected": "122",
+      "answer": "47"
+    },
+    {
+      "label": "changes-02",
+      "prompt": 2103,
+      "prompt_sha256": "7bc8d55066200879d9286f47c5c82fa643f933adcb26cbb86cb0fb4a4e0d1ca3",
+      "tokens": 2,
+      "sha256": "1c624c0e30518357c863d69c162aa077bb7facd17e975ebbdf0a163bce911388",
+      "finish": "eos",
+      "expected": "60",
+      "answer": "41"
+    },
+    {
+      "label": "changes-03",
+      "prompt": 1265,
+      "prompt_sha256": "16e155a7fbf549e39ce553dffd828908331ec191174dec740eedf73eb182d507",
+      "tokens": 2,
+      "sha256": "66009252428a27c8245a28bfcac9d0cd2840f72a671a404e75aad866cd8d94f8",
+      "finish": "eos",
+      "expected": "64",
+      "answer": "14"
+    },
+    {
+      "label": "changes-04",
+      "prompt": 1617,
+      "prompt_sha256": "8de32116c8488ba46b957f31ff4b5c5ecbcfa2a3299338e73312137257ab6604",
+      "tokens": 2,
+      "sha256": "0a7ae0e7673f086e0674b8af5378e3ca06efb4a7e0a430939db1d3fe1efc7872",
+      "finish": "eos",
+      "expected": "86",
+      "answer": "86"
+    },
+    {
+      "label": "changes-05",
+      "prompt": 2099,
+      "prompt_sha256": "e73073f50f3faff3bd129d5664dc525edb66880610b226571aedc63fa99ae003",
+      "tokens": 2,
+      "sha256": "9262b97b6b4e20b6d4914827f0c5af78933cdd3adc0fdc59d93181d6e3a0a55b",
+      "finish": "eos",
+      "expected": "70",
+      "answer": "70"
+    },
+    {
+      "label": "changes-06",
+      "prompt": 1265,
+      "prompt_sha256": "aefc092532ef70181d9a8d20450d3c72dd3e5dbbd84b0f7f3f7db0e5a7053ed0",
+      "tokens": 2,
+      "sha256": "c76830a044f8fc58cd97ff2becda2a67b13744f635965a69d8098f1d80d71fa6",
+      "finish": "eos",
+      "expected": "138",
+      "answer": "138"
+    },
+    {
+      "label": "changes-07",
+      "prompt": 1620,
+      "prompt_sha256": "f4ac53bfd467696fe32c6da04edadeacf244b909293837a91137a95dc01858e2",
+      "tokens": 2,
+      "sha256": "0d1e6ae2daa15fa477256544b5ec8c336c6563632a0710832c7fc55865334153",
+      "finish": "eos",
+      "expected": "53",
+      "answer": "33"
+    },
+    {
+      "label": "changes-08",
+      "prompt": 2105,
+      "prompt_sha256": "177ebf3fe6ae6fa817f016e0e8316e36e4f0c129e22c30cc7734e6c8773d2c50",
+      "tokens": 2,
+      "sha256": "4aa09ac94935f324c4f8c77de09c1da8f225e19fff14c72a65f84141b503af8d",
+      "finish": "eos",
+      "expected": "97",
+      "answer": "68"
+    },
+    {
+      "label": "changes-09",
+      "prompt": 1263,
+      "prompt_sha256": "21c2d9d6dd15935411b8649618b5cd592bd16577b54a36398181c799f690f25c",
+      "tokens": 2,
+      "sha256": "43b97102331bed500cdc98bec70e120a9fe97663384bd27a871cf177de8a4ed7",
+      "finish": "eos",
+      "expected": "142",
+      "answer": "142"
+    },
+    {
+      "label": "changes-10",
+      "prompt": 1607,
+      "prompt_sha256": "331c7bce10ed2ec8e8f5c37a08bfc4af9035110a9948b242df007f9e2a49882d",
+      "tokens": 2,
+      "sha256": "428f89df0a051804d07120c8c4247ce85528ac22c699ed593a411add09508022",
+      "finish": "eos",
+      "expected": "108",
+      "answer": "82"
+    },
+    {
+      "label": "changes-11",
+      "prompt": 2105,
+      "prompt_sha256": "ecb4f40e6df2f895c9fdc2871eba46e2cee39eda332e3df9c53b25a55a024988",
+      "tokens": 2,
+      "sha256": "efd5aeb63b0678ec6f7ce189455b2a533b1ab192e5283c0c278e26d581d39719",
+      "finish": "eos",
+      "expected": "163",
+      "answer": "97"
+    },
+    {
+      "label": "dispatch-00",
+      "prompt": 1256,
+      "prompt_sha256": "f6b8dd8b4c5796188198b55870471c366b45c4e7e88c23d56309be8fe4540fbf",
+      "tokens": 3,
+      "sha256": "0f46d065a7342dbb63252b55cee50a66ff49c3429b003b47054ff49770cd5897",
+      "finish": "eos",
+      "expected": "send_notice",
+      "answer": "send_notice"
+    },
+    {
+      "label": "dispatch-01",
+      "prompt": 1608,
+      "prompt_sha256": "f32ce8fe5118ab04a73ea5d93af8f3ab738f17b723289e5146567d4a9be1270e",
+      "tokens": 3,
+      "sha256": "536a70411534f3804405f4d92772e22f62584277290defaa8caae517ec56e951",
+      "finish": "eos",
+      "expected": "ask_driver",
+      "answer": "ask_driver"
+    },
+    {
+      "label": "dispatch-02",
+      "prompt": 2076,
+      "prompt_sha256": "7f686b4345363c88c87e6b9ff325c9ef42ed2a62878115e7cfdcf0943b4278aa",
+      "tokens": 3,
+      "sha256": "04ca9769dd9d77404b96a01f313fb4b8e221e5c70199e6d97a5fe1faeeb8c65b",
+      "finish": "eos",
+      "expected": "hold_route",
+      "answer": "hold_route"
+    },
+    {
+      "label": "dispatch-03",
+      "prompt": 1254,
+      "prompt_sha256": "61d9dbc66c610e5b898bfe90cd7fe9d860d4fc5683f4a4f95ba571830145fb09",
+      "tokens": 3,
+      "sha256": "0f46d065a7342dbb63252b55cee50a66ff49c3429b003b47054ff49770cd5897",
+      "finish": "eos",
+      "expected": "send_notice",
+      "answer": "send_notice"
+    },
+    {
+      "label": "dispatch-04",
+      "prompt": 1608,
+      "prompt_sha256": "0e3185eacbd9c6a10de7bc3fe61be4f33eecf9c7d3315e152d5326f65a5dbf48",
+      "tokens": 3,
+      "sha256": "04ca9769dd9d77404b96a01f313fb4b8e221e5c70199e6d97a5fe1faeeb8c65b",
+      "finish": "eos",
+      "expected": "hold_route",
+      "answer": "hold_route"
+    },
+    {
+      "label": "dispatch-05",
+      "prompt": 2086,
+      "prompt_sha256": "e5662a04e2e8e4b1f9ba82761a83031ca0c9451bb73df7a6c515ca327136cedb",
+      "tokens": 3,
+      "sha256": "04ca9769dd9d77404b96a01f313fb4b8e221e5c70199e6d97a5fe1faeeb8c65b",
+      "finish": "eos",
+      "expected": "hold_route",
+      "answer": "hold_route"
+    },
+    {
+      "label": "dispatch-06",
+      "prompt": 1260,
+      "prompt_sha256": "69b0d2fdc3a4e61ca8c820dfdcd950e659774227b8d7f1e9ac969d0f26992bc2",
+      "tokens": 3,
+      "sha256": "eb078a75a38babe67bba0b8f2cd6fa6afe54bc3cdd1da113f00ed61dd58be28d",
+      "finish": "eos",
+      "expected": "log_visit",
+      "answer": "log_visit"
+    },
+    {
+      "label": "dispatch-07",
+      "prompt": 1606,
+      "prompt_sha256": "091acdb483854739ec3027c1faaf20101f10b7310e942aa4b5c503b3afb1f056",
+      "tokens": 3,
+      "sha256": "41b5b05db9e28228afd5a150aa04fd5e10b3003071448f1f00a83aca071508ea",
+      "finish": "eos",
+      "expected": "mark_ready",
+      "answer": "mark_ready"
+    },
+    {
+      "label": "dispatch-08",
+      "prompt": 2092,
+      "prompt_sha256": "0c90db07a6a07bfaecf88ae1837f6f2ab3687a5d6a7c9e09a68b063dd519fe7c",
+      "tokens": 3,
+      "sha256": "eb078a75a38babe67bba0b8f2cd6fa6afe54bc3cdd1da113f00ed61dd58be28d",
+      "finish": "eos",
+      "expected": "log_visit",
+      "answer": "log_visit"
+    },
+    {
+      "label": "dispatch-09",
+      "prompt": 1258,
+      "prompt_sha256": "58e2842217ba9a573422dfddf1e719713005cb126225f02b7a7b32c286453563",
+      "tokens": 3,
+      "sha256": "04ca9769dd9d77404b96a01f313fb4b8e221e5c70199e6d97a5fe1faeeb8c65b",
+      "finish": "eos",
+      "expected": "hold_route",
+      "answer": "hold_route"
+    },
+    {
+      "label": "dispatch-10",
+      "prompt": 1609,
+      "prompt_sha256": "b7685a53de4dfd446bb228ad7512eecf36a0ebbefc627d81572384394224247b",
+      "tokens": 3,
+      "sha256": "0f46d065a7342dbb63252b55cee50a66ff49c3429b003b47054ff49770cd5897",
+      "finish": "eos",
+      "expected": "send_notice",
+      "answer": "send_notice"
+    },
+    {
+      "label": "dispatch-11",
+      "prompt": 2084,
+      "prompt_sha256": "ccd4ab301519a3f2d549bb633dbd76c9156bb33e9c937c1945606dd62df95c7f",
+      "tokens": 3,
+      "sha256": "54143d7bdec1e83596a07eeff97373e9101659d9fc0d4670b6b4ea2544d2bfcf",
+      "finish": "eos",
+      "expected": "open_route",
+      "answer": "open_route"
+    },
+    {
+      "label": "invoice-00",
+      "prompt": 1278,
+      "prompt_sha256": "a20bc8106ec1836a4649e023420fc9d713e429e35dc65dc905cf37ac8885d30c",
+      "tokens": 2,
+      "sha256": "20552f001bd8218b23efefafe716a9c2fc3d9578d2f4f53e689c9b428f705e96",
+      "finish": "eos",
+      "expected": "98",
+      "answer": "98"
+    },
+    {
+      "label": "invoice-01",
+      "prompt": 1629,
+      "prompt_sha256": "4879f042f8bb828da40cec4b0057fe97a129516432d61e242d6bb0718dd99f1f",
+      "tokens": 2,
+      "sha256": "afb00d2be461d3eba55b5260dde371e7187742ec39fdfb9ab39729371f2da575",
+      "finish": "eos",
+      "expected": "109",
+      "answer": "109"
+    },
+    {
+      "label": "invoice-02",
+      "prompt": 2099,
+      "prompt_sha256": "5237351fa0316590642e9d1b91aca121db0f363289ae1d13cb19e383839fed7f",
+      "tokens": 2,
+      "sha256": "20552f001bd8218b23efefafe716a9c2fc3d9578d2f4f53e689c9b428f705e96",
+      "finish": "eos",
+      "expected": "98",
+      "answer": "98"
+    },
+    {
+      "label": "invoice-03",
+      "prompt": 1276,
+      "prompt_sha256": "4bf04b751ab9b767ba677668a8b7d0387009b6cc6d3b21f357ae27d5e5211e69",
+      "tokens": 2,
+      "sha256": "0dc4de11a04675851a8daa63d3333c325576d1b33f8ddad187c0eef3848212ac",
+      "finish": "eos",
+      "expected": "117",
+      "answer": "99"
+    },
+    {
+      "label": "invoice-04",
+      "prompt": 1623,
+      "prompt_sha256": "8721270be4abae957f62d523c92e0689c1c87e0d606e0a3fa7ed98ac00cc5862",
+      "tokens": 2,
+      "sha256": "bc3a848efae047b7e387826f2924433594c5ce25297bc7743368a783f31b8de2",
+      "finish": "eos",
+      "expected": "38",
+      "answer": "49"
+    },
+    {
+      "label": "invoice-05",
+      "prompt": 2114,
+      "prompt_sha256": "18d15ca00847bfac7e8bc5620fceebdca38004e0ad55fa1f7f3220c42310d23a",
+      "tokens": 2,
+      "sha256": "5cdb8f4c8f22a8069e19409cd4c82d420c1edf07d5714aa4eafc4c5231441ec3",
+      "finish": "eos",
+      "expected": "111",
+      "answer": "111"
+    },
+    {
+      "label": "invoice-06",
+      "prompt": 1276,
+      "prompt_sha256": "3c7cab94d0e7f5678789ef0d6aef1c12e80ce8fc3dd0932fe4bd0914a9626bb6",
+      "tokens": 2,
+      "sha256": "955f9d4388a676931389779a93b9856c80d0ea0ca147ea95e15b1e8834ac0c20",
+      "finish": "eos",
+      "expected": "70",
+      "answer": "80"
+    },
+    {
+      "label": "invoice-07",
+      "prompt": 1639,
+      "prompt_sha256": "0c3ab2f9a9fd29d94140fa40ed7c7ddfdb3aabdc0d42ab6daa377eb113443c6e",
+      "tokens": 2,
+      "sha256": "515b8189fa01db03f9660e8d01eab94fd57216ea042d4d4c98f232c055344b92",
+      "finish": "eos",
+      "expected": "122",
+      "answer": "122"
+    },
+    {
+      "label": "invoice-08",
+      "prompt": 2119,
+      "prompt_sha256": "9a17ab62295cb0d6beb5a39ab3cf8c1b08cfc0ccca7ed84def489cf41f5509af",
+      "tokens": 2,
+      "sha256": "a3833979e30747bcf85ed4cfcf15fa83eb8f5173805cf0b176469972b0153ada",
+      "finish": "eos",
+      "expected": "67",
+      "answer": "77"
+    },
+    {
+      "label": "invoice-09",
+      "prompt": 1284,
+      "prompt_sha256": "8690f0ccb0dffbae6fff8298f602f946ea997f8a65ceb8f8a99061f9bc5635fd",
+      "tokens": 2,
+      "sha256": "59cb8cb725b88bd4edc96ee957e86e6b85c68c407e8aa33d567349b279d54e52",
+      "finish": "eos",
+      "expected": "53",
+      "answer": "53"
+    },
+    {
+      "label": "invoice-10",
+      "prompt": 1627,
+      "prompt_sha256": "268ed5fe25fef72cf9da1479ab1d42ab4bb392d66e74f6d7cbfaa8d87f02b966",
+      "tokens": 2,
+      "sha256": "792472feab72ecfc3c355c0654e756f0991262dadbf9414ab38343ee46f7c70f",
+      "finish": "eos",
+      "expected": "76",
+      "answer": "76"
+    },
+    {
+      "label": "invoice-11",
+      "prompt": 2118,
+      "prompt_sha256": "4b21af779f650d97a0f547e9eabb7b8ccfece4eba47c30bc3082a10d946c37da",
+      "tokens": 2,
+      "sha256": "589b30b9a32caeebf37b3ad2fec2a76b71c1a3f7d4102b156f55841edec1395a",
+      "finish": "eos",
+      "expected": "96",
+      "answer": "107"
+    },
+    {
+      "label": "priority-00",
+      "prompt": 1267,
+      "prompt_sha256": "f1745317a8237712974156288b77d3ad36ccf1dd669f42ce3aa8252202bb23ee",
+      "tokens": 3,
+      "sha256": "f2459b368a1e4f9f6a85029506d5767753b456ea29c1147375710bfee2aa2762",
+      "finish": "eos",
+      "expected": "LARCH",
+      "answer": "SUMMIT"
+    },
+    {
+      "label": "priority-01",
+      "prompt": 1619,
+      "prompt_sha256": "bf5af847ab65cbdb8838baa71210b7dd7ab8a2effb7571e94b199c727408a368",
+      "tokens": 3,
+      "sha256": "48e31eaa8843226bb6f74e97150ca7e701f23715b2944151e30bb7cc3627cfaf",
+      "finish": "eos",
+      "expected": "DUNE",
+      "answer": "FERN"
+    },
+    {
+      "label": "priority-02",
+      "prompt": 2096,
+      "prompt_sha256": "863c527300843ebdb357ff2ec213a40262c8821b592956447c3c14d1c57e524c",
+      "tokens": 3,
+      "sha256": "e538c3803721694263eb6e654fe0613841676bc8c97f1fb6edafa890c0f5532f",
+      "finish": "eos",
+      "expected": "DUNE",
+      "answer": "POND"
+    },
+    {
+      "label": "priority-03",
+      "prompt": 1265,
+      "prompt_sha256": "d7f8615ebfd9fe3985bae487df6d61d1553580fdba48eabddabdf97e3c3a5ff6",
+      "tokens": 3,
+      "sha256": "4d1af44d9724c71bf5d6d7f76c281e9e83e11ce7f205b58dfc40e17f6e1ed494",
+      "finish": "eos",
+      "expected": "RIDGE",
+      "answer": "RIDGE"
+    },
+    {
+      "label": "priority-04",
+      "prompt": 1616,
+      "prompt_sha256": "6fa87f688d3c8f9ed8d764783343a6181e56ea47658e243d826525c95f5263de",
+      "tokens": 3,
+      "sha256": "d4bb7adc52275d24c297c391d2020ba12f09344e6214d36ebff99c23961a3912",
+      "finish": "eos",
+      "expected": "DUNE",
+      "answer": "DUNE"
+    },
+    {
+      "label": "priority-05",
+      "prompt": 2096,
+      "prompt_sha256": "e283706ecf240211b7450c8506fe43f569cca97c2373e69344c2dbf44ba5737b",
+      "tokens": 3,
+      "sha256": "d4bb7adc52275d24c297c391d2020ba12f09344e6214d36ebff99c23961a3912",
+      "finish": "eos",
+      "expected": "DUNE",
+      "answer": "DUNE"
+    },
+    {
+      "label": "priority-06",
+      "prompt": 1263,
+      "prompt_sha256": "563735760dff8bbfe4ba45ab475e3efc2988e511fe08fb7e9af0a7bc6cd5e710",
+      "tokens": 3,
+      "sha256": "e538c3803721694263eb6e654fe0613841676bc8c97f1fb6edafa890c0f5532f",
+      "finish": "eos",
+      "expected": "POND",
+      "answer": "POND"
+    },
+    {
+      "label": "priority-07",
+      "prompt": 1614,
+      "prompt_sha256": "d6883f43e7d0306af82823ee33900eeb12ac7a63fca7ef5dafda163c1468f69a",
+      "tokens": 3,
+      "sha256": "e538c3803721694263eb6e654fe0613841676bc8c97f1fb6edafa890c0f5532f",
+      "finish": "eos",
+      "expected": "CEDAR",
+      "answer": "POND"
+    },
+    {
+      "label": "priority-08",
+      "prompt": 2096,
+      "prompt_sha256": "4f90e694986fe7008a905117881427c0b1909dd4f93ada825620c4b85882b9c0",
+      "tokens": 3,
+      "sha256": "edae58916a645be2b86f40ef26586033db326a9a672d56c4e8ab26ebe2f08962",
+      "finish": "eos",
+      "expected": "DUNE",
+      "answer": "HERON"
+    },
+    {
+      "label": "priority-09",
+      "prompt": 1271,
+      "prompt_sha256": "cf29b98ff6bca49a7f92035e42bd20c563f975d72b59dd8350b63232cf84c387",
+      "tokens": 3,
+      "sha256": "80b310804cbab4ffdea78f67bc2356ae2cec124a6122f38d9a8db3b42766a5b3",
+      "finish": "eos",
+      "expected": "LARCH",
+      "answer": "LARCH"
+    },
+    {
+      "label": "priority-10",
+      "prompt": 1617,
+      "prompt_sha256": "3b0b90f1731dc5fd7ff54fc102dc904442938db622a0e0e8d9267730f049f081",
+      "tokens": 4,
+      "sha256": "9883b1cc37bbedb57f1301f3b01566db0eb8a831dbc292fa1141074d82e90468",
+      "finish": "eos",
+      "expected": "QUARTZ",
+      "answer": "QUARTZ"
+    },
+    {
+      "label": "priority-11",
+      "prompt": 2095,
+      "prompt_sha256": "78c812781a7f2d391699e8f95cd194f1230d5eea7be57a50df8dc93690801ac6",
+      "tokens": 3,
+      "sha256": "d4bb7adc52275d24c297c391d2020ba12f09344e6214d36ebff99c23961a3912",
+      "finish": "eos",
+      "expected": "DUNE",
+      "answer": "DUNE"
+    },
+    {
+      "label": "revision-00",
+      "prompt": 1283,
+      "prompt_sha256": "529a677c5323a5979d14c6623c1e5b0af53f6c007bcc1ddf8b560508846642ae",
+      "tokens": 4,
+      "sha256": "8cf79b923db7fa3ad5647408c646fc71bc317db5debdf85a7d364c451a99b800",
+      "finish": "eos",
+      "expected": "BIN-57",
+      "answer": "BIN-57"
+    },
+    {
+      "label": "revision-01",
+      "prompt": 1634,
+      "prompt_sha256": "5820fa0acfdaf7037d20ca81ef1f34bf3f10aa351233ed058cc08ba618eb6b77",
+      "tokens": 4,
+      "sha256": "37e2d47d7df9c20aa86d807e71b68d45ae01287afc9e5a094cca2bc49eaf5b89",
+      "finish": "eos",
+      "expected": "BIN-96",
+      "answer": "BIN-96"
+    },
+    {
+      "label": "revision-02",
+      "prompt": 2116,
+      "prompt_sha256": "ccd79cd86c6c713e99621a3870fddba084ba08ffc5cec13c005b0454b07f65ac",
+      "tokens": 4,
+      "sha256": "7c2d4805e6b6c7ba82c7c077ab63dda13ddc66bc74d11fb6fded1c4f2e4f0b65",
+      "finish": "eos",
+      "expected": "BIN-97",
+      "answer": "BIN-97"
+    },
+    {
+      "label": "revision-03",
+      "prompt": 1284,
+      "prompt_sha256": "a8e277e271a60746031a165c3be6de7cfacdebee7b5331737bff553d51ed54b6",
+      "tokens": 4,
+      "sha256": "a1a7014bf63deba59a88409cbed81a2a52f18f42311f6fb7f227686932e44e5f",
+      "finish": "eos",
+      "expected": "BIN-47",
+      "answer": "BIN-55"
+    },
+    {
+      "label": "revision-04",
+      "prompt": 1642,
+      "prompt_sha256": "65a340d03097a7b54607e456dd150445177612bb589556ba6596c8b625ca83d1",
+      "tokens": 4,
+      "sha256": "45d51ca1c431bc33915b25e56fb49de6d4d2bb0780803b35a548c4d261ef2ab6",
+      "finish": "eos",
+      "expected": "BIN-80",
+      "answer": "BIN-80"
+    },
+    {
+      "label": "revision-05",
+      "prompt": 2120,
+      "prompt_sha256": "7781444db001b0bd20942056c958d9b1452ded801d7cbc7f699b712b436c6916",
+      "tokens": 4,
+      "sha256": "3e16fee6b7d3cd8e85922905a0c6261dc79dd0682cd791563383e81f3bfd83ae",
+      "finish": "eos",
+      "expected": "BIN-16",
+      "answer": "BIN-16"
+    },
+    {
+      "label": "revision-06",
+      "prompt": 1285,
+      "prompt_sha256": "73fda0eb1e04cd1c87f868e1d752f4188145cecea9033ad68a4b5c247973446f",
+      "tokens": 4,
+      "sha256": "bd7918bfc4a74954e31df0bf046646691959c5247b27c9bbfd3d039000e8a713",
+      "finish": "eos",
+      "expected": "BIN-71",
+      "answer": "BIN-71"
+    },
+    {
+      "label": "revision-07",
+      "prompt": 1644,
+      "prompt_sha256": "f07d00dd0e80251e3c1e92bb46cf7c137fac496805470750bfd607bfa010c3f2",
+      "tokens": 4,
+      "sha256": "448102b2b8d8e55024eb8115aa2b46639e04ba32a56ded9083d11a6d06519bc0",
+      "finish": "eos",
+      "expected": "BIN-53",
+      "answer": "BIN-53"
+    },
+    {
+      "label": "revision-08",
+      "prompt": 2122,
+      "prompt_sha256": "bfefaab562740e2b43e6410bcbedca3e51ffe51476fa40d2f370c6522cfad6f4",
+      "tokens": 4,
+      "sha256": "0e74be558679a8419e3c83d3e370a080d054892606a92fa00c479e3e1c590a7e",
+      "finish": "eos",
+      "expected": "BIN-79",
+      "answer": "BIN-79"
+    },
+    {
+      "label": "revision-09",
+      "prompt": 1284,
+      "prompt_sha256": "dc2b34a5e7ec5b48247da6ad58cc2b36fa507257c3ae577be799989137412e5c",
+      "tokens": 4,
+      "sha256": "04d1275114a77c5f71aabd3efb9e13b7ae1aeec0202a790cb72ac9bab73c695f",
+      "finish": "eos",
+      "expected": "BIN-65",
+      "answer": "BIN-65"
+    },
+    {
+      "label": "revision-10",
+      "prompt": 1644,
+      "prompt_sha256": "2522283e66d7e4e39b3691acc6bc3830aab6412424f3b829af22894ef477bfa9",
+      "tokens": 4,
+      "sha256": "e93d7fe795c29df96cf841efbdd166da150d01add3802e5892ceccbbc2e52944",
+      "finish": "eos",
+      "expected": "BIN-61",
+      "answer": "BIN-61"
+    },
+    {
+      "label": "revision-11",
+      "prompt": 2125,
+      "prompt_sha256": "978844a16d4b417490312929f760f0b6cc669cf9d9ba9d6be9db888fd9ac8c77",
+      "tokens": 4,
+      "sha256": "13072d274e99470e7c8981bf4a80cf9015f93d8a09acc3597243a033a9afe15c",
+      "finish": "eos",
+      "expected": "BIN-18",
+      "answer": "BIN-18"
+    },
+    {
+      "label": "routing-00",
+      "prompt": 1225,
+      "prompt_sha256": "e4038ce7c2e8493687e2743ae50ed7931a2552baa9918562e634ac08571bc00b",
+      "tokens": 3,
+      "sha256": "ee8a00abd36a7fa746d425f91b18f0fce8f0b1a137ef2d4428d612d7382224a9",
+      "finish": "eos",
+      "expected": "Coastal",
+      "answer": "Coastal"
+    },
+    {
+      "label": "routing-01",
+      "prompt": 1574,
+      "prompt_sha256": "108999210f99e24fd970d8fde5716be32a5553ec03f94234e59362b572e09755",
+      "tokens": 3,
+      "sha256": "ee8a00abd36a7fa746d425f91b18f0fce8f0b1a137ef2d4428d612d7382224a9",
+      "finish": "eos",
+      "expected": "Coastal",
+      "answer": "Coastal"
+    },
+    {
+      "label": "routing-02",
+      "prompt": 2058,
+      "prompt_sha256": "117ff4cdf93f3dd9e34dd8cc4a272b34bfa6fa2c520b7baf5133790f07b11672",
+      "tokens": 2,
+      "sha256": "3b46e3e264ff47101a5d0d9458901dc68b2f42b44f71e892b7ae48266100837a",
+      "finish": "eos",
+      "expected": "East",
+      "answer": "East"
+    },
+    {
+      "label": "routing-03",
+      "prompt": 1232,
+      "prompt_sha256": "5f42313084d22a08c1ecf1d9676bdb7915fad375d2cc56f7a2bcac6521ea9bf7",
+      "tokens": 2,
+      "sha256": "2e7a6173c066af9a2675a60310ac613617f3d377c1248a6872160c40829f875d",
+      "finish": "eos",
+      "expected": "North",
+      "answer": "North"
+    },
+    {
+      "label": "routing-04",
+      "prompt": 1578,
+      "prompt_sha256": "f29eea7fa15b329aadc4d386a4823da9333989f5afd41d8503f2bb1780ecea62",
+      "tokens": 2,
+      "sha256": "cbcef045ec59564df50a86de854eb17e870bcafcfece308911e25643ed3b2e50",
+      "finish": "eos",
+      "expected": "South",
+      "answer": "South"
+    },
+    {
+      "label": "routing-05",
+      "prompt": 2062,
+      "prompt_sha256": "6544daf59ad5805adf40aeedc552e590f94ac764b2019bdfa51ddd3254f4fd62",
+      "tokens": 2,
+      "sha256": "cbcef045ec59564df50a86de854eb17e870bcafcfece308911e25643ed3b2e50",
+      "finish": "eos",
+      "expected": "South",
+      "answer": "South"
+    },
+    {
+      "label": "routing-06",
+      "prompt": 1233,
+      "prompt_sha256": "d507e19485262aae9eed0c58a8044fe0ddd2bbb25b45f2f948f5257f159a57f4",
+      "tokens": 2,
+      "sha256": "ad86cdbe266715325b21c1448701c1547b277a7b8e26cba882197d8cb5e353ba",
+      "finish": "eos",
+      "expected": "West",
+      "answer": "West"
+    },
+    {
+      "label": "routing-07",
+      "prompt": 1584,
+      "prompt_sha256": "e4e1acd6e6e5ab857420cf96d3c9aa803a6785343405b94ccd098e449dd33e49",
+      "tokens": 3,
+      "sha256": "ee8a00abd36a7fa746d425f91b18f0fce8f0b1a137ef2d4428d612d7382224a9",
+      "finish": "eos",
+      "expected": "Coastal",
+      "answer": "Coastal"
+    },
+    {
+      "label": "routing-08",
+      "prompt": 2061,
+      "prompt_sha256": "3e7b6ff36573fec0b230b3cdafae2608be4a23cb8d728c5381b38ba1fa44c6a2",
+      "tokens": 3,
+      "sha256": "ee8a00abd36a7fa746d425f91b18f0fce8f0b1a137ef2d4428d612d7382224a9",
+      "finish": "eos",
+      "expected": "Coastal",
+      "answer": "Coastal"
+    },
+    {
+      "label": "routing-09",
+      "prompt": 1227,
+      "prompt_sha256": "fd1522b66d034119bd16ed3de0bc75201ec8fdbba9b473c11b9f4bc78d5f9e31",
+      "tokens": 2,
+      "sha256": "cbcef045ec59564df50a86de854eb17e870bcafcfece308911e25643ed3b2e50",
+      "finish": "eos",
+      "expected": "South",
+      "answer": "South"
+    },
+    {
+      "label": "routing-10",
+      "prompt": 1583,
+      "prompt_sha256": "925784c7dd47aad53fb88b14543d4e69dfbe85b2f2a5d6164e6ccd840e275879",
+      "tokens": 2,
+      "sha256": "ad86cdbe266715325b21c1448701c1547b277a7b8e26cba882197d8cb5e353ba",
+      "finish": "eos",
+      "expected": "West",
+      "answer": "West"
+    },
+    {
+      "label": "routing-11",
+      "prompt": 2057,
+      "prompt_sha256": "c6d20c045320fdefd0cc3aab6faef01598fd2063b1e30708fefbb9bdc64aaf11",
+      "tokens": 3,
+      "sha256": "ee8a00abd36a7fa746d425f91b18f0fce8f0b1a137ef2d4428d612d7382224a9",
+      "finish": "eos",
+      "expected": "Coastal",
+      "answer": "Coastal"
+    }
+  ]
+}
