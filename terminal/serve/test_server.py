@@ -5712,7 +5712,7 @@ class ToolChoiceNoneKeepsThePrompt(unittest.TestCase):
         try:
             with urllib.request.urlopen(req, timeout=30) as r:
                 raw = r.read().decode()
-                return r.status, (raw if r.headers.get("Content-Type") == "text/event-stream"
+                return r.status, (raw if r.headers.get_content_type() == "text/event-stream"
                                   else json.loads(raw))
         except urllib.error.HTTPError as e:
             with e:
