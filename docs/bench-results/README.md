@@ -4,7 +4,7 @@ Raw results and short reports from measurement runs, one folder per run, named b
 the Strata version, hardware and method of its own day, and none is a statement about a later release. Current numbers are in the
 [docs](../README.md) and the [README](../../README.md); how to measure is in [BENCHMARK_PROTOCOL.md](../BENCHMARK_PROTOCOL.md).
 
-This page is built by `python tools/bench_results_index.py` (`--check` fails when a folder is missing from it). 191 folders and 3 loose files, 2917 files in all.
+This page is built by `python tools/bench_results_index.py` (`--check` fails when a folder is missing from it). 191 folders and 3 loose files, 2918 files in all.
 
 
 ## 2026-09
@@ -216,7 +216,7 @@ This page is built by `python tools/bench_results_index.py` (`--check` fails whe
 | [2026-12-22-glimmer-r5-gfx1151](2026-12-22-glimmer-r5-gfx1151/) | Muse Glimmer 1.5 R5 on Strix Halo | 65 |
 | [2026-12-22-qwen-r2-gfx1151](2026-12-22-qwen-r2-gfx1151/) | Qwen R2 on gfx1151 | 7 |
 | [2026-12-25-glimmer-r52-gfx1151](2026-12-25-glimmer-r52-gfx1151/) | Why Glimmer R5.2 uses native precision | 6 |
-| [2026-12-26-strix-api](2026-12-26-strix-api/) | A strict verdict, two images and a faster Qwen4 router | 20 |
+| [2026-12-26-strix-api](2026-12-26-strix-api/) | A strict verdict, two images and a faster Qwen4 router | 21 |
 
 ## Loose files
 
