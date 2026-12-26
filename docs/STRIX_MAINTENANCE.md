@@ -38,7 +38,7 @@ Run the checks on an idle machine. They use local test servers and scripted repl
 
 ## December 25 · Qwen4 R2.1 and Muse Glimmer 1.5 R5.2
 
-**[Glimmer R5.2 preview](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r5.2)** ships the R5.1 native worker alone. Native got 60 of 72 immediate answers right, compared with 53 for mixed. With xhigh both got all 72 right. [Read the evidence and speed cost](bench-results/2026-12-25-glimmer-r52-gfx1151/README.md). The normal in-memory prefix cache stays. There is no edit-checkpoint experiment in this build.
+**[Glimmer R5.2 preview](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r5.2)** ships the R5.1 native worker alone. Native got 60 of 72 immediate answers right, compared with 53 for mixed. With xhigh both got all 72 right. [Read the evidence and speed cost](https://github.com/LeoStehlik/skeptikal-strata/blob/483ec223db2e9d01476873f40cd1fb4979241864/docs/bench-results/2026-12-25-glimmer-r52-gfx1151/README.md). The normal in-memory prefix cache stays. There is no edit-checkpoint experiment in this build.
 
 Extract into a new directory and regenerate saved profiles with `--plan`. The new `bin/strata-muse-glimmer` matches the previous `bin/strata-muse-glimmer-native`. The R5.1 server, tool handling, streaming, DFlash-2 and weight files are unchanged. To reproduce this behaviour with the [R5.1 archive](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r5.1), pass `--precision native`.
 
