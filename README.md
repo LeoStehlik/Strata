@@ -1,8 +1,8 @@
 # Skeptikal Strata for AMD Strix Halo
 
-**v0.2.34 · Qwen4 R2.1 · Flash-Next R2 · Glimmer R5.2 preview · Linux x86-64 · Radeon 8060S (gfx1151)**
+**v0.2.34 · Qwen4 and Flash-Next R2.2 · Glimmer R5.3 preview · Linux x86-64 · Radeon 8060S (gfx1151)**
 
-[**Qwen4 R2.1**](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-gfx1151-r2.1) · [**Glimmer R5.2**](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r5.2) · [**Flash-Next R2**](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-gfx1151-r2) · [Qwen setup](docs/SKEPTIKAL_TECHIE.md#runtime) · [Glimmer setup](docs/MUSE_GLIMMER.md#install-the-linux-binary)
+[**Qwen downloads**](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-gfx1151-r2.2) · [**Glimmer R5.3**](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r5.3) · [Qwen setup](docs/SKEPTIKAL_TECHIE.md#runtime) · [Glimmer setup](docs/MUSE_GLIMMER.md#install-the-linux-binary)
 
 I’m Leo, the Skeptikal Techie. I maintain this independent fork of [Niko Veit’s Strata](https://github.com/Niko1221/Strata) for the Radeon 8060S in AMD’s Strix Halo. I build and test it on Tiercel, my Ryzen AI Max+ 395 with 128 GB of unified memory.
 
@@ -12,15 +12,23 @@ I care about how long an agent takes to get the job done. That includes reading 
 
 | Linux download | Model | What's enabled |
 | --- | --- | --- |
-| [Qwen4 Q8_0 + BF16 R2.1](https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-gfx1151-r2.1/skeptikal-strata-v0.2.34-gfx1151-r2.1-qwen4-q8-bf16.tar.gz) | Qwen4-35B-A3B, Q8_0 backbone and BF16 per-layer embeddings | One pass, MTP depth 3, verified HIP projections, 8 GiB conversation cache, GDSF eviction and short prefix checkpoints |
-| [Flash-Next T2 R2](https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-gfx1151-r2/skeptikal-strata-v0.2.34-gfx1151-r2-flash-next-t2.tar.gz) | Qwen3.8 Flash-Next UD-Q4_K_XL with Alexey Fateev’s loop adapter | Two passes with corrected GDN head order and DFlash2 up to eight tokens. Adaptive windows are opt-in with `--hybridspec`. |
-| [Muse Glimmer 1.5 R5.2 preview](https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r5.2/skeptikal-strata-v0.2.34-gfx1151-glimmer-1.5-int4-r5.2.tar.gz) | Meta Muse Glimmer 1.5 30B INT4, packed safetensors | Native W4A8 for every prompt. 131,072 tokens, xhigh reasoning, optional DFlash-2. |
+| [Qwen4 Q8_0 + BF16 R2.2](https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-gfx1151-r2.2/skeptikal-strata-v0.2.34-gfx1151-r2.2-qwen4-q8-bf16.tar.gz) | Qwen4-35B-A3B, Q8_0 backbone and BF16 per-layer embeddings | One pass, MTP depth 3, verified HIP projections, 8 GiB conversation cache, GDSF eviction and short prefix checkpoints |
+| [Flash-Next T2 R2.2](https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-gfx1151-r2.2/skeptikal-strata-v0.2.34-gfx1151-r2.2-flash-next-t2.tar.gz) | Qwen3.8 Flash-Next UD-Q4_K_XL with Alexey Fateev’s loop adapter | Two passes with corrected GDN head order and DFlash2 up to eight tokens. Adaptive windows are opt-in with `--hybridspec`. |
+| [Muse Glimmer 1.5 R5.3 preview](https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r5.3/skeptikal-strata-v0.2.34-gfx1151-glimmer-1.5-int4-r5.3.tar.gz) | Meta Muse Glimmer 1.5 30B INT4, packed safetensors | Native W4A8 for every prompt. 131,072 tokens, xhigh reasoning, optional DFlash-2. |
+
+## December 26 · Qwen R2.2 and Glimmer R5.3
+
+**I asked for a verdict of `merge` or `hold`. Our server accepted `{"outcome":3}`.** The installed Python environments lacked the schema validator. The new packages install it and refuse strict requests when it is missing. In the Responses API, text between tool calls also stays in order. Our replay went from **224/480 to 480/480** correctly ordered sequences in JSON mode.
+
+Flash-Next now checks which image a draft row belongs to. Glimmer honours `cache_prompt: false`. Qwen4 and Glimmer keep their measured GPU workers. Install the new Python requirements even if you have the weights already.
+
+[What we changed](docs/STRIX_MAINTENANCE.md) · [Test cases, raw measurements and verification](docs/bench-results/2026-12-26-strix-api/README.md)
 
 ## December 25 maintenance releases
 
 **The first request came fifth.** While one job held the GPU, the next request sent a keepalive and lost its place in line. We fixed that in both servers. In a six-request replay the first request came first again. The downloads include [the replay and exact test conditions](docs/STRIX_MAINTENANCE.md).
 
-**Qwen4 R2.1** keeps the R2 executable. It preserves XML inside file writes, including streamed tool arguments. **Glimmer R5.2** keeps the R5.1 server fixes for literal source markup and nullable strings in tool calls. Both releases finish HTTP/1.1 streams explicitly. Flash-Next stays on R2.
+**Qwen4 R2.1** keeps the R2 executable. It preserves XML inside file writes, including streamed tool arguments. **Glimmer R5.2** keeps the R5.1 server fixes for literal source markup and nullable strings in tool calls. Both releases finish HTTP/1.1 streams explicitly. Flash-Next stayed on R2 until the December 26 release.
 
 ## Qwen R2 on Strix Halo
 
@@ -38,7 +46,7 @@ Both profiles enable Wave32 INT8 attention and split selection across workgroups
 
 **The cost at 65,536 tokens was 26.3 seconds.** In the [R5 source test](docs/bench-results/2026-12-22-glimmer-r5-gfx1151/README.md), native took 100.62 seconds and mixed took 74.32 seconds on average over two cold reads each. [R5.2](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r5.2) ships just the R5 native worker, rebuilt byte for byte. It keeps the INT4 weights, eight-bit activations, packed global KV, DFlash-2 and ordinary RAM prefix reuse. The experimental edit checkpoints stay out.
 
-**Already running [R5.1](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r5.1)?** Use `--precision native` for the same arithmetic or [install R5.2](docs/MUSE_GLIMMER.md#install-the-linux-binary) in a fresh directory. The old unsuffixed executable used mixed precision. Regenerate saved profiles after upgrading.
+**Already running [R5.1](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r5.1)?** Use `--precision native` for the same arithmetic or [install R5.3](docs/MUSE_GLIMMER.md#install-the-linux-binary) in a fresh directory. The old unsuffixed executable used mixed precision. Regenerate saved profiles after upgrading.
 
 **R4 introduced packed snapshots.** With a deliberately tight 640 MiB cache, R3 missed all six returns across three 8,192-token conversations. R4 hit all six. This checkout keeps [Gufo 0.1.1](https://github.com/franzmoca/muse-glimmer-gufo-extension/tree/e88cc56961804482520df82a85ec7bebe83a6dea) and the [R4 numerical safeguards](docs/bench-results/2026-12-21-glimmer-r4-gfx1151/README.md).
 
@@ -106,17 +114,16 @@ Cold throughput was essentially unchanged across the three test lengths. Both en
 
 <a id="qwen-quick-start-for-v0234-r2"></a>
 
-## Qwen quick start for Qwen4 R2.1 and Flash-Next R2
+## Qwen quick start for R2.2
 
 Use a fresh directory. You'll need **glibc 2.43**, libstdc++ with `GLIBCXX_3.4.32` and OpenSSL 3. Each archive contains the engine, matching Control code, launch profile, instructions and checksums. Supply the [HIP runtime and model files](docs/SKEPTIKAL_TECHIE.md#runtime) separately.
 
 ```bash
 set -eo pipefail
-release=https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-gfx1151-r2.1
-pkg=skeptikal-strata-v0.2.34-gfx1151-r2.1-qwen4-q8-bf16
-# For Flash-Next, uncomment BOTH lines below.
-# release=https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-gfx1151-r2
-# pkg=skeptikal-strata-v0.2.34-gfx1151-r2-flash-next-t2
+release=https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-gfx1151-r2.2
+pkg=skeptikal-strata-v0.2.34-gfx1151-r2.2-qwen4-q8-bf16
+# For Flash-Next, uncomment the following line.
+# pkg=skeptikal-strata-v0.2.34-gfx1151-r2.2-flash-next-t2
 curl -fLO "$release/$pkg.tar.gz"
 curl -fLO "$release/SHA256SUMS"
 grep -F "  $pkg.tar.gz" SHA256SUMS | sha256sum --check -

@@ -1,8 +1,14 @@
 # Muse Glimmer 1.5 on Skeptikal Strata
 
-**Experimental Linux x86-64 build for the Radeon 8060S (gfx1151).** R5.2 ships a single native HIP worker for Meta’s Muse Glimmer 1.5 30B INT4, tested on a Ryzen AI Max+ 395 with 128 GB of unified memory. The Qwen releases are separate.
+**Experimental Linux x86-64 build for the Radeon 8060S (gfx1151).** R5.3 ships a single native HIP worker for Meta’s Muse Glimmer 1.5 30B INT4, tested on a Ryzen AI Max+ 395 with 128 GB of unified memory. The Qwen releases are separate.
 
-[Download R5.2](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r5.2) · [Precision comparison](bench-results/2026-12-25-glimmer-r52-gfx1151/README.md) · [Maintenance notes](STRIX_MAINTENANCE.md) · [Previous R5.1](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r5.1)
+[Download R5.3](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r5.3) · [Precision comparison](bench-results/2026-12-25-glimmer-r52-gfx1151/README.md) · [Maintenance notes](STRIX_MAINTENANCE.md) · [Previous R5.1](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r5.1)
+
+## R5.3 and cold reads
+
+R5.3 keeps [R5.2](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r5.2)'s native executable. The server now passes `cache_prompt: false` through to the Glimmer worker. Two explicit cold requests in a six-turn replay read all 2,010 tokens. Each warm return reused all 2,010. Use `strata_checkpoint: false` separately to suppress saving. Clients still choose the history to send.
+
+The shared server now validates strict JSON, preserves intervening text in Responses tool turns and rejects unsupported `video_url` parts. Install the updated requirements. [Measured behaviour and native GPU traces](https://github.com/LeoStehlik/skeptikal-strata/tree/skeptikal-techie-v0.2.34-gfx1151-r2.2/docs/bench-results/2026-12-26-strix-api).
 
 ## Why R5.2 uses native precision
 
@@ -10,7 +16,7 @@
 
 **Long prompts take longer.** The [R5 measurements](bench-results/2026-12-22-glimmer-r5-gfx1151/README.md) show the cost on one source prompt at 65,536 tokens. Native took 100.622 seconds and mixed took 74.321 seconds. Each figure averages two uncached reads. We chose the measured native worker and verified the rebuilt executable against its full digest.
 
-**Upgrading from R5.1.** Extract R5.2 in a fresh directory. Regenerate saved JSON profiles with `--plan` and update any service paths. Keep the weights. R5.2 uses `bin/strata-muse-glimmer` for native and accepts an explicit `--precision native` for compatibility. Remove any `--precision mixed` flag. The launcher rejects it. In the older R5.1 folder, the unsuffixed binary is mixed and you must pass `--precision native` to the launcher for native arithmetic.
+**Upgrading from R5.1.** Extract R5.3 in a fresh directory. Regenerate saved JSON profiles with `--plan` and update any service paths. Keep the weights. R5.3 uses `bin/strata-muse-glimmer` for native and accepts an explicit `--precision native` for compatibility. Remove any `--precision mixed` flag. The launcher rejects it. In the older R5.1 folder, the unsuffixed binary is mixed and you must pass `--precision native` to the launcher for native arithmetic.
 
 ### Server fixes retained from R5.1
 
@@ -47,8 +53,8 @@ The archive contains the native HIP worker, Strata server, launcher, benchmark d
 
 ```bash
 set -eo pipefail
-release=https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r5.2
-pkg=skeptikal-strata-v0.2.34-gfx1151-glimmer-1.5-int4-r5.2
+release=https://github.com/LeoStehlik/skeptikal-strata/releases/download/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r5.3
+pkg=skeptikal-strata-v0.2.34-gfx1151-glimmer-1.5-int4-r5.3
 curl -fLO "$release/$pkg.tar.gz"
 curl -fLO "$release/SHA256SUMS"
 grep -F "  $pkg.tar.gz" SHA256SUMS | sha256sum --check -
@@ -67,6 +73,7 @@ bin/strata-muse-glimmer --version
 python3.12 -m venv .venv-glimmer
 source .venv-glimmer/bin/activate
 python -m pip install -r terminal/requirements.txt
+python -IB tools/tiercel/api_check.py
 ```
 
 3. Continue at [Get the weights](#get-the-weights), then [Run locally](#run-locally). Plan for **17.8 GB** of weights with the assistant. The basic profile is text-only. Run one large model at a time on a shared-memory machine. A cold start after a model switch also drops any saved conversation prefixes.
@@ -89,7 +96,7 @@ The model implementation and original GPU kernels come from [Francesco Moca’s 
 
 Use a Linux x86-64 machine with Radeon 8060S, a working ROCm 7 development environment, CMake 3.24 or newer, Ninja, a C++20 compiler, OpenSSL development headers, OpenMP, GNU patch, curl and Python 3.12. We use ROCm 7.14.1 on Tiercel. The source build takes the HIP compiler from `ROCM_PATH`. The GPU tests need access to the render node and `/dev/kfd`.
 
-From the root of this checkout, use the commands below to build the native worker included in R5.2. The source benchmarks use an earlier commit for their input text and require a checkout with that history. To reproduce the earlier R3 binaries, use a separate checkout at the `skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r3` tag and follow its own instructions.
+From the root of this checkout, use the commands below to build the native worker included in R5.3. The source benchmarks use an earlier commit for their input text and require a checkout with that history. To reproduce the earlier R3 binaries, use a separate checkout at the `skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r3` tag and follow its own instructions.
 
 ```bash
 export ROCM_PATH=/opt/rocm
@@ -265,7 +272,7 @@ The folder `docs/bench-results/2026-12-19-glimmer-gfx1151/opencode` includes the
 
 ## What the cache remembers
 
-The worker can reuse an exact token prefix in RAM. A saved prompt holds its last logits, all 13 full-attention layers, the current 2,048-token windows of 39 sliding layers and the corresponding draft state when loaded. Identical prompts can resume without rereading a token. A changed early message or changed image cannot reuse a snapshot spanning the change. Images participate in matching by position, grid and pixel digest. Switching models or restarting the process starts cold. R5.2 omits the experimental edit checkpoints. The client decides what conversation history to send.
+The worker can reuse an exact token prefix in RAM. A saved prompt holds its last logits, all 13 full-attention layers, the current 2,048-token windows of 39 sliding layers and the corresponding draft state when loaded. Identical prompts can resume without rereading a token. A changed early message or changed image cannot reuse a snapshot spanning the change. Images participate in matching by position, grid and pixel digest. Switching models or restarting the process starts cold. R5.3 omits the experimental edit checkpoints. The client decides what conversation history to send.
 
 These are RAM snapshots at completed prompt boundaries. A matching prefix alone cannot guarantee a hit. In [one HTTP test](https://github.com/LeoStehlik/skeptikal-strata/tree/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r3/docs/bench-results/2026-12-20-glimmer-split-gfx1151/precision#what-happened-on-the-running-service) a repeat after a forced reasoning close missed the cache. A separate inventory tool call reused all 4,654 prompt tokens. There is no SSD spill, cross-process reuse, shared-prefix pin or continuous batching in this profile.
 
@@ -273,6 +280,6 @@ These are RAM snapshots at completed prompt boundaries. A matching prefix alone 
 
 Run `bash tools/tiercel/package-glimmer.sh build-glimmer dist` from a clean checkout after the build above. The helper packages only the native worker, writes `BUILD.json` and verifies SHA-256 checksums. Extract into an empty folder to avoid stale binaries.
 
-Add `--release` as the third argument for the checked R5.2 archive. That path requires the pinned engine tree, the native configuration above, all 13 native checks, and the same worker digest as R5.1 native. The fourteenth test in the old build exercised the retired mixed encoder. Neither command publishes a release.
+Add `--release` as the third argument for the checked R5.3 archive. That path requires the pinned engine tree, the native configuration above, all 13 native checks, and the same worker digest as R5.1 native. The fourteenth test in the old build exercised the retired mixed encoder. Neither command publishes a release.
 
 Run `python3 -ISB tools/tiercel/glimmer_report.py` to recalculate the recorded data. Add `--package` inside a checked archive to verify its worker against the measurements. The original R5.1 archive check still requires both workers. The native package check requires one. The historical comparison data covers both precision modes.

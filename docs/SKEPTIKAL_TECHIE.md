@@ -1,10 +1,10 @@
-# Skeptikal Strata v0.2.34 · Qwen4 R2.1 and Flash-Next R2 · Linux HIP on AMD Strix Halo
+# Skeptikal Strata v0.2.34 · Qwen4 and Flash-Next R2.2 · Linux HIP on AMD Strix Halo
 
-**[Qwen4 R2.1](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-gfx1151-r2.1) · [Flash-Next R2](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-gfx1151-r2) · [Maintenance notes](STRIX_MAINTENANCE.md)**
+**[Download Qwen R2.2](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-gfx1151-r2.2) · [Maintenance notes](STRIX_MAINTENANCE.md) · [Test results](https://github.com/LeoStehlik/skeptikal-strata/tree/skeptikal-techie-v0.2.34-gfx1151-r2.2/docs/bench-results/2026-12-26-strix-api)**
 
 Download the archive and `SHA256SUMS` from the same release. Verify it in a fresh directory, then run `python3 start.py --help`. Keep your existing model files. Start Flash-Next with fresh state after upgrading. The [original v0.2.34 packages](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-gfx1151) remain available for rollback.
 
-Both profiles pin the R2 engine sources. Qwen4 R2.1 carries the new server. Flash-Next uses the original R2 server. They run different model geometries, so each has its own executable and launch profile. Both use [upstream v0.2.34](https://github.com/Niko1221/Strata/tree/eb6613fa60b2cf8ce565bd240950988ff67baf22) and the Skeptikal Techie changes from [v0.2.33 R2](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.33-gfx1151-r2).
+R2.2 pairs one server revision with two different workers. Qwen4 keeps its R2 executable. Flash-Next adds image identity to the DFlash-2 draft state. The public launcher still serves text. The image check applies when an operator also supplies a compatible vision helper. The package includes neither a vision helper nor weights.
 
 | Archive suffix | Engine geometry | Model | Draft |
 | --- | --- | --- | --- |
@@ -13,13 +13,13 @@ Both profiles pin the R2 engine sources. Qwen4 R2.1 carries the new server. Flas
 
 Both report `strata 0.1.84`. Check the geometry and binary digest in `BUILD.json` before using a local rebuild.
 
-- Engine source `027fa4393a3d00d089a2e84ecd2ea1702274fc77`
-- Control source for Flash-Next and historical Qwen4 R2 `0eff505cfc045fe47ae0cd014275871dea5f9439`
-- Qwen4 R2.1 Control source is the commit at the R2.1 tag, recorded in `BUILD.json`. Its default state directory ends in `v0.2.34-r2.1`.
+- Qwen4 engine `027fa4393a3d00d089a2e84ecd2ea1702274fc77`
+- Flash-Next engine `d643f3e485723edc14c16d8d53af200aedc077af`
+- Both `BUILD.json` files record the R2.2 tag commit as `control_source`. Each profile gets a separate state directory under `v0.2.34-r2.2`.
 
 Extract each archive into its own directory. Keep the old profiles and state directories for rollback. The examples below use Bash in the extracted folder. Load one model at a time on a 128 GB APU.
 
-**Looking for Muse Glimmer 1.5?** [Download the experimental Linux HIP build](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r5.2) and use [its own setup guide](MUSE_GLIMMER.md#install-the-linux-binary). It loads the packed INT4 safetensors directly. The commands below apply to the two Qwen archives.
+**Looking for Muse Glimmer 1.5?** [Download the experimental Linux HIP build](https://github.com/LeoStehlik/skeptikal-strata/releases/tag/skeptikal-techie-v0.2.34-glimmer-1.5-gfx1151-r5.3) and use [its own setup guide](MUSE_GLIMMER.md#install-the-linux-binary). It loads the packed INT4 safetensors directly. The commands below apply to the two Qwen archives.
 
 ## What changed in Qwen R2
 
@@ -81,6 +81,7 @@ sha256sum --check --quiet SHA256SUMS
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r terminal/requirements.txt
+python -IB tools/tiercel/api_check.py
 curl -fL --retry 3 -o halo.tar.gz \
   https://github.com/Niko1221/Strata/releases/download/v0.2.25/strata-engine-0.1.73-linux-x86_64-hip-halo.tar.gz
 echo '0f23bf7e320f691dd4f4ddeaebee827f9d7fa456da57318da94502a2ebb18454  halo.tar.gz' | sha256sum -c -
@@ -259,6 +260,8 @@ tools/tiercel/build-pinned.sh qwen4-q8-bf16 build-qwen4
 tools/tiercel/build-pinned.sh flash-next-t2 build-flash
 ```
 
+For Flash-Next, check `build-flash/engine-source.txt` against the pin above. The helper maps the checkout path out of compiler diagnostics and gives each HIP translation unit a stable identifier when just the build directory changes. Keep the toolchain and dependency paths the same for a like-for-like rebuild.
+
 For Qwen4, confirm `build-qwen4/engine-source.txt` contains `027fa4393a3d00d089a2e84ecd2ea1702274fc77`. You can run the numerical test on an idle gfx1151 host with the same ROCm runtime and tuning data used by the server.
 
 ```bash
@@ -313,7 +316,7 @@ We asked Qwen4 to fill in the two assignments in a half-open binary search. We c
 Use a fresh Qwen4 process for each comparison. In another shell, run one of these commands from the Qwen4 archive. Adjust the private profile path if you changed `--state-dir`. The client prints counts, timing and request hashes. Keep the profile itself private.
 
 ```bash
-profile="$HOME/.local/state/skeptikal-strata/v0.2.34-r2/qwen4-q8-bf16/profile.json"
+profile="$HOME/.local/state/skeptikal-strata/v0.2.34-r2.2/qwen4-q8-bf16/profile.json"
 python3 tools/tiercel/replay_cache.py "$profile" --burst
 python3 tools/tiercel/replay_cache.py "$profile" --short-turns last
 python3 tools/tiercel/replay_cache.py "$profile" --short-turns previous
