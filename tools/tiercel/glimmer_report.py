@@ -286,7 +286,7 @@ def verify(folder=REPORT, package=None, prefill=PREFILL):
         r2 = verify_r5() + [""] + verify_r4() + [""] + verify_release(current, digest) + [""] + r2
 
     if ((package is None and folder == REPORT and prefill == PREFILL)
-            or (package is not None and build.get("revision") == "r5.2")):
+            or (package is not None and build.get("revision") in ("r5.2", "r5.3"))):
         from glimmer_precision import verify_precision
         r2 = verify_precision() + [""] + r2
 

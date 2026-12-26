@@ -17,6 +17,8 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 CONTROL = ROOT / "terminal"
 QWEN = "d71f9a5952a5189046d24ea5f4d9a9212bd3afaa38c2c4d2a670e1020f18702d"
+FLASH = "6f0a25857de7fddeff3e8acf1cb9e3cc46305cdb96b4396fd3da04c110dd4c54"
+FLASH_SOURCE = "d643f3e485723edc14c16d8d53af200aedc077af"
 GLIMMER = "3f6789f7f641da516bd29ceb923b461996c5282ba0f403aa087c6a30a68d1c01"
 NATIVE = "6bd448028c0390f40f7aa8a0514758ad1d42964c5b5d02669cad0ae947aa3791"
 Q_SOURCE = "027fa4393a3d00d089a2e84ecd2ea1702274fc77"
@@ -37,6 +39,23 @@ def digest(path):
     return h.hexdigest()
 
 
+def qwen_manifest(root, name, source):
+    """Reuse the original R2 profile. Only Flash-Next needs a different engine."""
+    check(name in ("qwen4-q8-bf16", "flash-next-t2"), "unknown Qwen build")
+    ref = root / "tools/tiercel/release" / (name + ".json")
+    b = json.loads(ref.read_text(encoding="utf-8"))
+    check(b["build"] == name and b["target"] == "gfx1151" and b["engine_source"] == Q_SOURCE,
+          "unexpected R2 source profile")
+    if name == "flash-next-t2":
+        check(b["geometry"] == "flash_next" and b["launch"]["drafting"] == "dflash2"
+              and b["launch"]["env"]["STRATA_LOOP_VHEAD_ORDER"] == "tiled",
+              "unexpected two-pass Flash-Next profile")
+        b.update(engine_source=FLASH_SOURCE, binary_sha256=FLASH)
+    else:
+        check(b["geometry"] == "q4_lite" and b["binary_sha256"] == QWEN, "unexpected Qwen4 profile")
+    return dict(b, revision="r2.2", control_source=source)
+
+
 def package(root, expected_source=None):
     """Check release identities. Check the external archive checksum before extracting it."""
     b = json.loads((root / "BUILD.json").read_text(encoding="utf-8"))
@@ -44,13 +63,17 @@ def package(root, expected_source=None):
     check(re.fullmatch(r"[a-f0-9]{40}", source), "invalid Control revision")
     if expected_source is not None:
         check(source == expected_source, "unexpected Control revision")
-    if revision == "r2.1":
+    if revision == "r2.2":
+        reference = qwen_manifest(root, b["build"], source)
+        check(b == reference, "changed R2.2 profile")
+        workers = [("strata", "binary_sha256", reference["binary_sha256"])]
+    elif revision == "r2.1":
         check(b["build"] == "qwen4-q8-bf16" and b["geometry"] == "q4_lite"
               and b["target"] == "gfx1151" and b["engine_source"] == Q_SOURCE, "wrong Qwen4 build")
         workers = [("strata", "binary_sha256", QWEN)]
         reference = json.loads((root / "tools/tiercel/release/qwen4-q8-bf16.json").read_text(encoding="utf-8"))
         check(b == dict(reference, revision=revision, control_source=source), "changed Qwen4 R2 profile")
-    elif revision == "r5.2":
+    elif revision in ("r5.2", "r5.3"):
         check(b["arch"] == "muse_glimmer" and b["gpu"] == "gfx1151" and b["source"] == source
               and b["engine_source"] == G52_SOURCE and b["prefill"] == "gfx1151-r5-native"
               and b["native_worker"] == "bin/strata-muse-glimmer" and b["default_precision"] == "native"
@@ -58,7 +81,7 @@ def package(root, expected_source=None):
               and b["prompt_lookup_default"] is False and "mixed_worker" not in b,
               "wrong native Glimmer build")
         check(set((root / "bin").glob("strata-muse-glimmer*")) == {root / b["native_worker"]},
-              "R5.2 requires exactly one native worker")
+              "This archive requires exactly one native worker")
         workers = [("strata-muse-glimmer", "binary_sha256", NATIVE)]
     elif revision == "r5.1":
         check(b["arch"] == "muse_glimmer" and b["gpu"] == "gfx1151" and b["source"] == source
@@ -68,7 +91,7 @@ def package(root, expected_source=None):
         workers = [("strata-muse-glimmer", "binary_sha256", GLIMMER),
                    ("strata-muse-glimmer-native", "native_binary_sha256", NATIVE)]
     else:
-        raise ValueError("expected Qwen4 R2.1 or Glimmer R5.1/R5.2")
+        raise ValueError("unknown Strix Halo maintenance revision")
     for exe, field, sha in workers:
         check(b[field] == sha == digest(root / "bin" / exe), f"unexpected worker {exe}")
     check((root / "terminal/serve/fifo_lock.py").is_file(), "missing queue implementation")
@@ -236,9 +259,9 @@ def main():
         result.update(package(ROOT, args.expected_source))
     if not args.identity_only:
         sys.path.insert(0, str(CONTROL))
-        if result.get("revision") not in ("r5.1", "r5.2"):
+        if result.get("revision") not in ("r5.1", "r5.2", "r5.3"):
             result["qwen4"] = xml_cases()
-        if result.get("revision") != "r2.1":
+        if result.get("revision") not in ("r2.1", "r2.2"):
             result["glimmer"] = glimmer_cases()
         # Server logs go to the terminal, leaving one JSON document on stdout.
         with contextlib.redirect_stdout(sys.stderr):

@@ -1,4 +1,4 @@
-"""Offline checks for Qwen4 R2.1 and Glimmer R5.1/R5.2 packages."""
+"""Offline checks for Skeptikal Strata maintenance packages."""
 import importlib.util
 import io
 import json
@@ -59,6 +59,27 @@ class MaintenanceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "worker"):
                 check.package(self.root)
 
+    def test_r22_preserves_launch_profiles_and_refuses_a_substituted_worker(self):
+        data = self.root / "tools/tiercel/release"
+        data.mkdir(parents=True)
+        for name, sha in (("qwen4-q8-bf16", check.QWEN), ("flash-next-t2", check.FLASH)):
+            ref = HERE / "release" / (name + ".json")
+            (data / ref.name).write_bytes(ref.read_bytes())
+            b = check.qwen_manifest(self.root, name, self.control)
+            self.assertEqual(b["launch"], json.loads(ref.read_bytes())["launch"])
+            self.assertEqual(b["binary_sha256"], sha)
+            self.assertEqual(b["revision"], "r2.2")
+            self.build.write_text(json.dumps(b))
+            with patch.object(check, "digest", return_value=sha):
+                self.assertEqual(check.package(self.root, self.control)["workers"], 1)
+                b["launch"]["parallel"] += 1
+                self.build.write_text(json.dumps(b))
+                with self.assertRaisesRegex(ValueError, "profile"):
+                    check.package(self.root)
+            self.build.write_text(json.dumps(check.qwen_manifest(self.root, name, self.control)))
+            with patch.object(check, "digest", return_value=check.NATIVE), self.assertRaisesRegex(ValueError, "worker"):
+                check.package(self.root)
+
     def test_native_uses_the_measured_worker_at_the_standard_path(self):
         (self.root / "bin").mkdir()
         (self.root / "bin/strata-muse-glimmer").touch()
@@ -66,6 +87,9 @@ class MaintenanceTests(unittest.TestCase):
                  binary_sha256=check.NATIVE, native_worker="bin/strata-muse-glimmer", gpu="gfx1151",
                  arch="muse_glimmer", default_precision="native", prompt_lookup_default=False,
                  prefill="gfx1151-r5-native", stage_global_kv=True, packed_split=False)
+        self.build.write_text(json.dumps(dict(b, revision="r5.3")))
+        with patch.object(check, "digest", return_value=check.NATIVE):
+            self.assertEqual(check.package(self.root, self.control)["workers"], 1)
         self.build.write_text(json.dumps(b))
         with patch.object(check, "digest", return_value=check.NATIVE) as digest:
             self.assertEqual(check.package(self.root, self.control)["workers"], 1)

@@ -9,10 +9,10 @@ out=$(realpath -m "${2:-dist}")
 rev=$(git rev-parse HEAD)
 short=$(git rev-parse --short=12 HEAD)
 name="skeptikal-techie-strata-glimmer-1.5-gfx1151-$short"
-# Reserve the R5.2 filename for the verified native worker.
+# Reserve the R5.3 filename for the verified native worker.
 checked=false
 case "${3:-}" in
-    --release) checked=true; name="skeptikal-strata-v0.2.34-gfx1151-glimmer-1.5-int4-r5.2" ;;
+    --release) checked=true; name="skeptikal-strata-v0.2.34-gfx1151-glimmer-1.5-int4-r5.3" ;;
     "") ;;
     *) echo "Use package-glimmer.sh [build-dir] [out-dir] [--release]" >&2; exit 2 ;;
 esac
@@ -37,9 +37,12 @@ if enabled GFX1151_PREFILL && enabled GFX1151_WAVE && enabled GFX1151_TAIL && en
     prefill=gfx1151-r5-native
 fi
 if $checked; then
-    git diff --exit-code 3dd34d9d1d9389c81460211bc4edb6700811d42b "$rev" -- engine
+    git diff --exit-code 3dd34d9d1d9389c81460211bc4edb6700811d42b 483ec223db2e9d01476873f40cd1fb4979241864 -- engine
+    # Flash-Next changed its own DFlash-2 code. Glimmer is built independently.
+    git diff --exit-code 483ec223db2e9d01476873f40cd1fb4979241864 "$rev" -- engine/CMakeLists.txt engine/cmake engine/src/muse_glimmer
+    git diff --exit-code d643f3e485723edc14c16d8d53af200aedc077af "$rev" -- engine
     if [[ $prefill != gfx1151-r5-native ]] || enabled A4_LAB || enabled GFX1151_SPLIT; then
-        echo "Use the native R5.2 build in docs/MUSE_GLIMMER.md and a clean CMake directory." >&2
+        echo "Use the native R5.3 build in docs/MUSE_GLIMMER.md and a clean CMake directory." >&2
         exit 1
     fi
 fi
@@ -79,7 +82,7 @@ git archive "$rev" LICENSE terminal/strata.py terminal/setup.py terminal/require
     tools/tiercel/glimmer_a4_report.py tools/tiercel/glimmer_r3_report.py tools/tiercel/glimmer_a4_check.py \
     tools/tiercel/glimmer_trace.py tools/tiercel/glimmer_replay_check.py tools/tiercel/glimmer_r4_report.py tools/tiercel/glimmer_r5_report.py \
     tools/tiercel/glimmer_tool_check.py tools/tiercel/glimmer_text_check.py tools/tiercel/glimmer_repeat.py tools/tiercel/glimmer_kernel_audit.py \
-    tools/tiercel/glimmer_precision.py tools/tiercel/maintenance_check.py docs/STRIX_MAINTENANCE.md docs/MUSE_GLIMMER.md engine/src/muse_glimmer \
+    tools/tiercel/glimmer_precision.py tools/tiercel/maintenance_check.py tools/tiercel/api_check.py docs/STRIX_MAINTENANCE.md docs/MUSE_GLIMMER.md engine/src/muse_glimmer \
     "$proof" "$pre" "$split" "$r4" "$r5" "$r52" 'engine/third_party/*/LICENSE' 'engine/third_party/*/NOTICE.md' | tar --no-same-permissions -xf - -C "$pkg"
 (
     cd "$pkg"
@@ -104,7 +107,7 @@ build = {"source": sys.argv[1], "binary_sha256": hashlib.sha256(exe.read_bytes()
 if build["prefill"] == "gfx1151-r5-native":
     build.update(stage_global_kv=True, packed_split=False)
 if sys.argv[4] == "true":
-    build.update(revision="r5.2", control_source=build["source"],
+    build.update(revision="r5.3", control_source=build["source"],
                  engine_source="3dd34d9d1d9389c81460211bc4edb6700811d42b")
 pathlib.Path("BUILD.json").write_text(json.dumps(build, indent=2) + "\n")
 PY
