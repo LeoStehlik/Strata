@@ -1,0 +1,116 @@
+{
+  "prompt": 65536,
+  "batches": [
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048,
+    2048
+  ],
+  "kernels": {
+    "AddFastKernel": {
+      "calls": 3328,
+      "ns": 2514143678
+    },
+    "AddKernel": {
+      "calls": 128,
+      "ns": 91079930
+    },
+    "AddNormKernel": {
+      "calls": 64,
+      "ns": 26024279
+    },
+    "CapKernel": {
+      "calls": 32,
+      "ns": 206659
+    },
+    "EmbedKernel": {
+      "calls": 32,
+      "ns": 5668601
+    },
+    "GemmKernel<128, false>": {
+      "calls": 5184,
+      "ns": 36049425335
+    },
+    "GemmKernel<128, true>": {
+      "calls": 1632,
+      "ns": 42647787795
+    },
+    "GemmKernel<32, false>": {
+      "calls": 96,
+      "ns": 20761318
+    },
+    "GemmKernel<32, true>": {
+      "calls": 32,
+      "ns": 28996831
+    },
+    "GemvKernel": {
+      "calls": 32,
+      "ns": 94758324
+    },
+    "HalfWindowKernel": {
+      "calls": 1248,
+      "ns": 3187052558
+    },
+    "PrepareKernel": {
+      "calls": 1856,
+      "ns": 414480947
+    },
+    "QuantFastKernel<16u, 16u>": {
+      "calls": 1664,
+      "ns": 303868410
+    },
+    "QuantFastKernel<78u, 26u>": {
+      "calls": 1664,
+      "ns": 1430152532
+    },
+    "QuantizeKernel": {
+      "calls": 160,
+      "ns": 71302458
+    },
+    "StageKvKernel": {
+      "calls": 384,
+      "ns": 59836989
+    },
+    "WholeKernel<false>": {
+      "calls": 384,
+      "ns": 13641157489
+    },
+    "WholeKernel<true>": {
+      "calls": 32,
+      "ns": 69788732
+    }
+  },
+  "precision": "native",
+  "span_ns": 100716855155,
+  "gap_ns": 60362290,
+  "binary_sha256": "6bd448028c0390f40f7aa8a0514758ad1d42964c5b5d02669cad0ae947aa3791",
+  "prompt_sha256": "d418a94c9ff4211a2b26acb16a17b4102a42c64010ff1816ed60fb01f50d84de"
+}

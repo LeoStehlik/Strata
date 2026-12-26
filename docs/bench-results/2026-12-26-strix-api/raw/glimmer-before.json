@@ -1,0 +1,76 @@
+{
+  "model": "muse-glimmer-1.5-30b-int4",
+  "binary_sha256": "6bd448028c0390f40f7aa8a0514758ad1d42964c5b5d02669cad0ae947aa3791",
+  "requests": [
+    {
+      "label": "initial",
+      "wall_s": 5.458,
+      "first_content_s": null,
+      "finish": "stop",
+      "prompt_tokens": 2010,
+      "cached_tokens": 0,
+      "generated_tokens": 170,
+      "answer": "ORANGE"
+    },
+    {
+      "label": "repeat",
+      "wall_s": 2.622,
+      "first_content_s": null,
+      "finish": "stop",
+      "prompt_tokens": 2010,
+      "cached_tokens": 2010,
+      "generated_tokens": 170,
+      "answer": "ORANGE"
+    },
+    {
+      "label": "cold",
+      "wall_s": 2.61,
+      "first_content_s": null,
+      "finish": "stop",
+      "prompt_tokens": 2010,
+      "cached_tokens": 2010,
+      "generated_tokens": 170,
+      "answer": "ORANGE"
+    },
+    {
+      "label": "warm",
+      "wall_s": 2.615,
+      "first_content_s": null,
+      "finish": "stop",
+      "prompt_tokens": 2010,
+      "cached_tokens": 2010,
+      "generated_tokens": 170,
+      "answer": "ORANGE"
+    },
+    {
+      "label": "cold-no-save",
+      "wall_s": 2.612,
+      "first_content_s": null,
+      "finish": "stop",
+      "prompt_tokens": 2010,
+      "cached_tokens": 2010,
+      "generated_tokens": 170,
+      "answer": "ORANGE"
+    },
+    {
+      "label": "return",
+      "wall_s": 2.611,
+      "first_content_s": null,
+      "finish": "stop",
+      "prompt_tokens": 2010,
+      "cached_tokens": 2010,
+      "generated_tokens": 170,
+      "answer": "ORANGE"
+    }
+  ],
+  "context": 131072,
+  "draft": "DFlash-2",
+  "cache_prompt": [
+    "omitted",
+    "omitted",
+    false,
+    true,
+    false,
+    true
+  ]
+}

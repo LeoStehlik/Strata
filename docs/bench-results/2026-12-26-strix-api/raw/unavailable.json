@@ -1,0 +1,66 @@
+{
+  "json_tools": {
+    "total": 480,
+    "ordered": 480,
+    "deltas": 804,
+    "immediate": 804
+  },
+  "plain_tools": {
+    "total": 480,
+    "ordered": 480,
+    "deltas": 804,
+    "immediate": 804
+  },
+  "schemas": {
+    "chat/completions": {
+      "status": [
+        400,
+        400,
+        400,
+        400,
+        400,
+        400
+      ],
+      "streamed": [
+        400,
+        400
+      ],
+      "strict_without_validator": [
+        400,
+        400
+      ]
+    },
+    "responses": {
+      "status": [
+        400,
+        400,
+        400,
+        400,
+        400,
+        400
+      ],
+      "streamed": [
+        400,
+        400
+      ],
+      "strict_without_validator": [
+        400,
+        400
+      ]
+    }
+  },
+  "glimmer": [
+    [],
+    [],
+    [
+      "cache_prompt=0"
+    ],
+    [
+      "ckpt=0"
+    ],
+    [
+      "cache_prompt=0",
+      "ckpt=0"
+    ]
+  ]
+}

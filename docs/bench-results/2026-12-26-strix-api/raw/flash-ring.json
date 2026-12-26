@@ -1,0 +1,55 @@
+{
+  "tokens_only_log_0": [
+    "log off: nothing is rebuilt (the pre-log behaviour) ok",
+    "log off: the overwritten part of the window is blank (the defect this fixes) ok",
+    "a live image mismatch cannot reuse the old rows FAIL"
+  ],
+  "with_images_log_0": [
+    "log off: nothing is rebuilt (the pre-log behaviour) ok",
+    "log off: the overwritten part of the window is blank (the defect this fixes) ok",
+    "a live image mismatch cannot reuse the old rows ok"
+  ],
+  "tokens_only_log_1": [
+    "every slot of [n - 2047, resume) holds its row, bitwise the original update's ok",
+    "only the overwritten slots were rebuilt (the others were already right) ok",
+    "not cold ok",
+    "a live image mismatch cannot reuse the old rows FAIL",
+    "the matching image lineage is restored FAIL",
+    "the parked lineage came back from the stash ok",
+    "every slot of [n - 2047, resume) holds its row, bitwise the original update's ok",
+    "the whole window below resume was rebuilt (a new epoch) ok",
+    "not cold ok",
+    "the old branch was kept (copy on write) and came back ok",
+    "the old branch's rows are bitwise the original update's, not the new branch's ok",
+    "not cold ok",
+    "skip the newer image history with equal IDs ok",
+    "all restored image K/V rows match the original bits FAIL",
+    "reset discards image history ok",
+    "no log of the lineage: cold, the missing rows are reported ok"
+  ],
+  "with_images_log_1": [
+    "every slot of [n - 2047, resume) holds its row, bitwise the original update's ok",
+    "only the overwritten slots were rebuilt (the others were already right) ok",
+    "not cold ok",
+    "a live image mismatch cannot reuse the old rows ok",
+    "the matching image lineage is restored ok",
+    "the parked lineage came back from the stash ok",
+    "every slot of [n - 2047, resume) holds its row, bitwise the original update's ok",
+    "the whole window below resume was rebuilt (a new epoch) ok",
+    "not cold ok",
+    "the old branch was kept (copy on write) and came back ok",
+    "the old branch's rows are bitwise the original update's, not the new branch's ok",
+    "not cold ok",
+    "skip the newer image history with equal IDs ok",
+    "all restored image K/V rows match the original bits ok",
+    "reset discards image history ok",
+    "no log of the lineage: cold, the missing rows are reported ok"
+  ],
+  "pin": "d643f3e485723edc14c16d8d53af200aedc077af",
+  "control_change": "Replace return conversation_image_lcp(lineage.images, images, l); with return l; in Dflash2Drafter::begin_request only.",
+  "same_sdk_rebuilds": [
+    "6f0a25857de7fddeff3e8acf1cb9e3cc46305cdb96b4396fd3da04c110dd4c54",
+    "6f0a25857de7fddeff3e8acf1cb9e3cc46305cdb96b4396fd3da04c110dd4c54"
+  ],
+  "draft_projection": "PASS: 96 of 96 cases match the CPU reference"
+}

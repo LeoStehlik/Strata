@@ -68,7 +68,7 @@ def contracts():
                          frontend.ChatTemplate(Path(frontend.__file__).parent / "chat_template.jinja"))
     httpd = server.serve(svc, host="127.0.0.1", port=0)
 
-    def send(path, body, expected):
+    def send(path, body, expected, *, status_only=False):
         conn = http.client.HTTPConnection(*httpd.server_address, timeout=15)
         try:
             conn.request("POST", "/v1/" + path, json.dumps(body), {"Content-Type": "application/json"})
@@ -76,6 +76,29 @@ def contracts():
             raw = response.read()
             if response.status == 502 and b"structured_output_failed" not in raw:
                 raise ValueError("unexpected upstream error")
+            if status_only:
+                return response.status
+            if response.status == 200 and body.get("stream"):
+                records = [line.partition(b":")[2].strip() for line in raw.splitlines() if line.startswith(b"data:")]
+                events = [json.loads(data) for data in records if data != b"[DONE]"]
+                if path == "responses":
+                    text = "".join(e["delta"] for e in events if e["type"] == "response.output_text.delta")
+                    terminal = events[-1]["type"]
+                    failed = terminal == "response.failed"
+                    if terminal not in ("response.failed", "response.completed"):
+                        raise ValueError(f"unexpected last event {terminal}")
+                else:
+                    if not records or records[-1] != b"[DONE]":
+                        raise ValueError("truncated chat stream")
+                    text = "".join(p["delta"].get("content") or "" for e in events for p in e.get("choices", []))
+                    failed = any("error" in event for event in events)
+                if failed:
+                    if text or b"structured_output_failed" not in raw:
+                        raise ValueError("failed stream returned text or the wrong error")
+                    return "rejected"
+                if text != expected:
+                    raise ValueError("missing or incorrect streamed answer")
+                return "delivered"
             if response.status == 200 and not body.get("stream"):
                 reply = json.loads(raw)
                 if path == "responses":
@@ -101,10 +124,15 @@ def contracts():
             for answer in replies:
                 svc.engine = server.MockEngine(tok, answer, max_context=16384)
                 statuses.append(send(route, request, answer))
+            streamed = []
+            for answer in replies[:2]:
+                svc.engine = server.MockEngine(tok, answer, max_context=16384)
+                streamed.append(send(route, dict(request, stream=True), answer))
             svc.engine = server.MockEngine(tok, replies[0], max_context=16384)
             with mock.patch.object(structured, "_jsonschema", False):
-                missing = [send(route, dict(request, stream=stream), replies[0]) for stream in (False, True)]
-            result[route] = dict(status=statuses, strict_without_validator=missing)
+                missing = [send(route, dict(request, stream=stream), replies[0], status_only=True)
+                           for stream in (False, True)]
+            result[route] = dict(status=statuses, streamed=streamed, strict_without_validator=missing)
     finally:
         httpd.shutdown()
         httpd.server_close()
@@ -131,7 +159,9 @@ def verify(result):
         if result[name] != {"total": 480, "ordered": 480, "deltas": 804, "immediate": 804}:
             raise ValueError(f"{name} text order or timing changed")
     for route in ("chat/completions", "responses"):
-        if result["schemas"][route] != dict(status=[200] + [502] * 5, strict_without_validator=[400, 400]):
+        expected = dict(status=[200] + [502] * 5, streamed=["delivered", "rejected"],
+                        strict_without_validator=[400, 400])
+        if result["schemas"][route] != expected:
             raise ValueError(f"{route} validation failed. Install terminal/requirements.txt in this environment.")
     if result["glimmer"] != [[], [], ["cache_prompt=0"], ["ckpt=0"], ["cache_prompt=0", "ckpt=0"]]:
         raise ValueError("incorrect Glimmer cache flags")

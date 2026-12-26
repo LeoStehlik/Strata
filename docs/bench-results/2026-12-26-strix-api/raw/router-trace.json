@@ -1,0 +1,37 @@
+{
+  "1": {
+    "calls": 320,
+    "baseline_ns": 4442899,
+    "fused_ns": 4280088,
+    "baseline_median_ns": 13385.0,
+    "fused_median_ns": 13425.0
+  },
+  "2": {
+    "calls": 480,
+    "baseline_ns": 11585027,
+    "fused_ns": 7394466,
+    "baseline_median_ns": 22321.0,
+    "fused_median_ns": 15388.0
+  },
+  "3": {
+    "calls": 2480,
+    "baseline_ns": 60439663,
+    "fused_ns": 43031964,
+    "baseline_median_ns": 23203.0,
+    "fused_median_ns": 17351.0
+  },
+  "4": {
+    "calls": 120,
+    "baseline_ns": 3589976,
+    "fused_ns": 2286752,
+    "baseline_median_ns": 27370.0,
+    "fused_median_ns": 19035.0
+  },
+  "5": {
+    "calls": 400,
+    "baseline_ns": 10768938,
+    "fused_ns": 8532636,
+    "baseline_median_ns": 24945.5,
+    "fused_median_ns": 21299.0
+  }
+}

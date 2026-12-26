@@ -1,0 +1,94 @@
+{
+  "model": "qwen3.8-flash-next-unsloth-ud-q4_k_xl",
+  "binary_sha256": "6f0a25857de7fddeff3e8acf1cb9e3cc46305cdb96b4396fd3da04c110dd4c54",
+  "requests": [
+    {
+      "label": "red0",
+      "wall_s": 18.808,
+      "first_content_s": null,
+      "finish": "stop",
+      "prompt_tokens": 87,
+      "cached_tokens": 0,
+      "generated_tokens": 42
+    },
+    {
+      "label": "blue1",
+      "wall_s": 8.931,
+      "first_content_s": null,
+      "finish": "stop",
+      "prompt_tokens": 87,
+      "cached_tokens": 42,
+      "generated_tokens": 52
+    },
+    {
+      "label": "red2",
+      "wall_s": 5.921,
+      "first_content_s": null,
+      "finish": "stop",
+      "prompt_tokens": 87,
+      "cached_tokens": 42,
+      "generated_tokens": 46
+    },
+    {
+      "label": "blue3",
+      "wall_s": 5.531,
+      "first_content_s": null,
+      "finish": "stop",
+      "prompt_tokens": 87,
+      "cached_tokens": 42,
+      "generated_tokens": 45
+    },
+    {
+      "label": "red4",
+      "wall_s": 5.034,
+      "first_content_s": null,
+      "finish": "stop",
+      "prompt_tokens": 87,
+      "cached_tokens": 42,
+      "generated_tokens": 46
+    },
+    {
+      "label": "stream",
+      "wall_s": 10.394,
+      "first_content_s": 9.775,
+      "finish": "stop",
+      "prompt_tokens": 68,
+      "cached_tokens": 42,
+      "generated_tokens": 51,
+      "answer": "391"
+    },
+    {
+      "label": "strict",
+      "wall_s": 30.678,
+      "first_content_s": null,
+      "finish": "stop",
+      "prompt_tokens": 159,
+      "cached_tokens": 0,
+      "generated_tokens": 52,
+      "answer": {
+        "outcome": "hold"
+      }
+    }
+  ],
+  "context": 8192,
+  "prefill": 1024,
+  "colors": [
+    "red",
+    "blue",
+    "red",
+    "blue",
+    "red"
+  ],
+  "vision_helper_sha256": "57d508f4653ed2d93d1268d56702171620d636123e2c3307d1e94866f48c376e",
+  "video_status": 400,
+  "expert_cache_requested": 512,
+  "draft": "DFlash-2",
+  "draft_width": 8,
+  "passes": 2,
+  "value_head_order": "tiled",
+  "image_size": [
+    112,
+    112
+  ],
+  "vision": "0.2.27"
+}
