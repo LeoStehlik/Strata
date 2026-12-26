@@ -13,7 +13,7 @@ from serve.server import ByteTokenizer, MockEngine, Service, serve
 try:
     import jsonschema  # noqa: F401
     HAVE_JSONSCHEMA = True
-except ImportError:                  # optional: json_schema answers are then only checked to be one object
+except ImportError:
     HAVE_JSONSCHEMA = False
 
 
@@ -38,6 +38,7 @@ STORY_SCHEMA = object_schema({
     "suggestions": {"type": "array", "items": object_schema({"what": TEXT, "why": TEXT,
         "boxes": {"type": "array", "items": {"type": "integer"}}, "description": TEXT})}})
 FORMAT = {"type": "json_schema", "json_schema": {"name": "h3_story", "strict": True, "schema": STORY_SCHEMA}}
+RELAXED = {**FORMAT, "json_schema": dict(FORMAT["json_schema"], strict=False)}
 EXEC = [{"type": "function", "function": {"name": "exec_command", "description": "Runs a command.",
          "parameters": {"type": "object", "properties": {"cmd": {"type": "string"}}, "required": ["cmd"]}}}]
 
@@ -183,7 +184,7 @@ class Structured(unittest.TestCase):
         self.assertEqual(code, 502)
         self.assertEqual(reply["error"]["code"], "structured_output_failed")
         with mock.patch.object(structured, "_jsonschema", False):
-            code, reply = self.chat('[' + json.dumps(STORY) + ']', response_format=FORMAT)
+            code, reply = self.chat('[' + json.dumps(STORY) + ']', response_format=RELAXED)
             self.assertEqual(code, 502)
             self.assertEqual(reply["error"]["code"], "structured_output_failed")
 
@@ -275,16 +276,43 @@ class Structured(unittest.TestCase):
         code, reply = self.chat('{"title":"Only a title"}', tools=EXEC)
         self.assertEqual((code, reply["error"]["code"]), (502, "structured_output_failed"))
 
+    def test_strict_without_validator_is_rejected_before_stream_or_load(self):
+        fmt = {"type": "json_schema", **FORMAT["json_schema"]}
+        with mock.patch.object(structured, "_jsonschema", False), mock.patch.object(self.svc, "load") as load:
+            for stream in (False, True):
+                for path, body in (
+                    ("/v1/chat/completions", {"messages": [{"role": "user", "content": "Write."}],
+                                              "response_format": FORMAT}),
+                    ("/v1/responses", {"input": "Write.", "text": {"format": fmt}}),
+                ):
+                    with self.subTest(path=path, stream=stream):
+                        status, reply = self.request(path, dict(body, stream=stream))
+                        self.assertEqual(status, 400, reply)
+                        self.assertIn("jsonschema", reply["error"]["message"])
+            load.assert_not_called()
+
     def test_without_jsonschema_an_object_is_still_required(self):
-        # jsonschema is optional: without it json_schema answers are checked to be one JSON object, json_object
-        # never needs it, and nothing is imported at server start
         with mock.patch.object(structured, "_jsonschema", False):
-            self.assertEqual(self.chat()[0], 200)
-            for script in ("## Film Plan - Photobooth", "[1, 2]"):
-                code, reply = self.chat(script)
-                self.assertEqual(code, 502, script)
-                self.assertEqual(reply["error"]["code"], "structured_output_failed")
-            self.assertEqual(self.chat('{"answer":4}', response_format={"type": "json_object"})[0], 200)
+            for fmt in (RELAXED, {"type": "json_schema", "json_schema": {"name": "story", "schema": STORY_SCHEMA}},
+                        {"type": "json_object"}):
+                self.assertEqual(self.chat('{"answer":4}', response_format=fmt)[0], 200)
+                for script in ("## Film Plan - Photobooth", "[1, 2]"):
+                    code, reply = self.chat(script, response_format=fmt)
+                    self.assertEqual(code, 502, script)
+                    self.assertEqual(reply["error"]["code"], "structured_output_failed")
+
+    def test_packaged_validator_enforces_fields_in_both_protocols(self):
+        schema = object_schema({"n": {"type": "integer"}, "state": {"enum": ["done"]}})
+        spec = {"name": "result", "schema": schema, "strict": True}
+        for data, want in (({"n": 1, "state": "done"}, 200), ({"n": "1", "state": "done"}, 502),
+                           ({"n": 1}, 502), ({"n": 1, "state": "done", "x": 1}, 502), ({"n": 1, "state": "go"}, 502)):
+            with self.subTest(data=data):
+                code, reply = self.chat(json.dumps(data), response_format={"type": "json_schema", "json_schema": spec})
+                self.assertEqual(code, want, reply)
+                code, reply = self.request("/v1/responses", {
+                    "input": "Result", "text": {"format": {"type": "json_schema", **spec}},
+                    "reasoning": {"effort": "none"}})
+                self.assertEqual(code, want, reply)
 
     def test_root_unions_of_object_shapes_are_accepted(self):
         # A root anyOf of object shapes (sent by apps written against llama.cpp's grammar path) still means

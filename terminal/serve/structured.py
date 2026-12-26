@@ -3,9 +3,9 @@
 The native engine has no grammar decoder. Failed generations are errors, never
 silently retried or returned as successful structured output.
 
-`jsonschema` is optional (no new hard dependency of the server): json_object needs only the standard library, and
-json_schema is checked against its schema when the package is installed - without it, only that the answer is one
-JSON object, and the server says so once.
+The release installs `jsonschema`. A strict schema needs it even in a source
+checkout. Without it only non-strict schemas fall back to the object check.
+`json_object` always uses the standard library.
 """
 import json
 import threading
@@ -86,7 +86,7 @@ def jsonschema_modules():
             except ImportError:
                 _jsonschema = False
                 print('[strata] response_format json_schema: the Python package jsonschema is not installed, so '
-                      'answers are only checked to be one JSON object (python -m pip install "jsonschema>=4.23,<5")',
+                      'strict schemas are refused and other schemas check only the object shape',
                       flush=True)
         return _jsonschema or None
 
@@ -144,6 +144,9 @@ def prepare_format(response_format, messages, with_tools=False):
             raise ValueError("response_format schema must accept only JSON objects at its root "
                              "(type object, or anyOf/oneOf of object schemas)")
         modules = jsonschema_modules()
+        if modules is None and spec.get("strict") is True:
+            raise ValueError("Strict JSON Schema validation requires jsonschema. "
+                             "Install terminal/requirements.txt in the server environment.")
     else:
         raise ValueError("response_format.type must be text, json_object or json_schema")
 

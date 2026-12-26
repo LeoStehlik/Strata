@@ -617,11 +617,12 @@ applies at the next start. Network, key, MCP and program keys are not editable t
   changed renders as before. `STRATA_TOOL_ARGS_AS_WRITTEN=0` in the environment turns it off.
 - JSON output: `response_format: {"type":"json_object"}` or `{"type":"json_schema", ...}` on `/v1/chat/completions`. The schema
   must accept only JSON objects at its root (`"type":"object"`, or `anyOf`/`oneOf` of object schemas). Local `#` references
-  work and remote ones are refused. This is schema prompting followed by server validation, not grammar-constrained
-  decoding, with one generation per request. `jsonschema` is used when installed (`python -m pip install "jsonschema>=4.23,<5"`);
-  without it the answer is only checked to be one JSON object. Malformed output returns **502** with
-  `error.code: structured_output_failed`, an invalid schema **400**. JSON formats combined with tools or MCP are refused.
-  Streaming buffers the answer and emits content only after validation. Math answers often hold LaTeX such as `\alpha`, which is
+  work and remote ones are refused. The server prompts once and validates the final answer. The release includes
+  `jsonschema`. If a custom environment lacks this dependency, a request with `strict: true` fails before inference
+  with **400**. Only non-strict requests then fall back to checking that the answer is a JSON object.
+  Malformed output returns **502** with `error.code: structured_output_failed`. Invalid schemas return **400**.
+  Streaming holds the final answer until validation. On a tool turn the server keeps prose in order with the calls.
+  Math answers often hold LaTeX such as `\alpha`, which is
   not a valid JSON escape. Add `"repair_latex_escapes": true` to the `response_format` (or to `text.format` on `/v1/responses`) and,
   only after the strict parse failed, the server doubles the backslashes that are not valid escapes and checks the answer again.
   Valid output is never touched. `\b`, `\f`, `\n`, `\r`, `\t` and `\uXXXX` are valid JSON, so they stay: a `\beta` beside a `\alpha`
