@@ -438,13 +438,30 @@ class Requirements(unittest.TestCase):
         self.assertEqual(sorted(stamp), sorted(lines))
         self.assertEqual(self.pip(stamp, lines)[0], [])                       # the second run: nothing
 
-    def test_an_install_from_before_the_pins_is_left_alone(self):
+    def schema_packages(self, lines):
+        names = {"jsonschema", "jsonschema-specifications", "attrs", "referencing", "typing-extensions", "rpds-py"}
+        wanted = [line for line in lines if setup.req_name(line) in names]
+        self.assertEqual({setup.req_name(line) for line in wanted}, names)
+        return wanted
+
+    def test_upgrading_a_pinned_install_adds_only_the_schema_dependencies(self):
+        lines = setup.requirement_lines()
+        schema = self.schema_packages(lines)
+        old = [line for line in lines if line not in schema]
+        ran, stamp = self.pip(old, lines)
+        self.assertEqual(ran, schema)
+        self.assertEqual(self.pip(stamp, lines)[0], [])
+
+    def test_an_install_from_before_the_pins_keeps_its_existing_packages(self):
         lines = setup.requirement_lines()
         legacy = sorted(setup.PY_PACKAGES) + ["nvidia-cublas==13.0.2.14"]
         deps = {"markupsafe", "certifi", "charset-normalizer", "idna", "urllib3", "colorama"}
-        # the packages it has stay as they are; only what is new and wanted is installed: zstandard (the Mac converters read the .strata manifest with it, 0.2.26)
-        # and truststore (#3722: the operating system's certificates)
-        self.assertEqual(self.pip(legacy, lines, installed=deps)[0], ['zstandard==0.25.0', 'truststore==0.10.5; python_version >= "3.10"'])
+        # Missing packages are passed to pip along with their Python version markers.
+        schema = self.schema_packages(lines)
+        other = ['zstandard==0.25.0', 'truststore==0.10.5; python_version >= "3.10"']
+        self.assertCountEqual(self.pip(legacy, lines, installed=deps)[0], other + schema)
+        deps.update(setup.req_name(line) for line in schema)
+        self.assertEqual(self.pip(legacy, lines, installed=deps)[0], other)
         deps.add("truststore")
         self.assertEqual(self.pip(legacy, lines, installed=deps)[0], ['zstandard==0.25.0'])
         deps.add("zstandard")
