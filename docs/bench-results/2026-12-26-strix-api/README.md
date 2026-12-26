@@ -58,6 +58,25 @@ Two fresh Flash-Next builds in different absolute directories produced `6f0a2585
 
 During development a test of free GPU memory failed once while another process used the GPU. It passed five isolated repeats. That test reads device-wide memory. The overlap is a possible explanation. The two final builds ran their checks serially.
 
+### Does the new Flash worker produce the same text?
+
+On the first short replay, four of seven sequences changed. **The same new binary then gave both sets of results.** Reversing the launch order brought all seven back into agreement. Both workers used greedy sampling, two passes, tiled value heads, an 8,192-token context and a fresh process for each group of seven requests. Each generated 32 tokens per request. These are short reasoning prefixes. We did not score completed answers.
+
+| Replay | First worker | Matching 32-token sequences |
+| --- | --- | ---: |
+| 305–365 input tokens, adaptive drafting | R2 | 7/7 |
+| 46–57 tokens, adaptive | R2.2 | 3/7 |
+| Same short set, adaptive | R2 | 7/7 |
+| Same short set, fixed draft costs | R2.2 then R2, separate pairs | 7/7 and 7/7 |
+| Same short set, drafting disabled | R2 | 7/7 |
+| Same short set, adaptive with tracing | R2.2 then R2, separate pairs | 7/7 and 7/7 |
+
+In the mismatched pair, requests 4–7 first differed at generated indices 29, 4, 9 and 4 (counting from zero). Both processes reused exactly the same prefix lengths. The draft policy can choose different verification widths as timings change. In one traced pair the two processes proposed 258 and 254 tokens yet emitted identical IDs. We did not record the widths of the mismatched pair, so the cause remains open. Fixing costs was a diagnostic only. The release retains adaptive scheduling. There is no guarantee of identical text.
+
+Two controls matter. On the longer replay the test's cgroup memory limit prevented five parking attempts on R2.2. The last two returns reread the prompt while R2 reused 302 tokens. The short pairs ran with more headroom. There the last request reused 43 tokens on both workers even with `cache_prompt=0` in the raw command. That key is ignored by this Qwen parser. Glimmer has its own parser and a separate test.
+
+[All eight comparisons, synthetic inputs, token IDs, hashes, reuse and draft counts](raw/flash-text.json) · [Draft cost policy](../../../engine/src/spec/draft_policy.cpp)
+
 ## Native Glimmer and a real cold read
 
 With the same native binary and DFlash-2, I sent the same 2,010-token prompt six times. Each reply generated 170 tokens and finished with `ORANGE`. These numbers count prompt tokens the worker reused.
@@ -104,7 +123,9 @@ Summed over 3,800 calls, routing went from **90.827 to 65.526 ms**. In the separ
 
 **Did the same experts get the same work?** An instrumented build ran both implementations on the same activations in 15,640 calls, including warmup. All 11,991,040 router logits, 46,840 auxiliary scores and 374,720 selected expert IDs and weights matched bit for bit. At width five there were 11,268 changes in the positions within expert groups. The original implementation uses an atomic rank. The fused one assigns rank by bit mask. Group boundaries, expert pointers and token membership all matched. The layouts themselves differ.
 
-**How much time did it save?** I changed the flag on one lab executable. Each process generated 48 warmup tokens, then 128 tokens on each of six fixed prompts. The runs used greedy decoding with EOS ignored and a cold prompt for each request. The wall time covers those six requests including prefill and decode. It excludes process startup and warmup. These are fixed-length replays.
+**How much time did it save?** I changed the flag on one lab executable. Each process generated 48 warmup tokens, then 128 tokens on each of six fixed prompts. The runs used greedy decoding. Each request reported zero reused tokens and stopped at its requested length. The wall time covers those six requests including prefill and decode. It excludes process startup and warmup. These are fixed-length replays.
+
+**Read the counters.** The Qwen [worker parser](../../../engine/src/program/generate.cpp) skips unknown keys. Our raw lines included `cache_prompt=0` and `ignore_eos=1`. Neither key controls the Qwen engine at these pins. We kept both in the reproducer to match the measured input. We checked `RESUME`, `REUSED`, `DONE` and the emitted token IDs in all 144 records, including warmups and the shorter trace runs. Every request actually read the full prompt and reached its length cap. Glimmer has a separate parser and an explicit cold-read test above.
 
 | Workload | Fusion off | Fusion on |
 | --- | ---: | ---: |
@@ -138,6 +159,12 @@ build-flash/out/dflash2_q4_parity
 STRATA_DF2_RING_LOG=1 build-flash/out/dflash2_ring_test "$DRAFT"
 STRATA_DF2_RING_LOG=0 build-flash/out/dflash2_ring_test "$DRAFT"
 ~~~
+
+For the text check, install the terminal dependencies, including `regex`. Run `python3 -IB "$study/lab/qwen_inputs.py" "$PACK" --flash shorter` with the Flash-Next pack, then repeat with `longer`. The script checks each prompt against the saved token hash and prints seven worker commands. Use the same R2.2 `start.py --check` settings for both executables. Launch each directly with the printed environment and the settings below, using fresh state, spill, rank and manifest files. Wait for `READY` and for each `DONE` before sending the next command. Use `QUIT` after the seventh.
+
+- Set context to 8,192, prefill to 1,024, expert cache to 512 (resolved to 655), conversation cache to 768 MiB, VRAM reserve to 8,192 MiB and conversation spill to zero. Retain two passes, tiled heads, `--spec 8` and DFlash-2 confidence 0.35. MemoryHigh/MemoryMax were 42/60 GiB for the longer group and 54/64 GiB for the shorter groups. Each test scope had zero swap allowance.
+- For tracing set `STRATA_SPEC_TRACE` to a fresh filename. Fixed controls also set `STRATA_SPEC_FIXED=1`. For the no-drafter control keep the required spec width, remove `--draft`, `--draft-model`, `--draft-fallback`, `--draft-conf` and `--mtp-draft-vocab` with their values, and set `--suffix-draft 0`. Confirm zero proposed tokens.
+- Hash the 32 IDs from `T` records as little-endian uint32 values. Cross-check prompt reuse against `RESUME`, `REUSED` and `DONE`. The verifier checks the recorded comparisons. A new run can choose different draft windows.
 
 **Glimmer.** Use the [R5 trace recipe](../2026-12-22-glimmer-r5-gfx1151/README.md) only to create `code8192.in` and `code65536.in`. I regenerated both and compared them byte for byte with the input to the native measurements. For the capture use the native R5.3 executable and the same INT4 model and assistant. Run one request per process.
 

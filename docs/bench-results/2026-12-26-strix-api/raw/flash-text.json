@@ -1,0 +1,1168 @@
+{
+  "context": 8192,
+  "chunk": 1024,
+  "request_template": "GEN 32 temperature=0 cache_prompt={cache_prompt} ignore_eos=1 seed=42 {ids}",
+  "prompt_format": "<|im_start|>user\n{text}<|im_end|>\n<|im_start|>assistant\n<think>\n",
+  "expert_slots_requested": 512,
+  "expert_slots_resolved": 655,
+  "cache_mib": 768,
+  "loop_passes": 2,
+  "spec": 8,
+  "prompts": {
+    "longer": [
+      {
+        "case": "first",
+        "cache_prompt": 0,
+        "text": "The dispatch ledger lists a green and a blue shipment. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. How many shipments are listed?",
+        "tokens": 307,
+        "sha256": "66bf1ee6c3d307e3c2076d437d23f2b7f2af5bae5c06ab6acc3170cd99efb40e"
+      },
+      {
+        "case": "repeat",
+        "cache_prompt": 1,
+        "text": "The dispatch ledger lists a green and a blue shipment. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. How many shipments are listed?",
+        "tokens": 307,
+        "sha256": "66bf1ee6c3d307e3c2076d437d23f2b7f2af5bae5c06ab6acc3170cd99efb40e"
+      },
+      {
+        "case": "tail",
+        "cache_prompt": 1,
+        "text": "The dispatch ledger lists a green and a blue shipment. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. When did the ferry arrive?",
+        "tokens": 307,
+        "sha256": "b74d52faae47dae6064f4e6855693c09c6352a33e2978b7e656d6773987a1956"
+      },
+      {
+        "case": "other",
+        "cache_prompt": 1,
+        "text": "Dartmoor notes. A roll of black and white film holds twelve photographs. A roll of black and white film holds twelve photographs. A roll of black and white film holds twelve photographs. A roll of black and white film holds twelve photographs. A roll of black and white film holds twelve photographs. A roll of black and white film holds twelve photographs. A roll of black and white film holds twelve photographs. A roll of black and white film holds twelve photographs. A roll of black and white film holds twelve photographs. A roll of black and white film holds twelve photographs. A roll of black and white film holds twelve photographs. A roll of black and white film holds twelve photographs. A roll of black and white film holds twelve photographs. A roll of black and white film holds twelve photographs. A roll of black and white film holds twelve photographs. A roll of black and white film holds twelve photographs. A roll of black and white film holds twelve photographs. A roll of black and white film holds twelve photographs. A roll of black and white film holds twelve photographs. A roll of black and white film holds twelve photographs. A roll of black and white film holds twelve photographs. A roll of black and white film holds twelve photographs. A roll of black and white film holds twelve photographs. A roll of black and white film holds twelve photographs. A roll of black and white film holds twelve photographs. A roll of black and white film holds twelve photographs. A roll of black and white film holds twelve photographs. A roll of black and white film holds twelve photographs. A roll of black and white film holds twelve photographs. A roll of black and white film holds twelve photographs. A roll of black and white film holds twelve photographs. How many photographs fit on three rolls?",
+        "tokens": 365,
+        "sha256": "6b5c640a932bfed4dc9c4e995eb346f6798dd689dc27709eb76b5d1c74afe377"
+      },
+      {
+        "case": "return",
+        "cache_prompt": 1,
+        "text": "The dispatch ledger lists a green and a blue shipment. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. How many shipments are listed?",
+        "tokens": 307,
+        "sha256": "66bf1ee6c3d307e3c2076d437d23f2b7f2af5bae5c06ab6acc3170cd99efb40e"
+      },
+      {
+        "case": "replaced",
+        "cache_prompt": 1,
+        "text": "The dispatch ledger lists a orange and a blue shipment. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. Name both colours.",
+        "tokens": 305,
+        "sha256": "6682a47a95761d06577a58bafa5d7342da3682d8b9377701c359358b5339cd7b"
+      },
+      {
+        "case": "flag-replay",
+        "cache_prompt": 0,
+        "text": "The dispatch ledger lists a green and a blue shipment. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. How many shipments are listed?",
+        "tokens": 307,
+        "sha256": "66bf1ee6c3d307e3c2076d437d23f2b7f2af5bae5c06ab6acc3170cd99efb40e"
+      }
+    ],
+    "shorter": [
+      {
+        "case": "first",
+        "cache_prompt": 0,
+        "text": "The dispatch ledger lists a green and a blue shipment. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. How many shipments are listed?",
+        "tokens": 48,
+        "sha256": "85667f161272548eb2bc1d7b2ade91370cd2d08c8127d7ce23a49e2fb99f4404"
+      },
+      {
+        "case": "repeat",
+        "cache_prompt": 1,
+        "text": "The dispatch ledger lists a green and a blue shipment. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. How many shipments are listed?",
+        "tokens": 48,
+        "sha256": "85667f161272548eb2bc1d7b2ade91370cd2d08c8127d7ce23a49e2fb99f4404"
+      },
+      {
+        "case": "tail",
+        "cache_prompt": 1,
+        "text": "The dispatch ledger lists a green and a blue shipment. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. When did the ferry arrive?",
+        "tokens": 48,
+        "sha256": "c8c2077b9460df890633722820e7dd19e072c42bbb246d7e19a4f009aef4c79c"
+      },
+      {
+        "case": "other",
+        "cache_prompt": 1,
+        "text": "Dartmoor notes. A roll of black and white film holds twelve photographs. A roll of black and white film holds twelve photographs. A roll of black and white film holds twelve photographs. How many photographs fit on three rolls?",
+        "tokens": 57,
+        "sha256": "ea6c2e84580d9e95a61b1e59fd9541460175fc30b9c6d01156aa14d360d28208"
+      },
+      {
+        "case": "return",
+        "cache_prompt": 1,
+        "text": "The dispatch ledger lists a green and a blue shipment. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. How many shipments are listed?",
+        "tokens": 48,
+        "sha256": "85667f161272548eb2bc1d7b2ade91370cd2d08c8127d7ce23a49e2fb99f4404"
+      },
+      {
+        "case": "replaced",
+        "cache_prompt": 1,
+        "text": "The dispatch ledger lists a orange and a blue shipment. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. Name both colours.",
+        "tokens": 46,
+        "sha256": "5dd7f7c0bdf8806712eb69592c3b11a56a584647e8dda28d6f066b74eec15712"
+      },
+      {
+        "case": "flag-replay",
+        "cache_prompt": 0,
+        "text": "The dispatch ledger lists a green and a blue shipment. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. The overnight ferry arrived on Monday. How many shipments are listed?",
+        "tokens": 48,
+        "sha256": "85667f161272548eb2bc1d7b2ade91370cd2d08c8127d7ce23a49e2fb99f4404"
+      }
+    ]
+  },
+  "outputs": {
+    "dfc598f3f9cb4fc4cc48619b28fb1247870521a83f5d638580cf748518366879": [760, 1156, 369, 9859, 728, 1204, 1599, 56641, 513, 9711, 303, 279, 6631, 45366, 13, 6558, 728, 1353, 506, 279, 9468, 1928, 13, 271, 760, 1118, 11316, 5134, 25, 328, 760, 6631],
+    "2fe9f0149220132353e08bb6198716c5d2c9a3fe19e789a3dd45536c4fecad28": [760, 1156, 369, 9859, 264, 4145, 3296, 25, 328, 4350, 1467, 279, 49813, 16821, 7285, 17187, 279, 10632, 51623, 314, 328, 760, 23626, 49813, 11136, 383, 6796, 1288, 279, 4087, 369, 9077],
+    "c4b1bdf3d897c39a688ce778252a452d44edc5ac80b92c1637bf19370766a9f1": [760, 1156, 369, 9859, 264, 4145, 6673, 3296, 11, 694, 781, 2908, 11173, 279, 1788, 11316, 1599, 2942, 318, 18, 16, 2942, 8, 1518, 9859, 279, 4880, 3296, 13, 561, 3296, 369],
+    "7976c3367daa810bb9900cc93ae9546d90fbf0e6547fa9155d3eb0bbb703c5a2": [760, 1156, 369, 9859, 728, 310, 803, 2107, 25303, 9711, 303, 279, 6631, 45366, 13, 17187, 279, 10632, 51623, 314, 328, 760, 23626, 49813, 11136, 383, 6796, 1288, 279, 1328, 1928, 369],
+    "e8d98fcbff7926b8508a33fafc2179ead5744fbcf38b41e2b645058157d74d09": [760, 1156, 369, 9859, 728, 1204, 1599, 56641, 513, 9711, 303, 279, 6631, 45366, 13, 6558, 728, 15060, 1301, 279, 3296, 13, 271, 9726, 6631, 45366, 11140, 264, 5983, 321, 264, 6105],
+    "71e2ddc86dae25553ee495d6ffb17467473aef10c7322ec3efb7d15486d0a4c6": [760, 1156, 369, 9859, 264, 4145, 3296, 25, 328, 4350, 1467, 279, 49813, 16821, 7285, 561, 1414, 5134, 5081, 2942, 421, 328, 760, 23626, 49813, 11136, 383, 6796, 1149, 561, 4087, 369],
+    "db52cf4c912ae9962dc84ff6621031d90db35aea1b202e24bb097f5baeac41ca": [760, 1156, 369, 9859, 264, 4145, 6673, 3296, 11, 694, 781, 2908, 11173, 279, 1788, 11316, 2250, 2942, 1518, 9859, 279, 3296, 13, 1061, 4816, 1040, 264, 13665, 466, 264, 1228, 314],
+    "1a8af6c7b1727efb7c23b205b58b85dc47f7ebb91c0b1f5a93cba422deb7f8be": [760, 1156, 369, 9859, 264, 4145, 3296, 25, 328, 4199, 1599, 56641, 513, 9711, 7285, 271, 9764, 728, 1353, 506, 279, 1928, 3766, 25, 198, 12, 328, 760, 6631, 45366, 11140, 264],
+    "9fa88cf4a6957abb04c1df7238b4a871868655edf2119bb7d07f2fdc32352818": [760, 1156, 369, 9859, 728, 310, 803, 2107, 25303, 9711, 303, 279, 6631, 45366, 13, 6558, 728, 311, 27864, 279, 3296, 13, 271, 9726, 6631, 45366, 11140, 264, 18016, 321, 264, 6105],
+    "101213314eb71f6a97d8c5bb7a5630a70c0e732e12df454c84a02f08976dc1a3": [760, 1156, 369, 9859, 1204, 1599, 56641, 513, 9711, 303, 279, 6631, 45366, 13, 6558, 728, 15060, 1301, 279, 3296, 13, 271, 9726, 6631, 45366, 11140, 264, 5983, 321, 264, 6105, 42304],
+    "a3c1482f871092ca3c5d2a04f0deea01eb3da9d97fd6f20ee53e2fef3d7729b2": [760, 1156, 369, 9859, 264, 4145, 6673, 3296, 11, 694, 781, 2908, 11173, 279, 1788, 11316, 2250, 2942, 1518, 9859, 279, 3296, 13, 1061, 4816, 1040, 264, 13665, 466, 1228, 310, 1436],
+    "3c92ac92d3b25fda475a734621bd5e8fbadbb2b34c727c16a0c5f7cda14e077b": [760, 1156, 369, 9859, 728, 310, 803, 2107, 25303, 9444, 303, 279, 6631, 45366, 13, 6558, 728, 1353, 506, 279, 1414, 15060, 13, 271, 9726, 6631, 45366, 11140, 264, 18016, 321, 264],
+    "f6d4adb1b03900fde9ee10daa7e4afe82657bc1d0a5f25529fe755efe303e0f4": [760, 1156, 369, 9859, 264, 4145, 3296, 25, 328, 4350, 1467, 279, 49813, 16821, 7285, 561, 4087, 369, 9077, 10661, 5081, 2942, 303, 279, 1414, 25, 328, 760, 23626, 49813, 11136, 383],
+    "d789913db0775f2554df056e100b122ab8d20395a47bcbdb1fbca3a87f64d6dc": [760, 1156, 369, 9859, 264, 4145, 6673, 3296, 11, 694, 781, 2908, 11173, 279, 38870, 2250, 2942, 13, 6558, 728, 4563, 411, 15060, 13, 271, 28180, 6299, 314, 3565, 321, 4022, 4383]
+  },
+  "experiments": [
+    {
+      "prompts": "longer",
+      "policy": "default",
+      "drafter": "dflash2",
+      "draft_conf": 0.35,
+      "order": [
+        "previous",
+        "candidate"
+      ],
+      "memory_high_gib": 42,
+      "memory_max_gib": 60,
+      "previous": {
+        "parking_declined_by_cgroup": 0,
+        "runs": [
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 39,
+            "output_sha256": "dfc598f3f9cb4fc4cc48619b28fb1247870521a83f5d638580cf748518366879"
+          },
+          {
+            "reused": 302,
+            "finish": "length",
+            "accepted": 25,
+            "proposed": 37,
+            "output_sha256": "dfc598f3f9cb4fc4cc48619b28fb1247870521a83f5d638580cf748518366879"
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 23,
+            "proposed": 46,
+            "output_sha256": "2fe9f0149220132353e08bb6198716c5d2c9a3fe19e789a3dd45536c4fecad28"
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 18,
+            "proposed": 48,
+            "output_sha256": "c4b1bdf3d897c39a688ce778252a452d44edc5ac80b92c1637bf19370766a9f1"
+          },
+          {
+            "reused": 302,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 39,
+            "output_sha256": "dfc598f3f9cb4fc4cc48619b28fb1247870521a83f5d638580cf748518366879"
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 22,
+            "proposed": 37,
+            "output_sha256": "7976c3367daa810bb9900cc93ae9546d90fbf0e6547fa9155d3eb0bbb703c5a2"
+          },
+          {
+            "reused": 302,
+            "finish": "length",
+            "accepted": 25,
+            "proposed": 37,
+            "output_sha256": "dfc598f3f9cb4fc4cc48619b28fb1247870521a83f5d638580cf748518366879"
+          }
+        ]
+      },
+      "candidate": {
+        "parking_declined_by_cgroup": 5,
+        "runs": [
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 39,
+            "output_sha256": "dfc598f3f9cb4fc4cc48619b28fb1247870521a83f5d638580cf748518366879"
+          },
+          {
+            "reused": 302,
+            "finish": "length",
+            "accepted": 25,
+            "proposed": 37,
+            "output_sha256": "dfc598f3f9cb4fc4cc48619b28fb1247870521a83f5d638580cf748518366879"
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 23,
+            "proposed": 46,
+            "output_sha256": "2fe9f0149220132353e08bb6198716c5d2c9a3fe19e789a3dd45536c4fecad28"
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 18,
+            "proposed": 48,
+            "output_sha256": "c4b1bdf3d897c39a688ce778252a452d44edc5ac80b92c1637bf19370766a9f1"
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 39,
+            "output_sha256": "dfc598f3f9cb4fc4cc48619b28fb1247870521a83f5d638580cf748518366879"
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 22,
+            "proposed": 37,
+            "output_sha256": "7976c3367daa810bb9900cc93ae9546d90fbf0e6547fa9155d3eb0bbb703c5a2"
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 25,
+            "proposed": 37,
+            "output_sha256": "dfc598f3f9cb4fc4cc48619b28fb1247870521a83f5d638580cf748518366879"
+          }
+        ]
+      }
+    },
+    {
+      "prompts": "shorter",
+      "policy": "default",
+      "drafter": "dflash2",
+      "draft_conf": 0.35,
+      "order": [
+        "candidate",
+        "previous"
+      ],
+      "memory_high_gib": 54,
+      "memory_max_gib": 64,
+      "previous": {
+        "parking_declined_by_cgroup": 0,
+        "runs": [
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 39,
+            "output_sha256": "e8d98fcbff7926b8508a33fafc2179ead5744fbcf38b41e2b645058157d74d09"
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 39,
+            "output_sha256": "e8d98fcbff7926b8508a33fafc2179ead5744fbcf38b41e2b645058157d74d09"
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 21,
+            "proposed": 37,
+            "output_sha256": "71e2ddc86dae25553ee495d6ffb17467473aef10c7322ec3efb7d15486d0a4c6"
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 20,
+            "proposed": 30,
+            "output_sha256": "db52cf4c912ae9962dc84ff6621031d90db35aea1b202e24bb097f5baeac41ca"
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 36,
+            "output_sha256": "1a8af6c7b1727efb7c23b205b58b85dc47f7ebb91c0b1f5a93cba422deb7f8be"
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 25,
+            "proposed": 38,
+            "output_sha256": "9fa88cf4a6957abb04c1df7238b4a871868655edf2119bb7d07f2fdc32352818"
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 21,
+            "proposed": 39,
+            "output_sha256": "101213314eb71f6a97d8c5bb7a5630a70c0e732e12df454c84a02f08976dc1a3"
+          }
+        ]
+      },
+      "candidate": {
+        "parking_declined_by_cgroup": 0,
+        "runs": [
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 39,
+            "output_sha256": "e8d98fcbff7926b8508a33fafc2179ead5744fbcf38b41e2b645058157d74d09"
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 39,
+            "output_sha256": "e8d98fcbff7926b8508a33fafc2179ead5744fbcf38b41e2b645058157d74d09"
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 20,
+            "proposed": 37,
+            "output_sha256": "71e2ddc86dae25553ee495d6ffb17467473aef10c7322ec3efb7d15486d0a4c6"
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 19,
+            "proposed": 37,
+            "output_sha256": "a3c1482f871092ca3c5d2a04f0deea01eb3da9d97fd6f20ee53e2fef3d7729b2"
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 22,
+            "proposed": 35,
+            "output_sha256": "e8d98fcbff7926b8508a33fafc2179ead5744fbcf38b41e2b645058157d74d09"
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 39,
+            "output_sha256": "3c92ac92d3b25fda475a734621bd5e8fbadbb2b34c727c16a0c5f7cda14e077b"
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 23,
+            "proposed": 31,
+            "output_sha256": "e8d98fcbff7926b8508a33fafc2179ead5744fbcf38b41e2b645058157d74d09"
+          }
+        ]
+      }
+    },
+    {
+      "prompts": "shorter",
+      "policy": "default",
+      "drafter": "dflash2",
+      "draft_conf": 0.35,
+      "order": [
+        "previous",
+        "candidate"
+      ],
+      "memory_high_gib": 54,
+      "memory_max_gib": 64,
+      "previous": {
+        "parking_declined_by_cgroup": 0,
+        "runs": [
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 39,
+            "output_sha256": "e8d98fcbff7926b8508a33fafc2179ead5744fbcf38b41e2b645058157d74d09"
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 39,
+            "output_sha256": "e8d98fcbff7926b8508a33fafc2179ead5744fbcf38b41e2b645058157d74d09"
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 21,
+            "proposed": 37,
+            "output_sha256": "71e2ddc86dae25553ee495d6ffb17467473aef10c7322ec3efb7d15486d0a4c6"
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 20,
+            "proposed": 30,
+            "output_sha256": "db52cf4c912ae9962dc84ff6621031d90db35aea1b202e24bb097f5baeac41ca"
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 36,
+            "output_sha256": "1a8af6c7b1727efb7c23b205b58b85dc47f7ebb91c0b1f5a93cba422deb7f8be"
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 25,
+            "proposed": 35,
+            "output_sha256": "9fa88cf4a6957abb04c1df7238b4a871868655edf2119bb7d07f2fdc32352818"
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 21,
+            "proposed": 38,
+            "output_sha256": "101213314eb71f6a97d8c5bb7a5630a70c0e732e12df454c84a02f08976dc1a3"
+          }
+        ]
+      },
+      "candidate": {
+        "parking_declined_by_cgroup": 0,
+        "runs": [
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 39,
+            "output_sha256": "e8d98fcbff7926b8508a33fafc2179ead5744fbcf38b41e2b645058157d74d09"
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 39,
+            "output_sha256": "e8d98fcbff7926b8508a33fafc2179ead5744fbcf38b41e2b645058157d74d09"
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 21,
+            "proposed": 37,
+            "output_sha256": "71e2ddc86dae25553ee495d6ffb17467473aef10c7322ec3efb7d15486d0a4c6"
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 20,
+            "proposed": 30,
+            "output_sha256": "db52cf4c912ae9962dc84ff6621031d90db35aea1b202e24bb097f5baeac41ca"
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 36,
+            "output_sha256": "1a8af6c7b1727efb7c23b205b58b85dc47f7ebb91c0b1f5a93cba422deb7f8be"
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 25,
+            "proposed": 38,
+            "output_sha256": "9fa88cf4a6957abb04c1df7238b4a871868655edf2119bb7d07f2fdc32352818"
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 21,
+            "proposed": 39,
+            "output_sha256": "101213314eb71f6a97d8c5bb7a5630a70c0e732e12df454c84a02f08976dc1a3"
+          }
+        ]
+      }
+    },
+    {
+      "prompts": "shorter",
+      "policy": "fixed",
+      "drafter": "dflash2",
+      "draft_conf": 0.35,
+      "order": [
+        "candidate",
+        "previous"
+      ],
+      "memory_high_gib": 54,
+      "memory_max_gib": 64,
+      "previous": {
+        "parking_declined_by_cgroup": 0,
+        "runs": [
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 39,
+            "output_sha256": "e8d98fcbff7926b8508a33fafc2179ead5744fbcf38b41e2b645058157d74d09",
+            "rounds": [[8, 3, 0], [3, 2, 0], [8, 3, 0], [7, 5, 0], [4, 2, 0], [8, 2, 0], [8, 7, 0]]
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 39,
+            "output_sha256": "e8d98fcbff7926b8508a33fafc2179ead5744fbcf38b41e2b645058157d74d09",
+            "rounds": [[8, 3, 0], [3, 2, 0], [8, 3, 0], [7, 5, 0], [4, 2, 0], [8, 2, 0], [8, 7, 0]]
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 21,
+            "proposed": 37,
+            "output_sha256": "71e2ddc86dae25553ee495d6ffb17467473aef10c7322ec3efb7d15486d0a4c6",
+            "rounds": [[7, 5, 0], [1, 0, 0], [8, 4, 0], [6, 2, 0], [3, 0, 0], [1, 0, 0], [4, 0, 0], [6, 5, 0], [8, 4, 0], [3, 1, 0]]
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 20,
+            "proposed": 30,
+            "output_sha256": "db52cf4c912ae9962dc84ff6621031d90db35aea1b202e24bb097f5baeac41ca",
+            "rounds": [[6, 5, 0], [3, 1, 0], [4, 0, 0], [4, 3, 0], [3, 2, 0], [4, 1, 0], [2, 1, 0], [4, 3, 0], [4, 2, 0], [4, 0, 0], [3, 2, 0]]
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 33,
+            "output_sha256": "1a8af6c7b1727efb7c23b205b58b85dc47f7ebb91c0b1f5a93cba422deb7f8be",
+            "rounds": [[6, 3, 0], [5, 2, 0], [4, 3, 0], [7, 4, 0], [8, 5, 0], [8, 7, 0], [2, 0, 0]]
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 25,
+            "proposed": 33,
+            "output_sha256": "9fa88cf4a6957abb04c1df7238b4a871868655edf2119bb7d07f2fdc32352818",
+            "rounds": [[7, 5, 0], [8, 2, 0], [7, 5, 0], [6, 4, 0], [8, 7, 0], [3, 2, 1]]
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 21,
+            "proposed": 36,
+            "output_sha256": "101213314eb71f6a97d8c5bb7a5630a70c0e732e12df454c84a02f08976dc1a3",
+            "rounds": [[5, 3, 0], [6, 1, 0], [6, 5, 0], [5, 3, 0], [4, 0, 0], [6, 1, 0], [5, 2, 0], [4, 3, 0], [4, 3, 1], [1, 0, 0]]
+          }
+        ]
+      },
+      "candidate": {
+        "parking_declined_by_cgroup": 0,
+        "runs": [
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 39,
+            "output_sha256": "e8d98fcbff7926b8508a33fafc2179ead5744fbcf38b41e2b645058157d74d09",
+            "rounds": [[8, 3, 0], [3, 2, 0], [8, 3, 0], [7, 5, 0], [4, 2, 0], [8, 2, 0], [8, 7, 0]]
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 39,
+            "output_sha256": "e8d98fcbff7926b8508a33fafc2179ead5744fbcf38b41e2b645058157d74d09",
+            "rounds": [[8, 3, 0], [3, 2, 0], [8, 3, 0], [7, 5, 0], [4, 2, 0], [8, 2, 0], [8, 7, 0]]
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 21,
+            "proposed": 37,
+            "output_sha256": "71e2ddc86dae25553ee495d6ffb17467473aef10c7322ec3efb7d15486d0a4c6",
+            "rounds": [[7, 5, 0], [1, 0, 0], [8, 4, 0], [6, 2, 0], [3, 0, 0], [1, 0, 0], [4, 0, 0], [6, 5, 0], [8, 4, 0], [3, 1, 0]]
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 20,
+            "proposed": 30,
+            "output_sha256": "db52cf4c912ae9962dc84ff6621031d90db35aea1b202e24bb097f5baeac41ca",
+            "rounds": [[6, 5, 0], [3, 1, 0], [4, 0, 0], [4, 3, 0], [3, 2, 0], [4, 1, 0], [2, 1, 0], [4, 3, 0], [4, 2, 0], [4, 0, 0], [3, 2, 0]]
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 33,
+            "output_sha256": "1a8af6c7b1727efb7c23b205b58b85dc47f7ebb91c0b1f5a93cba422deb7f8be",
+            "rounds": [[6, 3, 0], [5, 2, 0], [4, 3, 0], [7, 4, 0], [8, 5, 0], [8, 7, 0], [2, 0, 0]]
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 25,
+            "proposed": 33,
+            "output_sha256": "9fa88cf4a6957abb04c1df7238b4a871868655edf2119bb7d07f2fdc32352818",
+            "rounds": [[7, 5, 0], [8, 2, 0], [7, 5, 0], [6, 4, 0], [8, 7, 0], [3, 2, 1]]
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 21,
+            "proposed": 36,
+            "output_sha256": "101213314eb71f6a97d8c5bb7a5630a70c0e732e12df454c84a02f08976dc1a3",
+            "rounds": [[5, 3, 0], [6, 1, 0], [6, 5, 0], [5, 3, 0], [4, 0, 0], [6, 1, 0], [5, 2, 0], [4, 3, 0], [4, 3, 1], [1, 0, 0]]
+          }
+        ]
+      }
+    },
+    {
+      "prompts": "shorter",
+      "policy": "fixed",
+      "drafter": "dflash2",
+      "draft_conf": 0.35,
+      "order": [
+        "previous",
+        "candidate"
+      ],
+      "memory_high_gib": 54,
+      "memory_max_gib": 64,
+      "previous": {
+        "parking_declined_by_cgroup": 0,
+        "runs": [
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 39,
+            "output_sha256": "e8d98fcbff7926b8508a33fafc2179ead5744fbcf38b41e2b645058157d74d09",
+            "rounds": [[8, 3, 0], [3, 2, 0], [8, 3, 0], [7, 5, 0], [4, 2, 0], [8, 2, 0], [8, 7, 0]]
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 39,
+            "output_sha256": "e8d98fcbff7926b8508a33fafc2179ead5744fbcf38b41e2b645058157d74d09",
+            "rounds": [[8, 3, 0], [3, 2, 0], [8, 3, 0], [7, 5, 0], [4, 2, 0], [8, 2, 0], [8, 7, 0]]
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 21,
+            "proposed": 37,
+            "output_sha256": "71e2ddc86dae25553ee495d6ffb17467473aef10c7322ec3efb7d15486d0a4c6",
+            "rounds": [[7, 5, 0], [1, 0, 0], [8, 4, 0], [6, 2, 0], [3, 0, 0], [1, 0, 0], [4, 0, 0], [6, 5, 0], [8, 4, 0], [3, 1, 0]]
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 20,
+            "proposed": 30,
+            "output_sha256": "db52cf4c912ae9962dc84ff6621031d90db35aea1b202e24bb097f5baeac41ca",
+            "rounds": [[6, 5, 0], [3, 1, 0], [4, 0, 0], [4, 3, 0], [3, 2, 0], [4, 1, 0], [2, 1, 0], [4, 3, 0], [4, 2, 0], [4, 0, 0], [3, 2, 0]]
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 33,
+            "output_sha256": "1a8af6c7b1727efb7c23b205b58b85dc47f7ebb91c0b1f5a93cba422deb7f8be",
+            "rounds": [[6, 3, 0], [5, 2, 0], [4, 3, 0], [7, 4, 0], [8, 5, 0], [8, 7, 0], [2, 0, 0]]
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 25,
+            "proposed": 33,
+            "output_sha256": "9fa88cf4a6957abb04c1df7238b4a871868655edf2119bb7d07f2fdc32352818",
+            "rounds": [[7, 5, 0], [8, 2, 0], [7, 5, 0], [6, 4, 0], [8, 7, 0], [3, 2, 1]]
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 21,
+            "proposed": 36,
+            "output_sha256": "101213314eb71f6a97d8c5bb7a5630a70c0e732e12df454c84a02f08976dc1a3",
+            "rounds": [[5, 3, 0], [6, 1, 0], [6, 5, 0], [5, 3, 0], [4, 0, 0], [6, 1, 0], [5, 2, 0], [4, 3, 0], [4, 3, 1], [1, 0, 0]]
+          }
+        ]
+      },
+      "candidate": {
+        "parking_declined_by_cgroup": 0,
+        "runs": [
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 39,
+            "output_sha256": "e8d98fcbff7926b8508a33fafc2179ead5744fbcf38b41e2b645058157d74d09",
+            "rounds": [[8, 3, 0], [3, 2, 0], [8, 3, 0], [7, 5, 0], [4, 2, 0], [8, 2, 0], [8, 7, 0]]
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 39,
+            "output_sha256": "e8d98fcbff7926b8508a33fafc2179ead5744fbcf38b41e2b645058157d74d09",
+            "rounds": [[8, 3, 0], [3, 2, 0], [8, 3, 0], [7, 5, 0], [4, 2, 0], [8, 2, 0], [8, 7, 0]]
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 21,
+            "proposed": 37,
+            "output_sha256": "71e2ddc86dae25553ee495d6ffb17467473aef10c7322ec3efb7d15486d0a4c6",
+            "rounds": [[7, 5, 0], [1, 0, 0], [8, 4, 0], [6, 2, 0], [3, 0, 0], [1, 0, 0], [4, 0, 0], [6, 5, 0], [8, 4, 0], [3, 1, 0]]
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 20,
+            "proposed": 30,
+            "output_sha256": "db52cf4c912ae9962dc84ff6621031d90db35aea1b202e24bb097f5baeac41ca",
+            "rounds": [[6, 5, 0], [3, 1, 0], [4, 0, 0], [4, 3, 0], [3, 2, 0], [4, 1, 0], [2, 1, 0], [4, 3, 0], [4, 2, 0], [4, 0, 0], [3, 2, 0]]
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 33,
+            "output_sha256": "1a8af6c7b1727efb7c23b205b58b85dc47f7ebb91c0b1f5a93cba422deb7f8be",
+            "rounds": [[6, 3, 0], [5, 2, 0], [4, 3, 0], [7, 4, 0], [8, 5, 0], [8, 7, 0], [2, 0, 0]]
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 25,
+            "proposed": 33,
+            "output_sha256": "9fa88cf4a6957abb04c1df7238b4a871868655edf2119bb7d07f2fdc32352818",
+            "rounds": [[7, 5, 0], [8, 2, 0], [7, 5, 0], [6, 4, 0], [8, 7, 0], [3, 2, 1]]
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 21,
+            "proposed": 36,
+            "output_sha256": "101213314eb71f6a97d8c5bb7a5630a70c0e732e12df454c84a02f08976dc1a3",
+            "rounds": [[5, 3, 0], [6, 1, 0], [6, 5, 0], [5, 3, 0], [4, 0, 0], [6, 1, 0], [5, 2, 0], [4, 3, 0], [4, 3, 1], [1, 0, 0]]
+          }
+        ]
+      }
+    },
+    {
+      "prompts": "shorter",
+      "policy": "no-drafter",
+      "drafter": "none",
+      "draft_conf": null,
+      "order": [
+        "previous",
+        "candidate"
+      ],
+      "memory_high_gib": 54,
+      "memory_max_gib": 64,
+      "previous": {
+        "parking_declined_by_cgroup": 0,
+        "runs": [
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 0,
+            "proposed": 0,
+            "output_sha256": "101213314eb71f6a97d8c5bb7a5630a70c0e732e12df454c84a02f08976dc1a3",
+            "rounds": [[1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0]]
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 0,
+            "proposed": 0,
+            "output_sha256": "e8d98fcbff7926b8508a33fafc2179ead5744fbcf38b41e2b645058157d74d09",
+            "rounds": [[1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0]]
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 0,
+            "proposed": 0,
+            "output_sha256": "f6d4adb1b03900fde9ee10daa7e4afe82657bc1d0a5f25529fe755efe303e0f4",
+            "rounds": [[1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0]]
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 0,
+            "proposed": 0,
+            "output_sha256": "d789913db0775f2554df056e100b122ab8d20395a47bcbdb1fbca3a87f64d6dc",
+            "rounds": [[1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0]]
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 0,
+            "proposed": 0,
+            "output_sha256": "101213314eb71f6a97d8c5bb7a5630a70c0e732e12df454c84a02f08976dc1a3",
+            "rounds": [[1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0]]
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 0,
+            "proposed": 0,
+            "output_sha256": "9fa88cf4a6957abb04c1df7238b4a871868655edf2119bb7d07f2fdc32352818",
+            "rounds": [[1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0]]
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 0,
+            "proposed": 0,
+            "output_sha256": "101213314eb71f6a97d8c5bb7a5630a70c0e732e12df454c84a02f08976dc1a3",
+            "rounds": [[1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0]]
+          }
+        ]
+      },
+      "candidate": {
+        "parking_declined_by_cgroup": 0,
+        "runs": [
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 0,
+            "proposed": 0,
+            "output_sha256": "101213314eb71f6a97d8c5bb7a5630a70c0e732e12df454c84a02f08976dc1a3",
+            "rounds": [[1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0]]
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 0,
+            "proposed": 0,
+            "output_sha256": "e8d98fcbff7926b8508a33fafc2179ead5744fbcf38b41e2b645058157d74d09",
+            "rounds": [[1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0]]
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 0,
+            "proposed": 0,
+            "output_sha256": "f6d4adb1b03900fde9ee10daa7e4afe82657bc1d0a5f25529fe755efe303e0f4",
+            "rounds": [[1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0]]
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 0,
+            "proposed": 0,
+            "output_sha256": "d789913db0775f2554df056e100b122ab8d20395a47bcbdb1fbca3a87f64d6dc",
+            "rounds": [[1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0]]
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 0,
+            "proposed": 0,
+            "output_sha256": "101213314eb71f6a97d8c5bb7a5630a70c0e732e12df454c84a02f08976dc1a3",
+            "rounds": [[1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0]]
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 0,
+            "proposed": 0,
+            "output_sha256": "9fa88cf4a6957abb04c1df7238b4a871868655edf2119bb7d07f2fdc32352818",
+            "rounds": [[1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0]]
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 0,
+            "proposed": 0,
+            "output_sha256": "101213314eb71f6a97d8c5bb7a5630a70c0e732e12df454c84a02f08976dc1a3",
+            "rounds": [[1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0]]
+          }
+        ]
+      }
+    },
+    {
+      "prompts": "shorter",
+      "policy": "traced",
+      "drafter": "dflash2",
+      "draft_conf": 0.35,
+      "order": [
+        "candidate",
+        "previous"
+      ],
+      "memory_high_gib": 54,
+      "memory_max_gib": 64,
+      "previous": {
+        "parking_declined_by_cgroup": 0,
+        "runs": [
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 39,
+            "output_sha256": "e8d98fcbff7926b8508a33fafc2179ead5744fbcf38b41e2b645058157d74d09",
+            "rounds": [[8, 3, 0], [3, 2, 0], [8, 3, 0], [7, 5, 0], [4, 2, 0], [8, 2, 0], [8, 7, 0]]
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 39,
+            "output_sha256": "e8d98fcbff7926b8508a33fafc2179ead5744fbcf38b41e2b645058157d74d09",
+            "rounds": [[8, 3, 0], [3, 2, 0], [8, 3, 0], [7, 5, 0], [4, 2, 0], [8, 2, 0], [8, 7, 0]]
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 21,
+            "proposed": 37,
+            "output_sha256": "71e2ddc86dae25553ee495d6ffb17467473aef10c7322ec3efb7d15486d0a4c6",
+            "rounds": [[7, 5, 0], [1, 0, 0], [8, 4, 0], [6, 2, 0], [3, 0, 0], [1, 0, 0], [4, 0, 0], [6, 5, 0], [8, 4, 0], [3, 1, 0]]
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 20,
+            "proposed": 30,
+            "output_sha256": "db52cf4c912ae9962dc84ff6621031d90db35aea1b202e24bb097f5baeac41ca",
+            "rounds": [[6, 5, 0], [3, 1, 0], [4, 0, 0], [4, 3, 0], [3, 2, 0], [4, 1, 0], [2, 1, 0], [4, 3, 0], [4, 2, 0], [4, 0, 0], [3, 2, 0]]
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 36,
+            "output_sha256": "1a8af6c7b1727efb7c23b205b58b85dc47f7ebb91c0b1f5a93cba422deb7f8be",
+            "rounds": [[6, 3, 0], [5, 2, 0], [4, 3, 0], [7, 4, 0], [8, 5, 0], [8, 7, 0], [5, 0, 1]]
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 25,
+            "proposed": 38,
+            "output_sha256": "9fa88cf4a6957abb04c1df7238b4a871868655edf2119bb7d07f2fdc32352818",
+            "rounds": [[7, 5, 0], [8, 2, 0], [7, 5, 0], [6, 4, 0], [8, 7, 0], [8, 2, 0]]
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 21,
+            "proposed": 39,
+            "output_sha256": "101213314eb71f6a97d8c5bb7a5630a70c0e732e12df454c84a02f08976dc1a3",
+            "rounds": [[6, 3, 0], [6, 1, 0], [5, 4, 0], [5, 4, 0], [6, 0, 0], [6, 1, 0], [5, 2, 0], [4, 3, 0], [5, 3, 0], [1, 0, 0]]
+          }
+        ]
+      },
+      "candidate": {
+        "parking_declined_by_cgroup": 0,
+        "runs": [
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 39,
+            "output_sha256": "e8d98fcbff7926b8508a33fafc2179ead5744fbcf38b41e2b645058157d74d09",
+            "rounds": [[8, 3, 0], [3, 2, 0], [8, 3, 0], [7, 5, 0], [4, 2, 0], [8, 2, 0], [8, 7, 0]]
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 39,
+            "output_sha256": "e8d98fcbff7926b8508a33fafc2179ead5744fbcf38b41e2b645058157d74d09",
+            "rounds": [[8, 3, 0], [3, 2, 0], [8, 3, 0], [7, 5, 0], [4, 2, 0], [8, 2, 0], [8, 7, 0]]
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 21,
+            "proposed": 37,
+            "output_sha256": "71e2ddc86dae25553ee495d6ffb17467473aef10c7322ec3efb7d15486d0a4c6",
+            "rounds": [[7, 5, 0], [1, 0, 0], [8, 4, 0], [6, 2, 0], [3, 0, 0], [1, 0, 0], [4, 0, 0], [6, 5, 0], [8, 4, 0], [3, 1, 0]]
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 20,
+            "proposed": 30,
+            "output_sha256": "db52cf4c912ae9962dc84ff6621031d90db35aea1b202e24bb097f5baeac41ca",
+            "rounds": [[6, 5, 0], [3, 1, 0], [4, 0, 0], [4, 3, 0], [3, 2, 0], [4, 1, 0], [2, 1, 0], [4, 3, 0], [4, 2, 0], [4, 0, 0], [3, 2, 0]]
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 36,
+            "output_sha256": "1a8af6c7b1727efb7c23b205b58b85dc47f7ebb91c0b1f5a93cba422deb7f8be",
+            "rounds": [[6, 3, 0], [5, 2, 0], [4, 3, 0], [7, 4, 0], [8, 5, 0], [8, 7, 0], [5, 0, 1]]
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 25,
+            "proposed": 35,
+            "output_sha256": "9fa88cf4a6957abb04c1df7238b4a871868655edf2119bb7d07f2fdc32352818",
+            "rounds": [[7, 5, 0], [8, 2, 0], [7, 5, 0], [6, 4, 0], [8, 7, 0], [5, 2, 1]]
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 21,
+            "proposed": 38,
+            "output_sha256": "101213314eb71f6a97d8c5bb7a5630a70c0e732e12df454c84a02f08976dc1a3",
+            "rounds": [[6, 3, 0], [6, 1, 0], [5, 4, 0], [5, 4, 0], [6, 0, 0], [5, 1, 0], [5, 2, 0], [4, 3, 0], [5, 3, 0], [1, 0, 0]]
+          }
+        ]
+      }
+    },
+    {
+      "prompts": "shorter",
+      "policy": "traced",
+      "drafter": "dflash2",
+      "draft_conf": 0.35,
+      "order": [
+        "previous",
+        "candidate"
+      ],
+      "memory_high_gib": 54,
+      "memory_max_gib": 64,
+      "previous": {
+        "parking_declined_by_cgroup": 0,
+        "runs": [
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 39,
+            "output_sha256": "e8d98fcbff7926b8508a33fafc2179ead5744fbcf38b41e2b645058157d74d09",
+            "rounds": [[8, 3, 0], [3, 2, 0], [8, 3, 0], [7, 5, 0], [4, 2, 0], [8, 2, 0], [8, 7, 0]]
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 39,
+            "output_sha256": "e8d98fcbff7926b8508a33fafc2179ead5744fbcf38b41e2b645058157d74d09",
+            "rounds": [[8, 3, 0], [3, 2, 0], [8, 3, 0], [7, 5, 0], [4, 2, 0], [8, 2, 0], [8, 7, 0]]
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 21,
+            "proposed": 37,
+            "output_sha256": "71e2ddc86dae25553ee495d6ffb17467473aef10c7322ec3efb7d15486d0a4c6",
+            "rounds": [[7, 5, 0], [1, 0, 0], [8, 4, 0], [6, 2, 0], [3, 0, 0], [1, 0, 0], [4, 0, 0], [6, 5, 0], [8, 4, 0], [3, 1, 0]]
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 20,
+            "proposed": 30,
+            "output_sha256": "db52cf4c912ae9962dc84ff6621031d90db35aea1b202e24bb097f5baeac41ca",
+            "rounds": [[6, 5, 0], [3, 1, 0], [4, 0, 0], [4, 3, 0], [3, 2, 0], [4, 1, 0], [2, 1, 0], [4, 3, 0], [4, 2, 0], [4, 0, 0], [3, 2, 0]]
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 36,
+            "output_sha256": "1a8af6c7b1727efb7c23b205b58b85dc47f7ebb91c0b1f5a93cba422deb7f8be",
+            "rounds": [[6, 3, 0], [5, 2, 0], [4, 3, 0], [7, 4, 0], [8, 5, 0], [8, 7, 0], [5, 0, 1]]
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 25,
+            "proposed": 38,
+            "output_sha256": "9fa88cf4a6957abb04c1df7238b4a871868655edf2119bb7d07f2fdc32352818",
+            "rounds": [[7, 5, 0], [8, 2, 0], [7, 5, 0], [6, 4, 0], [8, 7, 0], [8, 2, 0]]
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 21,
+            "proposed": 39,
+            "output_sha256": "101213314eb71f6a97d8c5bb7a5630a70c0e732e12df454c84a02f08976dc1a3",
+            "rounds": [[6, 3, 0], [6, 1, 0], [5, 4, 0], [5, 4, 0], [6, 0, 0], [6, 1, 0], [5, 2, 0], [4, 3, 0], [5, 3, 0], [1, 0, 0]]
+          }
+        ]
+      },
+      "candidate": {
+        "parking_declined_by_cgroup": 0,
+        "runs": [
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 39,
+            "output_sha256": "e8d98fcbff7926b8508a33fafc2179ead5744fbcf38b41e2b645058157d74d09",
+            "rounds": [[8, 3, 0], [3, 2, 0], [8, 3, 0], [7, 5, 0], [4, 2, 0], [8, 2, 0], [8, 7, 0]]
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 39,
+            "output_sha256": "e8d98fcbff7926b8508a33fafc2179ead5744fbcf38b41e2b645058157d74d09",
+            "rounds": [[8, 3, 0], [3, 2, 0], [8, 3, 0], [7, 5, 0], [4, 2, 0], [8, 2, 0], [8, 7, 0]]
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 21,
+            "proposed": 37,
+            "output_sha256": "71e2ddc86dae25553ee495d6ffb17467473aef10c7322ec3efb7d15486d0a4c6",
+            "rounds": [[7, 5, 0], [1, 0, 0], [8, 4, 0], [6, 2, 0], [3, 0, 0], [1, 0, 0], [4, 0, 0], [6, 5, 0], [8, 4, 0], [3, 1, 0]]
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 20,
+            "proposed": 30,
+            "output_sha256": "db52cf4c912ae9962dc84ff6621031d90db35aea1b202e24bb097f5baeac41ca",
+            "rounds": [[6, 5, 0], [3, 1, 0], [4, 0, 0], [4, 3, 0], [3, 2, 0], [4, 1, 0], [2, 1, 0], [4, 3, 0], [4, 2, 0], [4, 0, 0], [3, 2, 0]]
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 24,
+            "proposed": 36,
+            "output_sha256": "1a8af6c7b1727efb7c23b205b58b85dc47f7ebb91c0b1f5a93cba422deb7f8be",
+            "rounds": [[6, 3, 0], [5, 2, 0], [4, 3, 0], [7, 4, 0], [8, 5, 0], [8, 7, 0], [5, 0, 1]]
+          },
+          {
+            "reused": 0,
+            "finish": "length",
+            "accepted": 25,
+            "proposed": 38,
+            "output_sha256": "9fa88cf4a6957abb04c1df7238b4a871868655edf2119bb7d07f2fdc32352818",
+            "rounds": [[7, 5, 0], [8, 2, 0], [7, 5, 0], [6, 4, 0], [8, 7, 0], [8, 2, 0]]
+          },
+          {
+            "reused": 43,
+            "finish": "length",
+            "accepted": 21,
+            "proposed": 39,
+            "output_sha256": "101213314eb71f6a97d8c5bb7a5630a70c0e732e12df454c84a02f08976dc1a3",
+            "rounds": [[6, 3, 0], [6, 1, 0], [5, 4, 0], [5, 4, 0], [6, 0, 0], [6, 1, 0], [5, 2, 0], [4, 3, 0], [5, 3, 0], [1, 0, 0]]
+          }
+        ]
+      }
+    }
+  ],
+  "workers": {
+    "previous": "bd978cd973f1829beaee11bb023973a2272dcf16e9c84e29dfd621d2ee2934a5",
+    "candidate": "6f0a25857de7fddeff3e8acf1cb9e3cc46305cdb96b4396fd3da04c110dd4c54"
+  },
+  "description": "A single private worker per process. Shortest form of the native Qwen IQ path without drafting retains the required --spec width, drops DFlash-2 and its vocabulary, and uses --suffix-draft 0 without MTP. With drafting, use the normal profile. Fixed sets STRATA_SPEC_FIXED=1. Both fixed and traced record STRATA_SPEC_TRACE. Round triples are window width, accepted drafts and suffix marker. The protocol ignores cache_prompt and ignore_eos on both builds. SHA-256 digests use packed little-endian uint32 IDs."
+}

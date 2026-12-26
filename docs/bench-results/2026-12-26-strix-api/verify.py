@@ -1,7 +1,9 @@
 """Recalculate the 26 December results with Python 3.10+ and the standard library."""
+import hashlib
 import json
 from pathlib import Path
 import statistics
+import struct
 import sys
 
 HERE = Path(__file__).resolve().parent
@@ -67,6 +69,61 @@ def workers():
     print("Glimmer                0 cached on both forced reads, 2,010 on all three returns")
 
 
+def flash_text():
+    data = read("flash-text")
+    previous = "bd978cd973f1829beaee11bb023973a2272dcf16e9c84e29dfd621d2ee2934a5"
+    require(data["workers"] == {"previous": previous, "candidate": FLASH}, "Flash executables")
+    require((data["loop_passes"], data["spec"], data["context"]) == (2, 8, 8192), "Flash parameters")
+    for sha, ids in data["outputs"].items():
+        require(hashlib.sha256(struct.pack("<32I", *ids)).hexdigest() == sha, "Flash output IDs")
+    expected = [("default", "previous"), ("default", "candidate"), ("default", "previous"),
+                ("fixed", "candidate"), ("fixed", "previous"), ("no-drafter", "previous"),
+                ("traced", "candidate"), ("traced", "previous")]
+    comparisons = data["experiments"]
+    require([(e["policy"], e["order"][0]) for e in comparisons] == expected, "Flash controls")
+    observed = {}
+    for i, exp in enumerate(comparisons):
+        require(exp["prompts"] == ("shorter" if i else "longer"), "Flash prompt group")
+        prompts = data["prompts"][exp["prompts"]]
+        require([p["case"] for p in prompts] ==
+                ["first", "repeat", "tail", "other", "return", "replaced", "flag-replay"], "Flash order")
+        require(prompts[-1]["cache_prompt"] == 0 and prompts[0]["sha256"] == prompts[-1]["sha256"],
+                "raw flag control")
+        draft = exp["policy"] != "no-drafter"
+        require(exp["drafter"] == ("dflash2" if draft else "none"), "Flash drafting mode")
+        require(sorted(exp["order"]) == ["candidate", "previous"], "Flash launch order")
+        for who in exp["order"]:
+            rows = exp[who]["runs"]
+            reused = [0, 43, 0, 0, 43, 0, 43] if i else [0, 302, 0, 0, 302, 0, 302]
+            constrained = i == 0 and who == "candidate"
+            if constrained:
+                reused[4] = reused[6] = 0
+            require([r["reused"] for r in rows] == reused, "Flash reuse")
+            require(exp[who]["parking_declined_by_cgroup"] == (5 if constrained else 0), "parking")
+            observed[i, who] = [data["outputs"][r["output_sha256"]] for r in rows]
+            for row in rows:
+                require(row["finish"] == "length" and 0 <= row["accepted"] <= row["proposed"],
+                        "Flash counters")
+                require((row["proposed"] > 0) == draft, "Flash proposals")
+                if exp["policy"] != "default":
+                    require(sum(w - 1 for w, _, _ in row["rounds"]) == row["proposed"] and
+                            sum(a for _, a, _ in row["rounds"]) == row["accepted"], "Flash trace")
+        diff = {}
+        for j, (a, b) in enumerate(zip(observed[i, "previous"], observed[i, "candidate"])):
+            if a != b:
+                diff[j] = next(k for k in range(32) if a[k] != b[k])
+        require(diff == ({3: 29, 4: 4, 5: 9, 6: 4} if i == 1 else {}), "Flash first differences")
+        if exp["policy"] != "default":
+            same = all(a["rounds"] == b["rounds"]
+                       for a, b in zip(exp["previous"]["runs"], exp["candidate"]["runs"]))
+            require(same == (i != 6), "Flash window comparison")
+        print(f"Flash {exp['prompts']} {exp['policy']} {exp['order'][0]} first, "
+              f"{7-len(diff)}/7 equal sequences, first differing indices {diff}")
+    require(observed[1, "candidate"] != observed[2, "candidate"] == observed[1, "previous"],
+            "same binary produced both short results")
+    require(observed[3, "candidate"] == observed[4, "candidate"], "fixed cost repeat")
+
+
 def native():
     reads = read("native-reads")
     for tokens in (8192, 65536):
@@ -100,7 +157,9 @@ def router():
         for a, b in zip(base["runs"], d["runs"]):
             require(all(a[k] == b[k] for k in ("id", "fresh", "generated", "prompt_sha256", "output_sha256", "accepted")),
                     d["name"] + " replay")
-            require(b["reused"] == 0 and b["generated"] == (48 if not b["id"] else 128), "cap")
+            require(b["reused"] == 0 and b["finish"] == "length" and b["generated"] == (48 if not b["id"] else 128), "cap")
+    require(sum(len(d["runs"]) for d in tests.values()) == 144, "protocol record count")
+    print("Qwen4 protocol         144/144 uncached requests ended at their cap")
     audit = bench["audit"]
     require(set(audit) == set("12345"), "audit widths")
     for width, v in audit.items():
@@ -145,5 +204,6 @@ def router():
 if __name__ == "__main__":
     contracts()
     workers()
+    flash_text()
     native()
     router()
