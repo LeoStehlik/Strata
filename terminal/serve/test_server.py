@@ -8206,6 +8206,21 @@ class ContentShape(unittest.TestCase):
             with e:
                 return e.code, json.loads(e.read())
 
+    def test_video_is_rejected_before_answering_text(self):
+        self.addCleanup(self.svc.set_family, self.svc.family)
+        parts = [{"type": "text", "text": "Describe the clip."},
+                 {"type": "video_url", "video_url": {"url": "data:video/mp4;base64,AAAA"}}]
+        for family in (None, "qwen4", "muse_glimmer"):
+            self.svc.set_family(family)
+            for path in ("/v1/chat/completions", "/v1/messages"):
+                for stream in (False, True):
+                    with self.subTest(family=family, path=path, stream=stream):
+                        status, body = self.post(path, {
+                            "model": "x", "stream": stream, "messages": [{"role": "user", "content": parts}]})
+                        self.assertEqual(status, 400, body)
+                        self.assertIn("video_url", body["error"]["message"])
+                        self.assertNotIn("base64", body["error"]["message"])
+
     def test_scalar_content_is_a_400_naming_the_field(self):
         for path in ("/v1/chat/completions", "/v1/messages"):
             for bad in (5, 5.5, True):

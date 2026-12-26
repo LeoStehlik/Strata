@@ -348,6 +348,8 @@ def tool_headers(tok, tools, parse_tools=True):
 def sampling_keys(sampling):
     # The server supplies a tuple of encoded frames. HTTP JSON cannot set this flag.
     keys = []
+    if sampling.get("cache_prompt") is False:
+        keys.append(" cache_prompt=0")
     if sampling.get("strata_checkpoint") is False:
         keys.append(" ckpt=0")
     aliases = {"repetition_penalty": "penalty_repeat", "presence_penalty": "penalty_present",

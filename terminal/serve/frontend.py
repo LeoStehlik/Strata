@@ -403,6 +403,10 @@ def _check_parts(content, path: str, kinds):
             if not isinstance(refusal, str):
                 raise ValueError(f"{path}[{j}].refusal must be a string")
             out[j] = {"type": "text", "text": refusal}
+        elif kind == "video_url" and _FAMILY in (None, "qwen4", "muse_glimmer"):
+            # Our Qwen and Glimmer workers cannot read video. Sending just the caption
+            # would let the model answer as though it had seen the clip.
+            raise ValueError(f"{path}[{j}].type: this model does not support video_url")
         elif kind not in kinds:
             LOGGER.debug("%s[%d].type: content part of type %r is not read by this server; left out of the prompt",
                          path, j, kind)

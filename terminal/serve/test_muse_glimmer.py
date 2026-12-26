@@ -233,6 +233,13 @@ class GlimmerProtocolTests(unittest.TestCase):
         visible = p.feed(p.wrap_up + "answer")
         self.assertEqual([(e.kind, e.text) for e in visible], [("content", "answer")])
 
+    def test_explicit_cold_prompt_is_independent_of_checkpoint_writes(self):
+        for sampling, expected in (({}, ""), ({"cache_prompt": True}, ""), ({"cache_prompt": False}, " cache_prompt=0"),
+                                   ({"cache_prompt": False, "strata_checkpoint": False}, " cache_prompt=0 ckpt=0"),
+                                   ({"cache_prompt": True, "strata_checkpoint": False}, " ckpt=0")):
+            with self.subTest(sampling=sampling):
+                self.assertEqual(g.sampling_keys(dict(sampling, _muse_images=())), expected)
+
     def test_sampling_and_checkpoint(self):
         self.assertEqual(g.sampling_keys({"temperature": 0.0, "top_k": 0, "seed": 0, "loop_passes": 3,
                                           "_muse_images": (), "strata_checkpoint": False,
