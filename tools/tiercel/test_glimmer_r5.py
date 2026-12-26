@@ -153,6 +153,15 @@ class R5Tests(unittest.TestCase):
                     events + [event("Mix", 1, 23, 2)]):
             with self.assertRaises(ValueError):
                 glimmer_trace.summarize(bad, 8192)
+        native = [event(name, size, 10 * i + offset) for i in range(4) for name, size, offset in
+                  (("EmbedKernel", 2048, 0), ("GemmKernel<128, true>", 1, 4), ("CapKernel", 1, 8))]
+        got = glimmer_trace.summarize(native[::-1], 8192, native=True)
+        self.assertEqual((got["batches"], got["span_ns"], got["gap_ns"]), ([2048] * 4, 40, 16))
+        with self.assertRaises(ValueError):
+            glimmer_trace.summarize(native, 8192)
+        for bad in (events, native[:-1], native + [event("GemmKernel4<128>", 1, 2)]):
+            with self.assertRaises(ValueError):
+                glimmer_trace.summarize(bad, 8192, native=True)
         with self.edit("trace-r5-65536.json", lambda d: d["kernels"].pop("StageKvKernel")), \
                 self.assertRaises(ValueError):
             report.trace_share(RAW, "r5", 65536)
